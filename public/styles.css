@@ -147,8 +147,6 @@ textarea.code-editor { font-family: "JetBrains Mono", ui-monospace, Consolas, mo
   filter: drop-shadow(0 10px 18px rgba(0, 0, 0, .45));
 }
 @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
-.teacher-img.blink { animation: bob 3.2s ease-in-out infinite, blink .18s ease-in-out 2; }
-@keyframes blink { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(.12); } }
 
 /* ---------- Dialogue box with overlapping namebox ---------- */
 .dialogue {

@@ -183,11 +183,8 @@ setInterval(() => {
   if (!img || !bubble) return;
   welcomeIdx = (welcomeIdx + 1) % WELCOME_LINES.length;
   bubble.textContent = WELCOME_LINES[welcomeIdx];
-  // Swap expression + a quick blink: smile <-> neutral.
+  // Swap expression only: smile <-> neutral, no squash/flip animation.
   img.src = welcomeIdx % 2 === 0 ? '/img/teacher-smile.png' : '/img/teacher-neutral.png';
-  img.classList.remove('blink');
-  void img.offsetWidth; // restart animation
-  img.classList.add('blink');
 }, 4000);
 
 /* ---------------------------------------------------------------- Course list */
