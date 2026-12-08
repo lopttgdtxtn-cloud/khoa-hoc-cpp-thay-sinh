@@ -61,6 +61,16 @@ function api(path, opts = {}) {
   if (state.token) headers.Authorization = 'Bearer ' + state.token;
   return fetch(path, { ...opts, headers }).then(async (r) => {
     const data = await r.json().catch(() => ({}));
+    if (r.status === 401 && state.token) {
+      // Session expired (e.g. server redeployed): clear login and ask to log in again.
+      state.token = state.username = state.role = state.displayName = null;
+      localStorage.removeItem('cpp_token');
+      localStorage.removeItem('cpp_username');
+      localStorage.removeItem('cpp_role');
+      localStorage.removeItem('cpp_display');
+      refreshAuthUI();
+      throw new Error('Phiên đăng nhập đã hết hạn sau khi máy chủ cập nhật — vui lòng đăng nhập lại rồi thử đổi mật khẩu.');
+    }
     if (!r.ok) throw new Error(data.error || ('HTTP ' + r.status));
     return data;
   });

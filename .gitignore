@@ -2,4 +2,5 @@ node_modules/
 .env
 data/store.json
 data/users.json
+data/sessions.json
 *.log

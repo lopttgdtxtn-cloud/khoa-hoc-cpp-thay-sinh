@@ -86,11 +86,16 @@ if (users.users.length === 0) {
   console.log('==============================================================');
 }
 
-// In-memory session tokens: token -> username. (Restart invalidates logins.)
-const sessions = new Map();
+// Session tokens persisted to disk so a redeploy/restart does not log
+// everyone out (previously in-memory only, so every Render deploy made
+// the current login token invalid and APIs returned "unauthorized").
+const SESSIONS_FILE = path.join(DATA_DIR, 'sessions.json');
+const sessions = new Map(Object.entries(loadJson(SESSIONS_FILE, {})));
+function saveSessions() { saveJson(SESSIONS_FILE, Object.fromEntries(sessions)); }
 function issueToken(username) {
   const token = crypto.randomBytes(32).toString('hex');
   sessions.set(token, username);
+  saveSessions();
   return token;
 }
 function authUser(req) {
