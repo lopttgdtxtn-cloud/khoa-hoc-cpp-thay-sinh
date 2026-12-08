@@ -247,6 +247,9 @@ footer a { color: #fff; }
 footer .muted { color: #e8b9b9; }
 
 /* ---------- Auth / teacher ---------- */
+.pw-wrap { position: relative; }
+.pw-wrap input { padding-right: 44px; }
+.pw-toggle { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; font-size: 1.1rem; padding: 4px 8px; }
 .auth-card { max-width: 520px; margin: 0 auto; }
 
 /* ---------- Mobile (<=720px, artifact rules) ---------- */

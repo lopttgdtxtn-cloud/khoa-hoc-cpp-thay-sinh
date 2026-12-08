@@ -516,8 +516,17 @@ async function judgeProblem(problemId, runOnly) {
 
 /* ---------------------------------------------------------------- Teacher */
 $('bulkSharedCheck').addEventListener('change', () => {
-  $('bulkSharedPass').hidden = !$('bulkSharedCheck').checked;
+  $('bulkSharedWrap').hidden = !$('bulkSharedCheck').checked;
 });
+/* Show/hide password toggles */
+document.querySelectorAll('.pw-toggle').forEach((b) => b.addEventListener('click', () => {
+  const inp = document.getElementById(b.dataset.target);
+  if (!inp) return;
+  const show = inp.type === 'password';
+  inp.type = show ? 'text' : 'password';
+  b.textContent = show ? '🙈' : '👁';
+  b.setAttribute('aria-label', show ? 'Ẩn mật khẩu' : 'Hiện mật khẩu');
+}));
 $('bulkCreateBtn').addEventListener('click', async () => {
   const names = $('bulkNames').value;
   const sharedPassword = $('bulkSharedCheck').checked ? $('bulkSharedPass').value : undefined;

@@ -94,7 +94,7 @@
       <p>Dán danh sách họ tên học sinh, mỗi em một dòng. Hệ thống tự tạo tên đăng nhập và mật khẩu cho từng em.</p>
       <textarea id="bulkNames" rows="8" placeholder="Nguyễn Văn An&#10;Trần Thị Bình&#10;Lê Quốc Cường"></textarea>
       <label class="row" style="gap:6px"><input type="checkbox" id="bulkSharedCheck" style="width:auto;margin:0"> Dùng chung một mật khẩu cho tất cả học sinh</label>
-      <input id="bulkSharedPass" type="text" placeholder="Mật khẩu dùng chung (tối thiểu 6 ký tự)" hidden>
+      <div class="pw-wrap" id="bulkSharedWrap" hidden><input id="bulkSharedPass" type="password" placeholder="Mật khẩu dùng chung (tối thiểu 6 ký tự)"><button type="button" class="pw-toggle" data-target="bulkSharedPass" aria-label="Hiện mật khẩu">👁</button></div>
       <div class="row">
         <button class="btn primary" id="bulkCreateBtn">Tạo tài khoản</button>
         <button class="btn" id="bulkDownloadBtn" disabled>Tải CSV tài khoản</button>
@@ -104,16 +104,16 @@
     <div class="card">
       <h3>Tạo một tài khoản lẻ</h3>
       <input id="singleUser" placeholder="Tên đăng nhập">
-      <input id="singlePass" type="password" placeholder="Mật khẩu (tối thiểu 6 ký tự)">
+      <div class="pw-wrap"><input id="singlePass" type="password" placeholder="Mật khẩu (tối thiểu 6 ký tự)"><button type="button" class="pw-toggle" data-target="singlePass" aria-label="Hiện mật khẩu">👁</button></div>
       <input id="singleName" placeholder="Họ tên hiển thị">
       <button class="btn" id="singleCreateBtn">Tạo tài khoản</button>
       <div id="singleResult"></div>
     </div>
     <div class="card">
       <h3>🔑 Đổi mật khẩu của tôi</h3>
-      <input id="myCurrentPass" type="password" placeholder="Mật khẩu hiện tại" autocomplete="current-password">
-      <input id="myNewPass" type="password" placeholder="Mật khẩu mới (tối thiểu 6 ký tự)" autocomplete="new-password">
-      <input id="myNewPass2" type="password" placeholder="Nhập lại mật khẩu mới" autocomplete="new-password">
+      <div class="pw-wrap"><input id="myCurrentPass" type="password" placeholder="Mật khẩu hiện tại" autocomplete="current-password"><button type="button" class="pw-toggle" data-target="myCurrentPass" aria-label="Hiện mật khẩu">👁</button></div>
+      <div class="pw-wrap"><input id="myNewPass" type="password" placeholder="Mật khẩu mới (tối thiểu 6 ký tự)" autocomplete="new-password"><button type="button" class="pw-toggle" data-target="myNewPass" aria-label="Hiện mật khẩu">👁</button></div>
+      <div class="pw-wrap"><input id="myNewPass2" type="password" placeholder="Nhập lại mật khẩu mới" autocomplete="new-password"><button type="button" class="pw-toggle" data-target="myNewPass2" aria-label="Hiện mật khẩu">👁</button></div>
       <button class="btn primary" id="changePassBtn">Đổi mật khẩu</button>
       <div id="changePassMsg"></div>
     </div>
@@ -130,7 +130,7 @@
     <h2>Đăng nhập</h2>
     <div class="card auth-card">
       <input id="authUser" placeholder="Tên đăng nhập" autocomplete="username">
-      <input id="authPass" type="password" placeholder="Mật khẩu" autocomplete="current-password">
+      <div class="pw-wrap"><input id="authPass" type="password" placeholder="Mật khẩu" autocomplete="current-password"><button type="button" class="pw-toggle" data-target="authPass" aria-label="Hiện mật khẩu">👁</button></div>
       <button class="btn primary" id="doLoginBtn">Đăng nhập</button>
       <p class="muted">Tài khoản học sinh do giáo viên cấp. Giáo viên đầu tiên được tạo khi chạy server lần đầu — xem mật khẩu in trên console của server.</p>
       <div id="authMsg"></div>
