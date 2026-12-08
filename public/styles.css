@@ -129,7 +129,12 @@ textarea.code-editor { font-family: "JetBrains Mono", ui-monospace, Consolas, mo
   border: 1.5px solid rgba(243, 182, 182, .5);
   border-radius: 16px; padding: 14px 16px; color: #f6e8e2;
   max-width: 600px; min-height: 150px;
+  /* End above the dialogue overlap zone so the dialogue never covers
+     the code preview / illustration (dialogue overlaps ~64px). */
+  margin-bottom: 72px;
 }
+.visual-illustration { width: 100%; border-radius: 12px; display: block; }
+.visual-caption { color: var(--peach); font-size: .95rem; font-weight: 600; margin: 10px 0 0; line-height: 1.5; }
 .visual-title { color: var(--peach); font-size: 14px; font-weight: 800; margin-bottom: 8px; }
 .visual-card ul { margin: 6px 0 0; padding-left: 20px; }
 .visual-card li { margin: 6px 0; }
@@ -203,7 +208,10 @@ textarea.code-editor { font-family: "JetBrains Mono", ui-monospace, Consolas, mo
 .badge.lock { background: var(--badbg); color: var(--bad); }
 
 /* ---------- Lesson body (theory / code / quiz / practice) ---------- */
-.lesson-body { max-width: 1200px; margin: 0 auto; }
+.lesson-body { max-width: none; margin: 0 auto; }
+.lesson-body .card { padding: 28px 32px; }
+.lesson-body .card p { font-size: 1.15rem; line-height: 1.9; }
+.lesson-body .card h3 { font-size: 1.35rem; }
 .trace { background: #fbf6ea; border-left: 4px solid #f2b705; padding: 10px 14px; border-radius: 0 8px 8px 0; }
 .trace li { margin: 4px 0; font-family: "JetBrains Mono", ui-monospace, Consolas, monospace; font-size: .95rem; }
 pre.code-block, .code-block {

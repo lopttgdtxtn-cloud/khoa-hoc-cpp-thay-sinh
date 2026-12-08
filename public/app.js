@@ -51,6 +51,9 @@ const state = {
   narrationIdx: 0,
   quiz: null,        // shuffled quiz state
   bulkAccounts: [],
+  autoplayTimer: null,   // lesson narration auto-advance timer
+  autoplayOn: false,
+  homeAutoplay: true,    // home welcome-line rotation
 };
 
 const $ = (id) => document.getElementById(id);
@@ -79,6 +82,7 @@ function api(path, opts = {}) {
 /* ---------------------------------------------------------------- Views */
 const VIEWS = ['home', 'course', 'lesson', 'contact', 'teacher', 'auth'];
 function showView(name) {
+  if (name !== 'lesson') stopAutoplay();
   for (const v of VIEWS) {
     const el = $('view-' + v);
     if (el) el.hidden = v !== name;
@@ -187,7 +191,12 @@ const WELCOME_LINES = [
   'Bài Map và Pair là bài hay nhất khóa học — đừng bỏ qua nhé!',
 ];
 let welcomeIdx = 0;
+$('homeAutoPlayBtn').addEventListener('click', () => {
+  state.homeAutoplay = !state.homeAutoplay;
+  $('homeAutoPlayBtn').textContent = state.homeAutoplay ? '⏸ Dừng' : '▶ Tự chạy';
+});
 setInterval(() => {
+  if (!state.homeAutoplay) return; // paused by the toggle button
   const img = $('teacherImg');
   const bubble = $('speechBubble');
   if (!img || !bubble) return;
@@ -262,7 +271,62 @@ function shuffle(arr) {
   return a;
 }
 
+/* ---------------------------------------------------------------- Illustrations per narration line */
+function normText(s) {
+  return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+}
+function hasWord(text, words) {
+  const t = ' ' + normText(text) + ' ';
+  return words.some((w) => t.includes(' ' + w + ' ') || t.includes(' ' + w) || t.includes(w + ' '));
+}
+const ILLUSTRATIONS = [
+  { words: ['pair', 'cap doi', 'hai gia tri'], src: '/img/illustrations/pair-boxes.jpg', caption: 'Pair là hai giá trị đi cùng nhau trong một cặp.' },
+  { words: ['map', 'tu dien', 'dictionary', 'tra cuu'], src: '/img/illustrations/map-table.jpg', caption: 'Map tra cứu giá trị theo khóa, giống như tra từ điển.' },
+  { words: ['bien', 'hang', 'kieu du lieu', 'gia tri', 'chiec hop'], src: '/img/illustrations/variable-box.jpg', caption: 'Biến là một chiếc hộp có dán nhãn, trong hộp đựng một giá trị.' },
+  { words: ['vong lap', 'mang', 'chi so', 'lap lai', 'duyet', 'sap xep', 'tim kiem', 'for', 'while', 'do thi', 'de quy', 'ham', 'stack', 'queue', 'con tro', 'dijkstra', 'quy hoach'], src: '/img/illustrations/loop-array.jpg', caption: 'Mảng là dãy các ô có chỉ số; vòng lặp duyệt từng ô một.' },
+];
+function illustrationFor(text) {
+  return ILLUSTRATIONS.find((it) => hasWord(text, it.words)) || null;
+}
+
+/* ---------------------------------------------------------------- Per-lesson stage backgrounds (by part) */
+const PART_BACKGROUNDS = {
+  I: '/img/classroom.jpg',                    // Phần I — Lý thuyết cơ bản: lớp học
+  II: '/img/backgrounds/library.jpg',         // Phần II — Số học: thư viện
+  III: '/img/backgrounds/computer-lab.jpg',   // Phần III — Độ phức tạp & STL: phòng máy
+  IV: '/img/backgrounds/data-tech.jpg',       // Phần IV — Tối ưu & thuật toán: dữ liệu
+  V: '/img/backgrounds/nature.jpg',           // Phần V — Thuật toán nâng cao: núi non
+};
+function backgroundFor(lesson) {
+  return (lesson && PART_BACKGROUNDS[lesson.part]) || '/img/classroom.jpg';
+}
+
+/* ---------------------------------------------------------------- Narration auto-play */
+function stopAutoplay() {
+  if (state.autoplayTimer) { clearInterval(state.autoplayTimer); state.autoplayTimer = null; }
+  state.autoplayOn = false;
+  const b = $('autoPlayBtn');
+  if (b) b.textContent = '▶ Tự chạy';
+}
+function startAutoplay() {
+  stopAutoplay();
+  state.autoplayOn = true;
+  const b = $('autoPlayBtn');
+  if (b) b.textContent = '⏸ Dừng';
+  state.autoplayTimer = setInterval(() => {
+    const l = state.currentLesson;
+    if (!l || document.querySelector('#view-lesson').hidden) { stopAutoplay(); return; }
+    if (state.narrationIdx < l.narration.length - 1) {
+      state.narrationIdx++;
+      renderLesson();
+    } else {
+      stopAutoplay(); // last line: stop and show theory
+    }
+  }, 6000);
+}
+
 async function openLesson(id) {
+  stopAutoplay();
   if (!isUnlocked(id)) return;
   const lesson = await api('/api/lessons/' + id);
   state.currentLesson = lesson;
@@ -282,8 +346,15 @@ function renderLesson() {
   const last = idx >= n.length - 1;
   const pct = Math.round(((idx + 1) / n.length) * 100);
   const boardCode = l.code ? l.code.split('\n').slice(0, 6).join('\n') : '';
+  const ill = illustrationFor(n[idx]);
+  const visualHtml = ill
+    ? `<div class="visual-title">🖼 Minh họa lời Thầy</div>
+       <img class="visual-illustration" src="${ill.src}" alt="Minh họa: ${esc(ill.caption)}">
+       <p class="visual-caption">${esc(ill.caption)}</p>`
+    : `<div class="visual-title">💻 Mã mẫu trên bảng</div>
+       <pre class="board-code">${highlightCpp(boardCode)}</pre>`;
   box.innerHTML = `
-    <div class="stage">
+    <div class="stage" style="background-image: url('${backgroundFor(l)}')">
       <div class="stage-inner">
         <div class="title-banner">
           <h2>Bài ${l.id}. ${esc(l.title)}</h2>
@@ -291,8 +362,7 @@ function renderLesson() {
         </div>
         <div class="stage-mid">
           <div class="visual-card">
-            <div class="visual-title">💻 Mã mẫu trên bảng</div>
-            <pre class="board-code">${highlightCpp(boardCode)}</pre>
+            ${visualHtml}
           </div>
           <div class="teacher-wrap">
             <img src="/img/teacher-smile.png" alt="Thầy Sinh" class="teacher-img">
@@ -304,6 +374,7 @@ function renderLesson() {
           <div class="dialogue-footer">
             ${idx > 0 ? '<button class="btn" id="narrPrev">← Câu trước</button>' : ''}
             <button class="btn primary" id="narrNext">${last ? 'Vào lý thuyết ↓' : 'Câu tiếp theo →'}</button>
+            <button class="btn" id="autoPlayBtn">${state.autoplayOn ? '⏸ Dừng' : '▶ Tự chạy'}</button>
             <span class="step-label">Câu ${idx + 1}/${n.length}</span>
             <div class="progress"><div class="progress-fill" style="width:${pct}%"></div></div>
           </div>
@@ -338,11 +409,17 @@ function renderLesson() {
     </div>
     ` : ''}`;
   $('narrNext').addEventListener('click', () => {
+    stopAutoplay(); // manual navigation pauses auto-play
     if (state.narrationIdx < n.length - 1) state.narrationIdx++;
     renderLesson();
   });
   const prev = $('narrPrev');
-  if (prev) prev.addEventListener('click', () => { state.narrationIdx--; renderLesson(); });
+  if (prev) prev.addEventListener('click', () => { stopAutoplay(); state.narrationIdx--; renderLesson(); });
+  const autoBtn = $('autoPlayBtn');
+  if (autoBtn) autoBtn.addEventListener('click', () => {
+    if (state.autoplayOn) stopAutoplay();
+    else if (!last) startAutoplay();
+  });
   const copyBtn = $('copyCodeBtn');
   if (copyBtn) {
     copyBtn.addEventListener('click', async () => {
@@ -362,7 +439,7 @@ function renderLesson() {
     loadPracticeFor(l.id);
   }
 }
-$('backToCourse').addEventListener('click', () => showView('course'));
+$('backToCourse').addEventListener('click', () => { stopAutoplay(); showView('course'); });
 
 /* ---------------------------------------------------------------- Quiz */
 function renderQuiz() {
