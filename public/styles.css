@@ -285,9 +285,13 @@ footer .muted { color: #e8b9b9; }
 .contact-ghibli { position: relative; z-index: 1; display: flex; align-items: flex-end; justify-content: center; }
 .contact-ghibli img {
   width: min(340px, 60vw); height: 520px; object-fit: cover; object-position: top center;
-  border-radius: 20px 20px 0 0; border: 3px solid rgba(243, 182, 182, .7); border-bottom: none;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, .4); display: block;
+  border-radius: 24px 24px 0 0; display: block;
 }
+@keyframes teacherWave {
+  0% { transform: rotate(-2.5deg); }
+  100% { transform: rotate(2.5deg); }
+}
+.teacher-wave { transform-origin: 50% 100%; animation: teacherWave 1.4s ease-in-out infinite alternate; }
 .contact-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
 .contact-card { text-align: center; padding: 24px 20px; margin: 0; }
 .contact-card h3 { margin: 6px 0 4px; font-size: 1.3rem; }
