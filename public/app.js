@@ -150,6 +150,75 @@ $('doLoginBtn').addEventListener('click', async () => {
   }
 });
 
+/* ---------------------------------------------------------------- Password recovery */
+let resetToken = null;
+async function loadRecoveryEmail() {
+  try {
+    const data = await api('/api/auth/recovery-email');
+    if (data.email) {
+      const a = $('recoveryEmailLink');
+      a.textContent = data.email;
+      a.href = 'mailto:' + data.email;
+    }
+  } catch (_) { /* keep the default address in the HTML */ }
+}
+$('forgotToggleBtn').addEventListener('click', () => {
+  $('forgotBox').hidden = !$('forgotBox').hidden;
+});
+$('forgotBtn').addEventListener('click', async () => {
+  const username = $('forgotUser').value.trim();
+  $('forgotMsg').innerHTML = '';
+  if (!username) { $('forgotMsg').textContent = 'Nhập tên đăng nhập cần đặt lại mật khẩu.'; return; }
+  $('forgotMsg').textContent = 'Đang tạo liên kết đặt lại…';
+  try {
+    const data = await api('/api/auth/forgot-password', {
+      method: 'POST',
+      body: JSON.stringify({ username }),
+    });
+    if (!data.resetUrl) {
+      $('forgotMsg').textContent = 'Nếu tài khoản tồn tại, liên kết đặt lại đã được tạo. Xem log của máy chủ hoặc email khôi phục.';
+      return;
+    }
+    const mailto = 'mailto:' + encodeURIComponent(data.recoveryEmail || 'lopttgdtxtn@gmail.com')
+      + '?subject=' + encodeURIComponent('Khôi phục mật khẩu khóa học C++ — ' + username)
+      + '&body=' + encodeURIComponent('Liên kết đặt lại mật khẩu cho ' + username + ' (dùng 1 lần, hết hạn sau 30 phút):\n' + data.resetUrl);
+    $('forgotMsg').innerHTML = '<p>✅ Liên kết đặt lại đã tạo (dùng 1 lần, hết hạn sau 30 phút):</p>'
+      + '<p><a href="' + esc(data.resetUrl) + '">' + esc(data.resetUrl) + '</a></p>'
+      + '<p><a class="btn" href="' + mailto + '">Gửi liên kết này tới email khôi phục ' + esc(data.recoveryEmail || '') + '</a></p>'
+      + '<p class="muted">Máy chủ không gửi email tự động, nên bạn bấm nút trên để gửi liên kết qua ứng dụng mail của mình, hoặc mở thẳng liên kết và đặt mật khẩu mới ngay.</p>';
+  } catch (e) {
+    $('forgotMsg').textContent = 'Thất bại: ' + e.message;
+  }
+});
+$('resetBtn').addEventListener('click', async () => {
+  const p1 = $('resetNewPass').value;
+  const p2 = $('resetNewPass2').value;
+  $('resetMsg').textContent = '';
+  if (p1 !== p2) { $('resetMsg').textContent = 'Hai mật khẩu mới không khớp.'; return; }
+  if (!resetToken) { $('resetMsg').textContent = 'Liên kết đặt lại không hợp lệ. Hãy yêu cầu liên kết mới.'; return; }
+  try {
+    const data = await api('/api/auth/reset-password-with-token', {
+      method: 'POST',
+      body: JSON.stringify({ token: resetToken, newPassword: p1 }),
+    });
+    $('resetMsg').textContent = '✅ Đã đặt lại mật khẩu cho ' + data.username + '. Đăng nhập lại bằng mật khẩu mới nhé.';
+    resetToken = null;
+    history.replaceState(null, '', location.pathname);
+  } catch (e) {
+    $('resetMsg').textContent = 'Thất bại: ' + e.message;
+  }
+});
+// A reset link looks like /#reset=<token>: show the reset form on load.
+function checkResetHash() {
+  const m = (location.hash || '').match(/^#reset=([A-Za-z0-9]+)$/);
+  if (!m) return;
+  resetToken = m[1];
+  $('resetBox').hidden = false;
+  showView('auth');
+}
+loadRecoveryEmail();
+checkResetHash();
+
 /* ---------------------------------------------------------------- Data */
 async function loadLessons() {
   try {
@@ -439,6 +508,25 @@ function renderLesson() {
     loadPracticeFor(l.id);
   }
 }
+/* ---------- Contact form: open the user's mail app via mailto ---------- */
+$('contactSendBtn').addEventListener('click', () => {
+  const name = $('contactName').value.trim();
+  const topic = $('contactTopic').value;
+  const msg = $('contactMsg').value.trim();
+  if (!msg) {
+    $('contactMsgStatus').textContent = 'Em hãy viết nội dung tin nhắn trước khi gửi nhé.';
+    $('contactMsg').focus();
+    return;
+  }
+  const subject = encodeURIComponent('[Khóa học C++ cùng Thầy Sinh] ' + topic + (name ? ' — ' + name : ''));
+  const body = encodeURIComponent((name ? 'Họ tên: ' + name + '\n' : '') + 'Chủ đề: ' + topic + '\n\n' + msg);
+  window.location.href = 'mailto:sinhnt@sigmaschool.edu.vn?subject=' + subject + '&body=' + body;
+  $('contactMsgStatus').textContent = 'Đã mở ứng dụng mail trên máy em — em bấm gửi tiếp là tin nhắn tới Thầy Sinh.';
+});
+$('contactStartBtn').addEventListener('click', () => {
+  if (!state.token) showView('auth');
+  else showView('course');
+});
 $('backToCourse').addEventListener('click', () => { stopAutoplay(); showView('course'); });
 
 /* ---------------------------------------------------------------- Quiz */

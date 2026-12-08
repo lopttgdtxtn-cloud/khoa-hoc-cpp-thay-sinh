@@ -79,12 +79,63 @@
 
   <!-- CONTACT -->
   <section id="view-contact" class="view" hidden>
+    <div class="contact-hero">
+      <div class="contact-bubble-wrap">
+        <div class="dialogue contact-bubble">
+          <span class="namebox">Thầy Sinh</span>
+          <p class="dialogue-text">Chào em! Có gì chưa hiểu về bài học, bài tập hay tài khoản thì cứ nhắn cho Thầy nhé. Thầy luôn sẵn sàng giúp em!</p>
+          <p class="muted small" style="margin:0">Thầy thường trả lời trong giờ hành chính, chậm nhất trong 24 giờ.</p>
+        </div>
+        <div class="hero-actions">
+          <button class="btn primary big" id="contactStartBtn">Bắt đầu học</button>
+          <button class="btn big" data-view="course">Xem danh mục 31 bài</button>
+        </div>
+      </div>
+      <div class="contact-ghibli"><img src="/img/teacher-ghibli.jpg" alt="Thầy Sinh phong cách hoạt hình Ghibli, áo polo đỏ đô trường Sigma, đứng trong lớp học nắng ấm"></div>
+    </div>
+
     <h2>Liên hệ Thầy Sinh</h2>
-    <div class="card">
-      <p>Có thắc mắc về bài học, bài tập hay tài khoản? Liên hệ Thầy Sinh:</p>
-      <p>📧 Email: <a href="mailto:sinhnt@sigmaschool.edu.vn">sinhnt@sigmaschool.edu.vn</a></p>
-      <p>📞 Điện thoại: <a href="tel:0968194228">0968 194 228</a></p>
-      <p>🏫 Trường Sigma</p>
+    <p class="muted">Chọn cách liên hệ tiện nhất cho em — bấm vào là gọi hoặc gửi mail được ngay.</p>
+    <div class="contact-grid">
+      <div class="card contact-card">
+        <div class="contact-icon" aria-hidden="true">✉️</div>
+        <h3>Email</h3>
+        <p class="muted">Gửi bài, hỏi bài tập, báo lỗi tài khoản.</p>
+        <p><a class="contact-value" href="mailto:sinhnt@sigmaschool.edu.vn">sinhnt@sigmaschool.edu.vn</a></p>
+        <a class="btn primary big contact-cta" href="mailto:sinhnt@sigmaschool.edu.vn">Gửi email cho Thầy</a>
+      </div>
+      <div class="card contact-card">
+        <div class="contact-icon" aria-hidden="true">📞</div>
+        <h3>Điện thoại</h3>
+        <p class="muted">Cần trả lời nhanh trong giờ học.</p>
+        <p><a class="contact-value" href="tel:0968194228">0968 194 228</a></p>
+        <a class="btn primary big contact-cta" href="tel:0968194228">Gọi ngay cho Thầy</a>
+      </div>
+      <div class="card contact-card">
+        <div class="contact-icon" aria-hidden="true">🏫</div>
+        <h3>Trường Sigma</h3>
+        <p class="muted">Gặp trực tiếp Thầy ở trường trong giờ hành chính, thứ 2 đến thứ 7.</p>
+        <p><strong class="contact-value">Trường Sigma</strong></p>
+        <button class="btn big contact-cta" data-view="course">Vào học tiếp</button>
+      </div>
+    </div>
+
+    <div class="card contact-form-card">
+      <h3>💬 Nhắn tin cho Thầy Sinh</h3>
+      <p class="muted">Điền form dưới đây, bấm gửi là ứng dụng mail trên máy em mở ra với sẵn địa chỉ và nội dung — em chỉ việc bấm gửi tiếp.</p>
+      <label for="contactName">Họ tên của em</label>
+      <input id="contactName" placeholder="Ví dụ: Nguyễn Văn An" autocomplete="name">
+      <label for="contactTopic">Em cần hỏi về</label>
+      <select id="contactTopic">
+        <option>Bài học</option>
+        <option>Bài tập thực hành</option>
+        <option>Tài khoản đăng nhập</option>
+        <option>Khác</option>
+      </select>
+      <label for="contactMsg">Nội dung tin nhắn</label>
+      <textarea id="contactMsg" rows="5" placeholder="Ví dụ: Thưa Thầy, em chưa hiểu bài 15 về Map và Pair, đoạn đếm tần suất ạ…"></textarea>
+      <button class="btn primary big" id="contactSendBtn">Gửi tin nhắn qua email</button>
+      <p class="muted small" id="contactMsgStatus">Thầy trả lời trong giờ hành chính, thường trong vòng 24 giờ.</p>
     </div>
   </section>
 
@@ -135,7 +186,21 @@
       <input id="authUser" placeholder="Tên đăng nhập" autocomplete="username">
       <div class="pw-wrap"><input id="authPass" type="password" placeholder="Mật khẩu" autocomplete="current-password"><button type="button" class="pw-toggle" data-target="authPass" aria-label="Hiện mật khẩu">👁</button></div>
       <button class="btn primary" id="doLoginBtn">Đăng nhập</button>
+      <p><button type="button" class="btn" id="forgotToggleBtn">Quên mật khẩu?</button></p>
+      <div id="forgotBox" hidden>
+        <input id="forgotUser" placeholder="Tên đăng nhập cần đặt lại mật khẩu" autocomplete="username">
+        <button class="btn primary" id="forgotBtn">Lấy liên kết đặt lại</button>
+        <div id="forgotMsg"></div>
+      </div>
+      <div id="resetBox" hidden>
+        <h3>Đặt mật khẩu mới</h3>
+        <div class="pw-wrap"><input id="resetNewPass" type="password" placeholder="Mật khẩu mới (tối thiểu 6 ký tự)" autocomplete="new-password"><button type="button" class="pw-toggle" data-target="resetNewPass" aria-label="Hiện mật khẩu">👁</button></div>
+        <div class="pw-wrap"><input id="resetNewPass2" type="password" placeholder="Nhập lại mật khẩu mới" autocomplete="new-password"><button type="button" class="pw-toggle" data-target="resetNewPass2" aria-label="Hiện mật khẩu">👁</button></div>
+        <button class="btn primary" id="resetBtn">Đặt lại mật khẩu</button>
+        <div id="resetMsg"></div>
+      </div>
       <p class="muted">Tài khoản học sinh do giáo viên cấp. Giáo viên đầu tiên được tạo khi chạy server lần đầu — xem mật khẩu in trên console của server.</p>
+      <p class="muted">Quên mật khẩu? Email khôi phục của quản trị: <a id="recoveryEmailLink" href="mailto:lopttgdtxtn@gmail.com">lopttgdtxtn@gmail.com</a></p>
       <div id="authMsg"></div>
     </div>
   </section>
