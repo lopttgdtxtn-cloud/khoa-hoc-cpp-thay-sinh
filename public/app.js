@@ -505,21 +505,6 @@ function renderLesson() {
     loadPracticeFor(l.id);
   }
 }
-/* ---------- Contact form: open the user's mail app via mailto ---------- */
-$('contactSendBtn').addEventListener('click', () => {
-  const name = $('contactName').value.trim();
-  const topic = $('contactTopic').value;
-  const msg = $('contactMsg').value.trim();
-  if (!msg) {
-    $('contactMsgStatus').textContent = 'Em hãy viết nội dung tin nhắn trước khi gửi nhé.';
-    $('contactMsg').focus();
-    return;
-  }
-  const subject = encodeURIComponent('[Khóa học C++ cùng Thầy Sinh] ' + topic + (name ? ' — ' + name : ''));
-  const body = encodeURIComponent((name ? 'Họ tên: ' + name + '\n' : '') + 'Chủ đề: ' + topic + '\n\n' + msg);
-  window.location.href = 'mailto:sinhnt@sigmaschool.edu.vn?subject=' + subject + '&body=' + body;
-  $('contactMsgStatus').textContent = 'Đã mở ứng dụng mail trên máy em — em bấm gửi tiếp là tin nhắn tới Thầy Sinh.';
-});
 $('contactStartBtn').addEventListener('click', () => {
   if (!state.token) showView('auth');
   else showView('course');
