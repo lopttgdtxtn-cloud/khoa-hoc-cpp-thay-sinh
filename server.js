@@ -233,9 +233,12 @@ app.post('/api/auth/reset-password', requireAuth, requireTeacher, (req, res) => 
 });
 
 app.post('/api/auth/bulk', requireAuth, requireTeacher, (req, res) => {
-  const { names } = req.body || {};
+  const { names, sharedPassword } = req.body || {};
   if (!names || typeof names !== 'string') {
     return res.status(400).json({ error: 'names (one per line) required' });
+  }
+  if (sharedPassword !== undefined && sharedPassword !== null && String(sharedPassword).length < 6) {
+    return res.status(400).json({ error: 'shared password must be at least 6 characters' });
   }
   const lines = names.split(/\r?\n/).map((s) => s.trim()).filter(Boolean).slice(0, 200);
   if (lines.length === 0) return res.status(400).json({ error: 'no names given' });
@@ -245,7 +248,7 @@ app.post('/api/auth/bulk', requireAuth, requireTeacher, (req, res) => {
     let username = base;
     let n = 2;
     while (findUser(username)) username = base + n++;
-    const password = randomPassword(8);
+    const password = sharedPassword ? String(sharedPassword) : randomPassword(8);
     users.users.push(makeUser(username, password, 'student', name));
     created.push({ displayName: name, username, password });
   }

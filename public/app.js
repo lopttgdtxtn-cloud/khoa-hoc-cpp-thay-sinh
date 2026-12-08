@@ -505,14 +505,18 @@ async function judgeProblem(problemId, runOnly) {
 }
 
 /* ---------------------------------------------------------------- Teacher */
+$('bulkSharedCheck').addEventListener('change', () => {
+  $('bulkSharedPass').hidden = !$('bulkSharedCheck').checked;
+});
 $('bulkCreateBtn').addEventListener('click', async () => {
   const names = $('bulkNames').value;
+  const sharedPassword = $('bulkSharedCheck').checked ? $('bulkSharedPass').value : undefined;
   $('bulkResult').innerHTML = '<p class="muted">Đang tạo tài khoản…</p>';
   try {
-    const data = await api('/api/auth/bulk', { method: 'POST', body: JSON.stringify({ names }) });
+    const data = await api('/api/auth/bulk', { method: 'POST', body: JSON.stringify({ names, sharedPassword }) });
     state.bulkAccounts = data.accounts;
     $('bulkDownloadBtn').disabled = false;
-    $('bulkResult').innerHTML = `<p>✅ Đã tạo <b>${data.count}</b> tài khoản. Mật khẩu chỉ hiện một lần — hãy tải file CSV ngay.</p>` +
+    $('bulkResult').innerHTML = `<p>✅ Đã tạo <b>${data.count}</b> tài khoản${sharedPassword ? ' — tất cả dùng chung mật khẩu <b>' + esc(sharedPassword) + '</b>' : ''}. Mật khẩu chỉ hiện một lần — hãy tải file CSV ngay.</p>` +
       '<pre>' + esc(data.accounts.map((a) => `${a.displayName} — ${a.username} / ${a.password}`).join('\n')) + '</pre>';
   } catch (e) {
     $('bulkResult').innerHTML = '<p>Thất bại: ' + esc(e.message) + '</p>';

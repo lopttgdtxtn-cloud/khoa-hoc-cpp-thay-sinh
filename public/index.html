@@ -93,6 +93,8 @@
     <div class="card">
       <p>Dán danh sách họ tên học sinh, mỗi em một dòng. Hệ thống tự tạo tên đăng nhập và mật khẩu cho từng em.</p>
       <textarea id="bulkNames" rows="8" placeholder="Nguyễn Văn An&#10;Trần Thị Bình&#10;Lê Quốc Cường"></textarea>
+      <label class="row" style="gap:6px"><input type="checkbox" id="bulkSharedCheck" style="width:auto;margin:0"> Dùng chung một mật khẩu cho tất cả học sinh</label>
+      <input id="bulkSharedPass" type="text" placeholder="Mật khẩu dùng chung (tối thiểu 6 ký tự)" hidden>
       <div class="row">
         <button class="btn primary" id="bulkCreateBtn">Tạo tài khoản</button>
         <button class="btn" id="bulkDownloadBtn" disabled>Tải CSV tài khoản</button>
