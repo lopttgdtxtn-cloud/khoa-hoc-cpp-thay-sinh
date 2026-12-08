@@ -1,0 +1,1322 @@
+[
+ {
+  "id": "p1a",
+  "lessonId": 1,
+  "title": "Tổng ba số",
+  "statement": "Cho ba số nguyên a, b, c. Tính tổng của chúng.",
+  "inputFormat": "Một dòng gồm ba số nguyên a, b, c (|a|,|b|,|c| <= 10^9).",
+  "outputFormat": "In ra tổng a + b + c.",
+  "sampleInput": "1 2 3",
+  "sampleOutput": "6",
+  "hiddenTests": [
+   {
+    "input": "-5 10 3",
+    "expected": "8"
+   },
+   {
+    "input": "1000000000 1000000000 1000000000",
+    "expected": "3000000000"
+   }
+  ]
+ },
+ {
+  "id": "p1b",
+  "lessonId": 1,
+  "title": "Diện tích và chu vi hình chữ nhật",
+  "statement": "Cho chiều dài a và chiều rộng b của hình chữ nhật. Tính diện tích và chu vi.",
+  "inputFormat": "Một dòng gồm hai số nguyên dương a, b (a, b <= 10^9).",
+  "outputFormat": "Dòng 1 in diện tích, dòng 2 in chu vi.",
+  "sampleInput": "4 3",
+  "sampleOutput": "12\n14",
+  "hiddenTests": [
+   {
+    "input": "1 1",
+    "expected": "1\n4"
+   },
+   {
+    "input": "100000 200000",
+    "expected": "20000000000\n600000"
+   }
+  ]
+ },
+ {
+  "id": "p2a",
+  "lessonId": 2,
+  "title": "Tổng n số",
+  "statement": "Cho n và n số nguyên. Tính tổng của chúng.",
+  "inputFormat": "Dòng 1: n (1 <= n <= 10^5). Dòng 2: n số nguyên, mỗi số có |x| <= 10^9.",
+  "outputFormat": "In ra tổng.",
+  "sampleInput": "5\n1 2 3 4 5",
+  "sampleOutput": "15",
+  "hiddenTests": [
+   {
+    "input": "3\n-1 -2 -3",
+    "expected": "-6"
+   },
+   {
+    "input": "1\n1000000000",
+    "expected": "1000000000"
+   }
+  ]
+ },
+ {
+  "id": "p2b",
+  "lessonId": 2,
+  "title": "Số lớn nhất",
+  "statement": "Cho n và n số nguyên. Tìm số lớn nhất.",
+  "inputFormat": "Dòng 1: n (1 <= n <= 10^5). Dòng 2: n số nguyên.",
+  "outputFormat": "In ra số lớn nhất.",
+  "sampleInput": "5\n3 1 4 1 5",
+  "sampleOutput": "5",
+  "hiddenTests": [
+   {
+    "input": "4\n-5 -1 -9 -3",
+    "expected": "-1"
+   },
+   {
+    "input": "1\n-7",
+    "expected": "-7"
+   }
+  ]
+ },
+ {
+  "id": "p3a",
+  "lessonId": 3,
+  "title": "Chẵn hay lẻ",
+  "statement": "Cho số nguyên n. In ra EVEN nếu n chẵn, ODD nếu n lẻ.",
+  "inputFormat": "Một số nguyên n (|n| <= 10^18).",
+  "outputFormat": "In ra EVEN hoặc ODD.",
+  "sampleInput": "7",
+  "sampleOutput": "ODD",
+  "hiddenTests": [
+   {
+    "input": "0",
+    "expected": "EVEN"
+   },
+   {
+    "input": "-4",
+    "expected": "EVEN"
+   }
+  ]
+ },
+ {
+  "id": "p3b",
+  "lessonId": 3,
+  "title": "Lớn nhất trong ba số",
+  "statement": "Cho ba số nguyên a, b, c. Tìm số lớn nhất.",
+  "inputFormat": "Một dòng gồm ba số nguyên.",
+  "outputFormat": "In ra số lớn nhất.",
+  "sampleInput": "3 9 5",
+  "sampleOutput": "9",
+  "hiddenTests": [
+   {
+    "input": "-1 -5 -3",
+    "expected": "-1"
+   },
+   {
+    "input": "7 7 7",
+    "expected": "7"
+   }
+  ]
+ },
+ {
+  "id": "p4a",
+  "lessonId": 4,
+  "title": "Tổng 1 tới n",
+  "statement": "Cho n. Tính tổng 1 + 2 + ... + n.",
+  "inputFormat": "Một số nguyên n (1 <= n <= 10^9).",
+  "outputFormat": "In ra tổng.",
+  "sampleInput": "10",
+  "sampleOutput": "55",
+  "hiddenTests": [
+   {
+    "input": "1",
+    "expected": "1"
+   },
+   {
+    "input": "1000000000",
+    "expected": "500000000500000000"
+   }
+  ]
+ },
+ {
+  "id": "p4b",
+  "lessonId": 4,
+  "title": "Giai thừa",
+  "statement": "Cho n. Tính n! (giai thừa).",
+  "inputFormat": "Một số nguyên n (0 <= n <= 20).",
+  "outputFormat": "In ra n!.",
+  "sampleInput": "5",
+  "sampleOutput": "120",
+  "hiddenTests": [
+   {
+    "input": "0",
+    "expected": "1"
+   },
+   {
+    "input": "20",
+    "expected": "2432902008176640000"
+   }
+  ]
+ },
+ {
+  "id": "p5a",
+  "lessonId": 5,
+  "title": "Ước chung lớn nhất",
+  "statement": "Cho hai số nguyên dương a, b. Tìm ƯCLN của chúng.",
+  "inputFormat": "Một dòng gồm a, b (1 <= a, b <= 10^18).",
+  "outputFormat": "In ra ƯCLN(a, b).",
+  "sampleInput": "12 18",
+  "sampleOutput": "6",
+  "hiddenTests": [
+   {
+    "input": "17 5",
+    "expected": "1"
+   },
+   {
+    "input": "1000000000000000000 999999999999999999",
+    "expected": "1"
+   }
+  ]
+ },
+ {
+  "id": "p5b",
+  "lessonId": 5,
+  "title": "Lũy thừa",
+  "statement": "Cho a, b. Tính a^b (b không âm, kết quả vừa trong 64-bit).",
+  "inputFormat": "Một dòng gồm a, b (1 <= a <= 10^9, 0 <= b <= 30, a^b <= 9*10^18).",
+  "outputFormat": "In ra a^b.",
+  "sampleInput": "2 10",
+  "sampleOutput": "1024",
+  "hiddenTests": [
+   {
+    "input": "3 0",
+    "expected": "1"
+   },
+   {
+    "input": "5 5",
+    "expected": "3125"
+   }
+  ]
+ },
+ {
+  "id": "p6a",
+  "lessonId": 6,
+  "title": "Lớn nhất và nhỏ nhất",
+  "statement": "Cho n và n số nguyên. In ra số lớn nhất và nhỏ nhất.",
+  "inputFormat": "Dòng 1: n. Dòng 2: n số nguyên.",
+  "outputFormat": "Dòng 1: số lớn nhất, dòng 2: số nhỏ nhất.",
+  "sampleInput": "5\n3 1 4 1 5",
+  "sampleOutput": "5\n1",
+  "hiddenTests": [
+   {
+    "input": "3\n-2 -8 -1",
+    "expected": "-1\n-8"
+   },
+   {
+    "input": "1\n42",
+    "expected": "42\n42"
+   }
+  ]
+ },
+ {
+  "id": "p6b",
+  "lessonId": 6,
+  "title": "Đảo ngược mảng",
+  "statement": "Cho n và n số nguyên. In ra mảng theo thứ tự ngược lại.",
+  "inputFormat": "Dòng 1: n (1 <= n <= 10^5). Dòng 2: n số nguyên.",
+  "outputFormat": "In ra n số theo thứ tự ngược lại, cách nhau bởi dấu cách.",
+  "sampleInput": "5\n1 2 3 4 5",
+  "sampleOutput": "5 4 3 2 1",
+  "hiddenTests": [
+   {
+    "input": "3\n7 7 7",
+    "expected": "7 7 7"
+   },
+   {
+    "input": "1\n9",
+    "expected": "9"
+   }
+  ]
+ },
+ {
+  "id": "p7a",
+  "lessonId": 7,
+  "title": "Đếm nguyên âm",
+  "statement": "Cho một dòng văn bản (chữ cái và khoảng trắng). Đếm số nguyên âm a, e, i, o, u (không phân biệt hoa thường).",
+  "inputFormat": "Một dòng văn bản, độ dài <= 1000.",
+  "outputFormat": "In ra số nguyên âm.",
+  "sampleInput": "Hello World",
+  "sampleOutput": "3",
+  "hiddenTests": [
+   {
+    "input": "AEIOUaeiou",
+    "expected": "10"
+   },
+   {
+    "input": "xyz",
+    "expected": "0"
+   }
+  ]
+ },
+ {
+  "id": "p7b",
+  "lessonId": 7,
+  "title": "Đếm từ",
+  "statement": "Cho một dòng văn bản. Đếm số từ (các từ cách nhau bởi một hoặc nhiều khoảng trắng).",
+  "inputFormat": "Một dòng văn bản, độ dài <= 1000.",
+  "outputFormat": "In ra số từ.",
+  "sampleInput": "Hello   World",
+  "sampleOutput": "2",
+  "hiddenTests": [
+   {
+    "input": "  a b  c ",
+    "expected": "3"
+   },
+   {
+    "input": "hello",
+    "expected": "1"
+   }
+  ]
+ },
+ {
+  "id": "p8a",
+  "lessonId": 8,
+  "title": "ƯCLN và BCNN",
+  "statement": "Cho a, b. In ra ƯCLN và BCNN của chúng.",
+  "inputFormat": "Một dòng gồm a, b (1 <= a, b <= 10^9).",
+  "outputFormat": "Dòng 1: ƯCLN, dòng 2: BCNN.",
+  "sampleInput": "12 18",
+  "sampleOutput": "6\n36",
+  "hiddenTests": [
+   {
+    "input": "7 13",
+    "expected": "1\n91"
+   },
+   {
+    "input": "1000000000 999999937",
+    "expected": "1\n999999937000000000"
+   }
+  ]
+ },
+ {
+  "id": "p8b",
+  "lessonId": 8,
+  "title": "Đếm ước",
+  "statement": "Cho n. Đếm số lượng ước của n.",
+  "inputFormat": "Một số nguyên n (1 <= n <= 10^12).",
+  "outputFormat": "In ra số lượng ước.",
+  "sampleInput": "12",
+  "sampleOutput": "6",
+  "hiddenTests": [
+   {
+    "input": "1",
+    "expected": "1"
+   },
+   {
+    "input": "1000000000000",
+    "expected": "169"
+   }
+  ]
+ },
+ {
+  "id": "p9a",
+  "lessonId": 9,
+  "title": "Kiểm tra số nguyên tố",
+  "statement": "Cho n. In ra YES nếu n là số nguyên tố, NO nếu không.",
+  "inputFormat": "Một số nguyên n (1 <= n <= 10^12).",
+  "outputFormat": "In ra YES hoặc NO.",
+  "sampleInput": "17",
+  "sampleOutput": "YES",
+  "hiddenTests": [
+   {
+    "input": "1",
+    "expected": "NO"
+   },
+   {
+    "input": "999999999989",
+    "expected": "YES"
+   }
+  ]
+ },
+ {
+  "id": "p9b",
+  "lessonId": 9,
+  "title": "Đếm số nguyên tố",
+  "statement": "Cho n. Đếm số lượng số nguyên tố <= n.",
+  "inputFormat": "Một số nguyên n (1 <= n <= 10^6).",
+  "outputFormat": "In ra số lượng.",
+  "sampleInput": "10",
+  "sampleOutput": "4",
+  "hiddenTests": [
+   {
+    "input": "1",
+    "expected": "0"
+   },
+   {
+    "input": "1000000",
+    "expected": "78498"
+   }
+  ]
+ },
+ {
+  "id": "p10a",
+  "lessonId": 10,
+  "title": "Nhân đồng dư",
+  "statement": "Cho a, b, m. Tính (a * b) % m.",
+  "inputFormat": "Một dòng gồm a, b, m (0 <= a, b <= 10^18, 1 <= m <= 10^9).",
+  "outputFormat": "In ra (a * b) % m.",
+  "sampleInput": "123456789 987654321 1000000007",
+  "sampleOutput": "259106859",
+  "hiddenTests": [
+   {
+    "input": "1000000000000000000 1000000000000000000 1000000007",
+    "expected": "2401"
+   },
+   {
+    "input": "0 5 7",
+    "expected": "0"
+   }
+  ]
+ },
+ {
+  "id": "p10b",
+  "lessonId": 10,
+  "title": "Cộng trừ đồng dư",
+  "statement": "Cho a, b, m. Tính (a + b) % m và (a - b) % m (kết quả chuẩn hóa về [0, m)).",
+  "inputFormat": "Một dòng gồm a, b, m (|a|,|b| <= 10^18, 1 <= m <= 10^9).",
+  "outputFormat": "Dòng 1: (a+b)%m, dòng 2: (a-b)%m.",
+  "sampleInput": "5 -3 7",
+  "sampleOutput": "2\n1",
+  "hiddenTests": [
+   {
+    "input": "-10 -20 6",
+    "expected": "0\n4"
+   },
+   {
+    "input": "1000000000000000000 1 1000000007",
+    "expected": "50\n48"
+   }
+  ]
+ },
+ {
+  "id": "p11a",
+  "lessonId": 11,
+  "title": "Lũy thừa modulo",
+  "statement": "Cho a, b, m. Tính a^b mod m.",
+  "inputFormat": "Một dòng gồm a, b, m (0 <= a <= 10^9, 0 <= b <= 10^18, 1 <= m <= 10^9).",
+  "outputFormat": "In ra a^b mod m.",
+  "sampleInput": "2 10 1000",
+  "sampleOutput": "24",
+  "hiddenTests": [
+   {
+    "input": "3 0 100",
+    "expected": "1"
+   },
+   {
+    "input": "123456789 987654321 1000000007",
+    "expected": "652541198"
+   }
+  ]
+ },
+ {
+  "id": "p11b",
+  "lessonId": 11,
+  "title": "Lũy thừa cuối cùng",
+  "statement": "Cho a, b. Tính chữ số tận cùng của a^b (b >= 1).",
+  "inputFormat": "Một dòng gồm a, b (0 <= a <= 10^9, 1 <= b <= 10^18).",
+  "outputFormat": "In ra chữ số tận cùng của a^b.",
+  "sampleInput": "2 10",
+  "sampleOutput": "4",
+  "hiddenTests": [
+   {
+    "input": "7 2",
+    "expected": "9"
+   },
+   {
+    "input": "3 1000000000000000000",
+    "expected": "1"
+   }
+  ]
+ },
+ {
+  "id": "p12a",
+  "lessonId": 12,
+  "title": "Cộng số lớn",
+  "statement": "Cho hai số nguyên không âm rất lớn (mỗi số tới 1000 chữ số). Tính tổng của chúng.",
+  "inputFormat": "Một dòng gồm hai số (dạng chuỗi số, không có số 0 thừa ở đầu trừ số 0).",
+  "outputFormat": "In ra tổng.",
+  "sampleInput": "999999999999999999999 1",
+  "sampleOutput": "1000000000000000000000",
+  "hiddenTests": [
+   {
+    "input": "0 0",
+    "expected": "0"
+   },
+   {
+    "input": "123456789123456789123456789 987654321987654321987654321",
+    "expected": "1111111111111111111111111110"
+   }
+  ]
+ },
+ {
+  "id": "p12b",
+  "lessonId": 12,
+  "title": "So sánh số lớn",
+  "statement": "Cho hai số nguyên không âm rất lớn (tới 1000 chữ số). So sánh chúng.",
+  "inputFormat": "Một dòng gồm hai số.",
+  "outputFormat": "In ra < nếu a < b, > nếu a > b, = nếu a = b.",
+  "sampleInput": "123 124",
+  "sampleOutput": "<",
+  "hiddenTests": [
+   {
+    "input": "999 999",
+    "expected": "="
+   },
+   {
+    "input": "100000000000000000000 99999999999999999999",
+    "expected": ">"
+   }
+  ]
+ },
+ {
+  "id": "p13a",
+  "lessonId": 13,
+  "title": "Đếm cặp",
+  "statement": "Cho n. Đếm số cặp (i, j) với 1 <= i < j <= n.",
+  "inputFormat": "Một số nguyên n (1 <= n <= 10^9).",
+  "outputFormat": "In ra số cặp.",
+  "sampleInput": "5",
+  "sampleOutput": "10",
+  "hiddenTests": [
+   {
+    "input": "1",
+    "expected": "0"
+   },
+   {
+    "input": "1000000000",
+    "expected": "499999999500000000"
+   }
+  ]
+ },
+ {
+  "id": "p13b",
+  "lessonId": 13,
+  "title": "Lũy thừa của 2",
+  "statement": "Cho n. Tìm k nhỏ nhất sao cho 2^k >= n.",
+  "inputFormat": "Một số nguyên n (1 <= n <= 10^18).",
+  "outputFormat": "In ra k.",
+  "sampleInput": "10",
+  "sampleOutput": "4",
+  "hiddenTests": [
+   {
+    "input": "1",
+    "expected": "0"
+   },
+   {
+    "input": "1000000000000000000",
+    "expected": "60"
+   }
+  ]
+ },
+ {
+  "id": "p14a",
+  "lessonId": 14,
+  "title": "Sắp xếp mảng",
+  "statement": "Cho n và n số nguyên. In ra mảng đã sắp xếp tăng dần.",
+  "inputFormat": "Dòng 1: n. Dòng 2: n số nguyên.",
+  "outputFormat": "In ra n số đã sắp xếp, cách nhau bởi dấu cách.",
+  "sampleInput": "5\n4 2 5 1 3",
+  "sampleOutput": "1 2 3 4 5",
+  "hiddenTests": [
+   {
+    "input": "1\n42",
+    "expected": "42"
+   },
+   {
+    "input": "4\n-1 -5 0 2",
+    "expected": "-5 -1 0 2"
+   }
+  ]
+ },
+ {
+  "id": "p14b",
+  "lessonId": 14,
+  "title": "Đếm số phân biệt",
+  "statement": "Cho n và n số nguyên. Đếm có bao nhiêu số phân biệt.",
+  "inputFormat": "Dòng 1: n (1 <= n <= 10^5). Dòng 2: n số nguyên.",
+  "outputFormat": "In ra số lượng số phân biệt.",
+  "sampleInput": "6\n4 2 4 1 2 3",
+  "sampleOutput": "4",
+  "hiddenTests": [
+   {
+    "input": "1\n5",
+    "expected": "1"
+   },
+   {
+    "input": "5\n7 7 7 7 7",
+    "expected": "1"
+   }
+  ]
+ },
+ {
+  "id": "p15a",
+  "lessonId": 15,
+  "title": "Số xuất hiện nhiều nhất",
+  "statement": "Cho n và n số nguyên. Tìm số lần xuất hiện nhiều nhất của một giá trị.",
+  "inputFormat": "Dòng 1: n. Dòng 2: n số nguyên.",
+  "outputFormat": "In ra số lần xuất hiện nhiều nhất.",
+  "sampleInput": "8\n1 2 2 3 3 3 4 4",
+  "sampleOutput": "3",
+  "hiddenTests": [
+   {
+    "input": "1\n5",
+    "expected": "1"
+   },
+   {
+    "input": "5\n1 1 2 2 2",
+    "expected": "3"
+   }
+  ]
+ },
+ {
+  "id": "p15b",
+  "lessonId": 15,
+  "title": "Đếm cặp tổng K",
+  "statement": "Cho n, K và n số nguyên. Đếm số cặp (i, j), i < j, sao cho a[i] + a[j] = K.",
+  "inputFormat": "Dòng 1: n, K (|K| <= 10^9). Dòng 2: n số nguyên.",
+  "outputFormat": "In ra số cặp.",
+  "sampleInput": "5 7\n1 2 3 4 5",
+  "sampleOutput": "2",
+  "hiddenTests": [
+   {
+    "input": "4 4\n2 2 2 2",
+    "expected": "6"
+   },
+   {
+    "input": "3 0\n-1 1 0",
+    "expected": "1"
+   }
+  ]
+ },
+ {
+  "id": "p16a",
+  "lessonId": 16,
+  "title": "Tổng đoạn",
+  "statement": "Cho mảng n số và q truy vấn. Mỗi truy vấn hỏi tổng đoạn [l, r] (1-based).",
+  "inputFormat": "Dòng 1: n, q. Dòng 2: n số. q dòng tiếp: l, r.",
+  "outputFormat": "Mỗi dòng in ra tổng của một truy vấn.",
+  "sampleInput": "5 2\n1 2 3 4 5\n1 3\n2 5",
+  "sampleOutput": "6\n14",
+  "hiddenTests": [
+   {
+    "input": "1 1\n100\n1 1",
+    "expected": "100"
+   },
+   {
+    "input": "3 2\n-1 2 -3\n1 3\n2 2",
+    "expected": "-2\n2"
+   }
+  ]
+ },
+ {
+  "id": "p16b",
+  "lessonId": 16,
+  "title": "Cộng đoạn, in mảng",
+  "statement": "Cho mảng n số 0 và q lần cộng v vào đoạn [l, r]. In ra mảng cuối cùng.",
+  "inputFormat": "Dòng 1: n, q. q dòng tiếp: l, r, v.",
+  "outputFormat": "In ra n số của mảng cuối cùng, cách nhau bởi dấu cách.",
+  "sampleInput": "5 2\n1 3 10\n2 5 5",
+  "sampleOutput": "10 15 15 5 5",
+  "hiddenTests": [
+   {
+    "input": "1 1\n1 1 -7",
+    "expected": "-7"
+   },
+   {
+    "input": "3 1\n1 3 100",
+    "expected": "100 100 100"
+   }
+  ]
+ },
+ {
+  "id": "p17a",
+  "lessonId": 17,
+  "title": "Tìm kiếm nhị phân",
+  "statement": "Cho mảng đã sắp xếp tăng dần và số x. Tìm vị trí đầu tiên có giá trị >= x (0-based), hoặc -1 nếu không có.",
+  "inputFormat": "Dòng 1: n, x. Dòng 2: n số đã sắp xếp tăng dần.",
+  "outputFormat": "In ra vị trí tìm được hoặc -1.",
+  "sampleInput": "5 3\n1 3 5 7 9",
+  "sampleOutput": "1",
+  "hiddenTests": [
+   {
+    "input": "3 10\n1 2 3",
+    "expected": "-1"
+   },
+   {
+    "input": "4 1\n2 4 6 8",
+    "expected": "0"
+   }
+  ]
+ },
+ {
+  "id": "p17b",
+  "lessonId": 17,
+  "title": "Đếm số nhỏ hơn x",
+  "statement": "Cho mảng đã sắp xếp tăng dần và số x. Đếm có bao nhiêu số < x.",
+  "inputFormat": "Dòng 1: n, x. Dòng 2: n số đã sắp xếp tăng dần.",
+  "outputFormat": "In ra số lượng.",
+  "sampleInput": "5 6\n1 3 5 7 9",
+  "sampleOutput": "3",
+  "hiddenTests": [
+   {
+    "input": "3 0\n1 2 3",
+    "expected": "0"
+   },
+   {
+    "input": "4 100\n1 2 3 4",
+    "expected": "4"
+   }
+  ]
+ },
+ {
+  "id": "p18a",
+  "lessonId": 18,
+  "title": "Cặp tổng K (mảng đã sắp xếp)",
+  "statement": "Cho mảng đã sắp xếp tăng dần và K. Đếm số cặp i < j có tổng bằng K.",
+  "inputFormat": "Dòng 1: n, K. Dòng 2: n số đã sắp xếp tăng dần, phân biệt.",
+  "outputFormat": "In ra số cặp.",
+  "sampleInput": "5 7\n1 2 3 4 5",
+  "sampleOutput": "2",
+  "hiddenTests": [
+   {
+    "input": "2 3\n1 2",
+    "expected": "1"
+   },
+   {
+    "input": "6 10\n1 2 3 7 8 9",
+    "expected": "3"
+   }
+  ]
+ },
+ {
+  "id": "p18b",
+  "lessonId": 18,
+  "title": "Đoạn dài nhất tổng không vượt S",
+  "statement": "Cho mảng n số dương và S. Tìm độ dài đoạn con liên tục dài nhất có tổng <= S.",
+  "inputFormat": "Dòng 1: n, S. Dòng 2: n số nguyên dương.",
+  "outputFormat": "In ra độ dài lớn nhất.",
+  "sampleInput": "5 7\n2 1 3 2 1",
+  "sampleOutput": "4",
+  "hiddenTests": [
+   {
+    "input": "3 0\n1 2 3",
+    "expected": "0"
+   },
+   {
+    "input": "4 100\n10 20 30 40",
+    "expected": "4"
+   }
+  ]
+ },
+ {
+  "id": "p19a",
+  "lessonId": 19,
+  "title": "Đổi tiền",
+  "statement": "Đổi n nghìn bằng các tờ 50, 20, 10, 5, 1. Tìm số tờ ít nhất.",
+  "inputFormat": "Một số nguyên n (1 <= n <= 10^9).",
+  "outputFormat": "In ra số tờ ít nhất.",
+  "sampleInput": "87",
+  "sampleOutput": "6",
+  "hiddenTests": [
+   {
+    "input": "1",
+    "expected": "1"
+   },
+   {
+    "input": "1000000000",
+    "expected": "20000000"
+   }
+  ]
+ },
+ {
+  "id": "p19b",
+  "lessonId": 19,
+  "title": "Xếp lịch hoạt động",
+  "statement": "Cho n hoạt động, mỗi hoạt động có thời gian bắt đầu s và kết thúc e. Chọn nhiều hoạt động nhất sao cho không trùng nhau.",
+  "inputFormat": "Dòng 1: n. n dòng tiếp: s, e (0 <= s < e <= 10^9).",
+  "outputFormat": "In ra số hoạt động tối đa.",
+  "sampleInput": "4\n1 3\n2 5\n4 7\n6 8",
+  "sampleOutput": "2",
+  "hiddenTests": [
+   {
+    "input": "1\n0 10",
+    "expected": "1"
+   },
+   {
+    "input": "3\n1 2\n2 3\n3 4",
+    "expected": "3"
+   }
+  ]
+ },
+ {
+  "id": "p20a",
+  "lessonId": 20,
+  "title": "Liệt kê hoán vị",
+  "statement": "Cho n. Liệt kê mọi hoán vị của 1..n theo thứ tự từ điển, mỗi hoán vị một dòng.",
+  "inputFormat": "Một số nguyên n (1 <= n <= 8).",
+  "outputFormat": "Mỗi dòng in một hoán vị, các số cách nhau bởi dấu cách.",
+  "sampleInput": "2",
+  "sampleOutput": "1 2\n2 1",
+  "hiddenTests": [
+   {
+    "input": "1",
+    "expected": "1"
+   },
+   {
+    "input": "3",
+    "expected": "1 2 3\n1 3 2\n2 1 3\n2 3 1\n3 1 2\n3 2 1"
+   }
+  ]
+ },
+ {
+  "id": "p20b",
+  "lessonId": 20,
+  "title": "Đếm tập con tổng S",
+  "statement": "Cho n số nguyên dương và S. Đếm số tập con (không cần liên tục) có tổng bằng S.",
+  "inputFormat": "Dòng 1: n, S. Dòng 2: n số nguyên dương (n <= 20).",
+  "outputFormat": "In ra số tập con.",
+  "sampleInput": "4 5\n1 2 3 4",
+  "sampleOutput": "2",
+  "hiddenTests": [
+   {
+    "input": "3 0\n1 2 3",
+    "expected": "1"
+   },
+   {
+    "input": "5 10\n2 3 5 1 4",
+    "expected": "3"
+   }
+  ]
+ },
+ {
+  "id": "p21a",
+  "lessonId": 21,
+  "title": "Số xuất hiện nhiều nhất (mode)",
+  "statement": "Cho n số nguyên trong khoảng 0..100. Tìm số xuất hiện nhiều nhất; nếu có nhiều số cùng tần suất thì lấy số nhỏ nhất.",
+  "inputFormat": "Dòng 1: n. Dòng 2: n số.",
+  "outputFormat": "In ra số đó và số lần xuất hiện, cách nhau bởi dấu cách.",
+  "sampleInput": "7\n1 2 2 3 3 3 2",
+  "sampleOutput": "2 3",
+  "hiddenTests": [
+   {
+    "input": "3\n5 5 5",
+    "expected": "5 3"
+   },
+   {
+    "input": "4\n0 100 0 100",
+    "expected": "0 2"
+   }
+  ]
+ },
+ {
+  "id": "p21b",
+  "lessonId": 21,
+  "title": "Số còn thiếu",
+  "statement": "Cho n số phân biệt trong khoảng 1..n+1. Tìm số còn thiếu.",
+  "inputFormat": "Dòng 1: n. Dòng 2: n số.",
+  "outputFormat": "In ra số còn thiếu.",
+  "sampleInput": "4\n1 2 4 5",
+  "sampleOutput": "3",
+  "hiddenTests": [
+   {
+    "input": "1\n2",
+    "expected": "1"
+   },
+   {
+    "input": "5\n1 2 3 4 5",
+    "expected": "6"
+   }
+  ]
+ },
+ {
+  "id": "p22a",
+  "lessonId": 22,
+  "title": "Xếp học sinh theo điểm",
+  "statement": "Cho n học sinh (tên không dấu, điểm). Xếp theo điểm giảm dần, điểm bằng thì tên tăng dần.",
+  "inputFormat": "Dòng 1: n. n dòng tiếp: tên và điểm.",
+  "outputFormat": "Mỗi dòng in tên và điểm theo thứ tự đã xếp.",
+  "sampleInput": "3\nAn 8\nBinh 9\nChi 7",
+  "sampleOutput": "Binh 9\nAn 8\nChi 7",
+  "hiddenTests": [
+   {
+    "input": "2\nBinh 9\nAn 9",
+    "expected": "An 9\nBinh 9"
+   },
+   {
+    "input": "1\nChi 10",
+    "expected": "Chi 10"
+   }
+  ]
+ },
+ {
+  "id": "p22b",
+  "lessonId": 22,
+  "title": "Xếp chuỗi theo độ dài",
+  "statement": "Cho n chuỗi (không có khoảng trắng). Xếp theo độ dài tăng dần, dài bằng nhau thì theo thứ tự từ điển.",
+  "inputFormat": "Dòng 1: n. n dòng tiếp: một chuỗi.",
+  "outputFormat": "Mỗi dòng in một chuỗi theo thứ tự đã xếp.",
+  "sampleInput": "4\nbanana\napple\nkiwi\nfig",
+  "sampleOutput": "fig\nkiwi\napple\nbanana",
+  "hiddenTests": [
+   {
+    "input": "3\nzz\na\nmm",
+    "expected": "a\nmm\nzz"
+   },
+   {
+    "input": "1\nhello",
+    "expected": "hello"
+   }
+  ]
+ },
+ {
+  "id": "p23a",
+  "lessonId": 23,
+  "title": "Nhân số lớn với số nhỏ",
+  "statement": "Cho số nguyên không âm rất lớn A (tới 1000 chữ số) và số nguyên k. Tính A * k.",
+  "inputFormat": "Một dòng gồm A và k (0 <= k <= 10^9).",
+  "outputFormat": "In ra tích.",
+  "sampleInput": "123456789123456789 7",
+  "sampleOutput": "864197523864197523",
+  "hiddenTests": [
+   {
+    "input": "0 12345",
+    "expected": "0"
+   },
+   {
+    "input": "999999999999999999999999 999999999",
+    "expected": "999999998999999999999999000000001"
+   }
+  ]
+ },
+ {
+  "id": "p23b",
+  "lessonId": 23,
+  "title": "Số lớn chia hết cho 3?",
+  "statement": "Cho số nguyên không âm rất lớn A (tới 1000 chữ số). In ra YES nếu A chia hết cho 3, NO nếu không.",
+  "inputFormat": "Một số nguyên lớn A.",
+  "outputFormat": "In ra YES hoặc NO.",
+  "sampleInput": "123",
+  "sampleOutput": "YES",
+  "hiddenTests": [
+   {
+    "input": "124",
+    "expected": "NO"
+   },
+   {
+    "input": "999999999999999999999999999999",
+    "expected": "YES"
+   }
+  ]
+ },
+ {
+  "id": "p24a",
+  "lessonId": 24,
+  "title": "Ba lô 0/1",
+  "statement": "Cho n món đồ (trọng lượng w, giá trị v) và ba lô sức chứa W. Mỗi món lấy tối đa một lần. Tìm giá trị lớn nhất.",
+  "inputFormat": "Dòng 1: n, W. n dòng tiếp: w, v (1 <= n <= 100, 1 <= W <= 1000).",
+  "outputFormat": "In ra giá trị lớn nhất.",
+  "sampleInput": "3 5\n2 3\n3 4\n4 5",
+  "sampleOutput": "7",
+  "hiddenTests": [
+   {
+    "input": "1 10\n5 100",
+    "expected": "100"
+   },
+   {
+    "input": "4 10\n5 10\n4 40\n6 30\n3 50",
+    "expected": "90"
+   }
+  ]
+ },
+ {
+  "id": "p24b",
+  "lessonId": 24,
+  "title": "Đổi tiền đếm cách",
+  "statement": "Cho các mệnh giá xu và số tiền S. Đếm số cách đổi S dùng không giới hạn mỗi loại xu (thứ tự các xu không quan trọng).",
+  "inputFormat": "Dòng 1: n, S (số loại xu, số tiền). Dòng 2: n mệnh giá.",
+  "outputFormat": "In ra số cách.",
+  "sampleInput": "3 5\n1 2 5",
+  "sampleOutput": "4",
+  "hiddenTests": [
+   {
+    "input": "1 0\n1",
+    "expected": "1"
+   },
+   {
+    "input": "2 4\n1 3",
+    "expected": "2"
+   }
+  ]
+ },
+ {
+  "id": "p25a",
+  "lessonId": 25,
+  "title": "Dãy con tăng dài nhất",
+  "statement": "Cho n và n số nguyên. Tìm độ dài dãy con tăng dài nhất (nghiêm ngặt).",
+  "inputFormat": "Dòng 1: n. Dòng 2: n số nguyên.",
+  "outputFormat": "In ra độ dài LIS.",
+  "sampleInput": "6\n10 9 2 5 3 7",
+  "sampleOutput": "3",
+  "hiddenTests": [
+   {
+    "input": "1\n5",
+    "expected": "1"
+   },
+   {
+    "input": "5\n5 4 3 2 1",
+    "expected": "1"
+   }
+  ]
+ },
+ {
+  "id": "p25b",
+  "lessonId": 25,
+  "title": "Dãy con giảm dài nhất",
+  "statement": "Cho n và n số nguyên. Tìm độ dài dãy con giảm dài nhất (nghiêm ngặt).",
+  "inputFormat": "Dòng 1: n. Dòng 2: n số nguyên.",
+  "outputFormat": "In ra độ dài.",
+  "sampleInput": "6\n5 3 4 8 6 7",
+  "sampleOutput": "2",
+  "hiddenTests": [
+   {
+    "input": "3\n1 2 3",
+    "expected": "1"
+   },
+   {
+    "input": "5\n9 8 7 6 5",
+    "expected": "5"
+   }
+  ]
+ },
+ {
+  "id": "p26a",
+  "lessonId": 26,
+  "title": "Đường đi trên lưới",
+  "statement": "Lưới m x n, từ ô (1,1) tới ô (m,n), mỗi bước chỉ đi xuống hoặc sang phải. Đếm số đường.",
+  "inputFormat": "Một dòng gồm m, n (1 <= m, n <= 10).",
+  "outputFormat": "In ra số đường.",
+  "sampleInput": "3 3",
+  "sampleOutput": "6",
+  "hiddenTests": [
+   {
+    "input": "1 1",
+    "expected": "1"
+   },
+   {
+    "input": "2 10",
+    "expected": "10"
+   }
+  ]
+ },
+ {
+  "id": "p26b",
+  "lessonId": 26,
+  "title": "Đường đi có chướng ngại vật",
+  "statement": "Lưới m x n, ô 1 là chướng ngại vật. Đếm số đường từ (1,1) tới (m,n), chỉ đi xuống/phải.",
+  "inputFormat": "Dòng 1: m, n. m dòng tiếp: mỗi dòng n số 0/1.",
+  "outputFormat": "In ra số đường.",
+  "sampleInput": "3 3\n0 0 0\n0 1 0\n0 0 0",
+  "sampleOutput": "2",
+  "hiddenTests": [
+   {
+    "input": "2 2\n0 0\n0 0",
+    "expected": "2"
+   },
+   {
+    "input": "2 2\n0 1\n0 0",
+    "expected": "1"
+   }
+  ]
+ },
+ {
+  "id": "p27a",
+  "lessonId": 27,
+  "title": "Đếm đảo",
+  "statement": "Cho lưới m x n gồm 0 (nước) và 1 (đất). Đếm số đảo (đất kề nhau theo 4 hướng).",
+  "inputFormat": "Dòng 1: m, n. m dòng tiếp: chuỗi n ký tự 0/1.",
+  "outputFormat": "In ra số đảo.",
+  "sampleInput": "4 5\n11000\n11000\n00100\n00011",
+  "sampleOutput": "3",
+  "hiddenTests": [
+   {
+    "input": "1 1\n0",
+    "expected": "0"
+   },
+   {
+    "input": "3 3\n111\n111\n111",
+    "expected": "1"
+   }
+  ]
+ },
+ {
+  "id": "p27b",
+  "lessonId": 27,
+  "title": "Đường ngắn nhất trên lưới",
+  "statement": "Cho lưới m x n gồm 0 (đi được) và 1 (tường). Tìm đường ngắn nhất từ (1,1) tới (m,n), mỗi bước đi 4 hướng. In ra -1 nếu không tới được.",
+  "inputFormat": "Dòng 1: m, n. m dòng tiếp: chuỗi n ký tự 0/1.",
+  "outputFormat": "In ra số bước ngắn nhất (số ô trên đường trừ 1) hoặc -1.",
+  "sampleInput": "3 3\n000\n010\n000",
+  "sampleOutput": "4",
+  "hiddenTests": [
+   {
+    "input": "1 1\n0",
+    "expected": "0"
+   },
+   {
+    "input": "2 2\n01\n10",
+    "expected": "-1"
+   }
+  ]
+ },
+ {
+  "id": "p28a",
+  "lessonId": 28,
+  "title": "Số Fibonacci",
+  "statement": "Cho n. Tính số Fibonacci thứ n (F(0) = 0, F(1) = 1).",
+  "inputFormat": "Một số nguyên n (0 <= n <= 90).",
+  "outputFormat": "In ra F(n).",
+  "sampleInput": "10",
+  "sampleOutput": "55",
+  "hiddenTests": [
+   {
+    "input": "0",
+    "expected": "0"
+   },
+   {
+    "input": "90",
+    "expected": "2880067194370816120"
+   }
+  ]
+ },
+ {
+  "id": "p28b",
+  "lessonId": 28,
+  "title": "Dãy con chung dài nhất",
+  "statement": "Cho hai chuỗi s, t (chữ thường, độ dài <= 100). Tìm độ dài LCS của chúng.",
+  "inputFormat": "Hai dòng: s và t.",
+  "outputFormat": "In ra độ dài LCS.",
+  "sampleInput": "abcde\nace",
+  "sampleOutput": "3",
+  "hiddenTests": [
+   {
+    "input": "abc\ndef",
+    "expected": "0"
+   },
+   {
+    "input": "aaaa\naa",
+    "expected": "2"
+   }
+  ]
+ },
+ {
+  "id": "p29a",
+  "lessonId": 29,
+  "title": "Đếm thành phần liên thông",
+  "statement": "Cho đồ thị vô hướng n đỉnh, m cạnh. Đếm số thành phần liên thông.",
+  "inputFormat": "Dòng 1: n, m. m dòng tiếp: u, v.",
+  "outputFormat": "In ra số thành phần liên thông.",
+  "sampleInput": "5 3\n1 2\n2 3\n4 5",
+  "sampleOutput": "2",
+  "hiddenTests": [
+   {
+    "input": "1 0",
+    "expected": "1"
+   },
+   {
+    "input": "4 6\n1 2\n1 3\n1 4\n2 3\n2 4\n3 4",
+    "expected": "1"
+   }
+  ]
+ },
+ {
+  "id": "p29b",
+  "lessonId": 29,
+  "title": "Đồ thị có liên thông không?",
+  "statement": "Cho đồ thị vô hướng n đỉnh, m cạnh. In ra YES nếu đồ thị liên thông, NO nếu không.",
+  "inputFormat": "Dòng 1: n, m. m dòng tiếp: u, v.",
+  "outputFormat": "In ra YES hoặc NO.",
+  "sampleInput": "3 2\n1 2\n2 3",
+  "sampleOutput": "YES",
+  "hiddenTests": [
+   {
+    "input": "3 1\n1 2",
+    "expected": "NO"
+   },
+   {
+    "input": "1 0",
+    "expected": "YES"
+   }
+  ]
+ },
+ {
+  "id": "p30a",
+  "lessonId": 30,
+  "title": "Khoảng cách ngắn nhất từ đỉnh 1",
+  "statement": "Cho đồ thị vô hướng có trọng số không âm, n đỉnh, m cạnh. Tính khoảng cách ngắn nhất từ đỉnh 1 tới mọi đỉnh (in -1 nếu không tới được).",
+  "inputFormat": "Dòng 1: n, m. m dòng tiếp: u, v, w.",
+  "outputFormat": "In ra n số: khoảng cách tới đỉnh 1..n, cách nhau bởi dấu cách.",
+  "sampleInput": "4 4\n1 2 1\n1 3 4\n2 3 2\n3 4 1",
+  "sampleOutput": "0 1 3 4",
+  "hiddenTests": [
+   {
+    "input": "1 0",
+    "expected": "0"
+   },
+   {
+    "input": "3 1\n1 2 5",
+    "expected": "0 5 -1"
+   }
+  ]
+ },
+ {
+  "id": "p30b",
+  "lessonId": 30,
+  "title": "Đường ngắn nhất 1 tới n",
+  "statement": "Cho đồ thị vô hướng có trọng số không âm. Tính khoảng cách ngắn nhất từ đỉnh 1 tới đỉnh n, in -1 nếu không tới được.",
+  "inputFormat": "Dòng 1: n, m. m dòng tiếp: u, v, w.",
+  "outputFormat": "In ra khoảng cách ngắn nhất hoặc -1.",
+  "sampleInput": "4 4\n1 2 1\n1 3 4\n2 3 2\n3 4 1",
+  "sampleOutput": "4",
+  "hiddenTests": [
+   {
+    "input": "2 0",
+    "expected": "-1"
+   },
+   {
+    "input": "3 3\n1 2 7\n2 3 8\n1 3 20",
+    "expected": "15"
+   }
+  ]
+ },
+ {
+  "id": "p31a",
+  "lessonId": 31,
+  "title": "Tổng hợp: nguyên tố và tổng",
+  "statement": "Cho n. Đếm số nguyên tố <= n, tính tổng của chúng và ƯCLN(n, tổng).",
+  "inputFormat": "Một số nguyên n (1 <= n <= 10^6).",
+  "outputFormat": "In ra ba số: số lượng, tổng, ƯCLN.",
+  "sampleInput": "20",
+  "sampleOutput": "8 77 1",
+  "hiddenTests": [
+   {
+    "input": "1",
+    "expected": "0 0 1"
+   },
+   {
+    "input": "100",
+    "expected": "25 1060 20"
+   }
+  ]
+ },
+ {
+  "id": "p31b",
+  "lessonId": 31,
+  "title": "Tổng hợp: ƯCLN của mảng và số nguyên tố",
+  "statement": "Cho n và n số nguyên dương. Tính ƯCLN của cả mảng và đếm có bao nhiêu số trong mảng là số nguyên tố.",
+  "inputFormat": "Dòng 1: n. Dòng 2: n số nguyên dương (mỗi số <= 10^6).",
+  "outputFormat": "In ra ƯCLN và số lượng số nguyên tố, cách nhau bởi dấu cách.",
+  "sampleInput": "4\n6 10 15 30",
+  "sampleOutput": "1 0",
+  "hiddenTests": [
+   {
+    "input": "3\n2 3 5",
+    "expected": "1 3"
+   },
+   {
+    "input": "1\n1",
+    "expected": "1 0"
+   }
+  ]
+ },
+ {
+  "id": "p15c",
+  "lessonId": 15,
+  "title": "Bảng xếp hạng",
+  "statement": "Cho n học sinh gồm tên (không dấu cách) và điểm. In danh sách theo điểm giảm dần; điểm bằng nhau thì tên tăng dần theo thứ tự từ điển.",
+  "inputFormat": "Dòng 1: n. n dòng tiếp theo, mỗi dòng: tên điểm.",
+  "outputFormat": "Mỗi dòng in tên và điểm đã sắp xếp.",
+  "sampleInput": "3\nBinh 9\nAn 10\nChi 9",
+  "sampleOutput": "An 10\nBinh 9\nChi 9",
+  "hiddenTests": [
+   {
+    "input": "4\nNam 8\nLan 8\nHoa 9\nMinh 8",
+    "expected": "Hoa 9\nLan 8\nMinh 8\nNam 8"
+   },
+   {
+    "input": "1\nAn 5",
+    "expected": "An 5"
+   }
+  ]
+ },
+ {
+  "id": "p15d",
+  "lessonId": 15,
+  "title": "Đoạn con tổng K (có số âm)",
+  "statement": "Cho mảng n số nguyên (có thể âm) và số K. Đếm số đoạn con liên tục có tổng bằng K.",
+  "inputFormat": "Dòng 1: n, K. Dòng 2: n số nguyên.",
+  "outputFormat": "In ra số đoạn con.",
+  "sampleInput": "5 3\n1 2 -1 3 0",
+  "sampleOutput": "3",
+  "hiddenTests": [
+   {
+    "input": "3 0\n0 0 0",
+    "expected": "6"
+   },
+   {
+    "input": "4 5\n5 -5 5 -5",
+    "expected": "3"
+   }
+  ]
+ },
+ {
+  "id": "p15e",
+  "lessonId": 15,
+  "title": "Số phòng họp ít nhất",
+  "statement": "Cho n cuộc họp [bắt đầu, kết thúc). Tìm số phòng ít nhất để xếp tất cả, biết họp kết thúc lúc t và họp bắt đầu lúc t dùng chung phòng được.",
+  "inputFormat": "Dòng 1: n. n dòng tiếp theo, mỗi dòng: bắt đầu kết thúc.",
+  "outputFormat": "In ra số phòng ít nhất.",
+  "sampleInput": "3\n1 4\n2 5\n4 6",
+  "sampleOutput": "2",
+  "hiddenTests": [
+   {
+    "input": "3\n1 2\n2 3\n3 4",
+    "expected": "1"
+   },
+   {
+    "input": "4\n1 10\n2 3\n4 5\n6 7",
+    "expected": "2"
+   }
+  ]
+ },
+ {
+  "id": "p15f",
+  "lessonId": 15,
+  "title": "Tra cứu giá theo ngày",
+  "statement": "Giá sản phẩm thay đổi tại các ngày cho trước. Với mỗi truy vấn ngày d, in giá đang áp dụng (mốc thay đổi gần nhất không vượt quá d), hoặc -1 nếu chưa có mốc nào.",
+  "inputFormat": "Dòng 1: m (số mốc thay đổi). m dòng tiếp theo, mỗi dòng: ngày giá. Dòng tiếp theo: q (số truy vấn). q dòng tiếp theo, mỗi dòng: ngày d.",
+  "outputFormat": "Mỗi dòng in giá áp dụng hoặc -1.",
+  "sampleInput": "3\n1 100\n5 200\n10 150\n4\n0\n1\n7\n10",
+  "sampleOutput": "-1\n100\n200\n150",
+  "hiddenTests": [
+   {
+    "input": "2\n3 50\n3 80\n3\n2\n3\n4",
+    "expected": "-1\n80\n80"
+   },
+   {
+    "input": "1\n10 999\n2\n9\n10",
+    "expected": "-1\n999"
+   }
+  ]
+ }
+]

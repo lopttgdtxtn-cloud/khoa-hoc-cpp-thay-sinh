@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Khóa học C++ cùng Thầy Sinh</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand" id="brandHome">🎓 Khóa học C++ <span>cùng Thầy Sinh</span></div>
+  <nav class="topnav">
+    <button class="navbtn" data-view="home">Trang chủ</button>
+    <button class="navbtn" data-view="course">Khóa học</button>
+    <button class="navbtn" data-view="contact">Liên hệ</button>
+    <button class="navbtn" data-view="teacher" id="teacherNavBtn" hidden>Giáo viên</button>
+    <span id="userBox" class="userbox" hidden></span>
+    <button class="navbtn primary" id="loginBtn">Đăng nhập</button>
+    <button class="navbtn" id="logoutBtn" hidden>Đăng xuất</button>
+  </nav>
+</header>
+
+<main id="app">
+  <!-- HOME -->
+  <section id="view-home" class="view">
+    <div class="hero">
+      <div class="teacher-wrap">
+        <img id="teacherImg" src="/img/teacher-smile.png" alt="Thầy Sinh" class="teacher-img">
+        <div class="speech" id="speechBubble">Chào bạn! Mình là thầy Sinh. Cùng học C++ nhé!</div>
+      </div>
+      <div class="hero-text">
+        <h1>Khóa học C++ cùng Thầy Sinh</h1>
+        <p class="subtitle">31 bài học — từ cấu trúc cơ bản tới đồ thị và Dijkstra, theo phong cách dẫn chuyện: ví dụ đời thường trước, chạy tay từng bước, rồi mới tới mã C++.</p>
+        <ul class="hero-points">
+          <li>📖 Mỗi bài: Thầy Sinh dẫn chuyện, chạy tay, mã mẫu có nút copy</li>
+          <li>✅ Trắc nghiệm mỗi bài — đạt 2/3 số câu mới mở bài tiếp theo</li>
+          <li>💻 Thực hành 62 bài, chấm bằng g++ thật với test mẫu và test ẩn</li>
+          <li>👨‍🏫 Giáo viên tạo tài khoản học sinh theo lô, theo dõi tiến trình</li>
+        </ul>
+        <div class="hero-actions">
+          <button class="btn primary big" id="startBtn">Bắt đầu học</button>
+          <button class="btn big" data-view="course">Xem danh mục 31 bài</button>
+        </div>
+        <p class="login-hint" id="homeLoginHint">Bạn cần đăng nhập mới học được. Học sinh dùng tài khoản do giáo viên cấp.</p>
+      </div>
+    </div>
+    <div class="stats" id="homeStats"></div>
+  </section>
+
+  <!-- COURSE -->
+  <section id="view-course" class="view" hidden>
+    <h2>Danh mục khóa học — 31 bài, 5 phần</h2>
+    <p class="muted">Hoàn thành trắc nghiệm đạt từ 2/3 số câu mới mở bài tiếp theo. Làm lại sẽ tráo thứ tự câu hỏi và đáp án.</p>
+    <div id="courseList"></div>
+  </section>
+
+  <!-- LESSON -->
+  <section id="view-lesson" class="view" hidden>
+    <button class="btn" id="backToCourse">← Danh mục</button>
+    <div id="lessonBox"></div>
+  </section>
+
+  <!-- CONTACT -->
+  <section id="view-contact" class="view" hidden>
+    <h2>Liên hệ Thầy Sinh</h2>
+    <div class="card">
+      <p>Có thắc mắc về bài học, bài tập hay tài khoản? Liên hệ Thầy Sinh:</p>
+      <p>📧 Email: <a href="mailto:sinhnt@sigmaschool.edu.vn">sinhnt@sigmaschool.edu.vn</a></p>
+      <p>📞 Điện thoại: <a href="tel:0968194228">0968 194 228</a></p>
+      <p>🏫 Trường Sigma</p>
+    </div>
+  </section>
+
+  <!-- TEACHER -->
+  <section id="view-teacher" class="view" hidden>
+    <h2>Bảng giáo viên — tạo tài khoản học sinh theo lô</h2>
+    <div class="card">
+      <p>Dán danh sách họ tên học sinh, mỗi em một dòng. Hệ thống tự tạo tên đăng nhập và mật khẩu cho từng em.</p>
+      <textarea id="bulkNames" rows="8" placeholder="Nguyễn Văn An&#10;Trần Thị Bình&#10;Lê Quốc Cường"></textarea>
+      <div class="row">
+        <button class="btn primary" id="bulkCreateBtn">Tạo tài khoản</button>
+        <button class="btn" id="bulkDownloadBtn" disabled>Tải CSV tài khoản</button>
+      </div>
+      <div id="bulkResult"></div>
+    </div>
+    <div class="card">
+      <h3>Tạo một tài khoản lẻ</h3>
+      <input id="singleUser" placeholder="Tên đăng nhập">
+      <input id="singlePass" type="password" placeholder="Mật khẩu (tối thiểu 6 ký tự)">
+      <input id="singleName" placeholder="Họ tên hiển thị">
+      <button class="btn" id="singleCreateBtn">Tạo tài khoản</button>
+      <div id="singleResult"></div>
+    </div>
+  </section>
+
+  <!-- AUTH -->
+  <section id="view-auth" class="view" hidden>
+    <h2>Đăng nhập</h2>
+    <div class="card auth-card">
+      <input id="authUser" placeholder="Tên đăng nhập" autocomplete="username">
+      <input id="authPass" type="password" placeholder="Mật khẩu" autocomplete="current-password">
+      <button class="btn primary" id="doLoginBtn">Đăng nhập</button>
+      <p class="muted">Tài khoản học sinh do giáo viên cấp. Giáo viên đầu tiên được tạo khi chạy server lần đầu — xem mật khẩu in trên console của server.</p>
+      <div id="authMsg"></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>Khóa học C++ cùng Thầy Sinh — Trường Sigma · Liên hệ: <a href="mailto:sinhnt@sigmaschool.edu.vn">sinhnt@sigmaschool.edu.vn</a> · 0968 194 228</p>
+  <p class="muted small" id="firebaseStatus">Đang kiểm tra kết nối Firebase…</p>
+</footer>
+
+<!-- Firebase (compat SDK, CDN). Optional: the app works fully without it. -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,536 @@
+/* Khóa học C++ cùng Thầy Sinh — single-page app (no build step).
+   Server-side JSON store is the source of truth. Firebase (client SDK) is
+   only a best-effort mirror for progress: init is in try/catch and every
+   Firebase call is guarded, so the app works fully offline / without it. */
+'use strict';
+
+/* ---------------------------------------------------------------- Firebase */
+const FIREBASE_CONFIG = {
+  apiKey: 'AIzaSyBHg6XQ2XPv9D-HeWp9NMfe-3IInOG8CgM',
+  authDomain: 'khoa-hoc-cpp-thay-sinh.firebaseapp.com',
+  projectId: 'khoa-hoc-cpp-thay-sinh',
+  storageBucket: 'khoa-hoc-cpp-thay-sinh.firebasestorage.app',
+  messagingSenderId: '432443425603',
+  appId: '1:432443425603:web:f85f619b5d68d5858965f6',
+};
+let firebaseOn = false;
+let firestoreDb = null;
+try {
+  if (typeof firebase !== 'undefined' && firebase.initializeApp) {
+    firebase.initializeApp(FIREBASE_CONFIG);
+    if (firebase.firestore) {
+      firestoreDb = firebase.firestore();
+      firebaseOn = true;
+    }
+  }
+} catch (e) {
+  console.warn('Firebase init failed (app keeps working on server store):', e);
+  firebaseOn = false;
+}
+function mirrorProgressToFirebase(username, progress) {
+  if (!firebaseOn || !firestoreDb) return;
+  try {
+    firestoreDb.collection('progress').doc(username).set({
+      progress,
+      updatedAt: new Date().toISOString(),
+    }, { merge: true }).catch((e) => console.warn('Firestore mirror failed (ignored):', e));
+  } catch (e) {
+    console.warn('Firestore mirror failed (ignored):', e);
+  }
+}
+
+/* ---------------------------------------------------------------- State */
+const state = {
+  token: localStorage.getItem('cpp_token') || null,
+  username: localStorage.getItem('cpp_username') || null,
+  role: localStorage.getItem('cpp_role') || null,
+  displayName: localStorage.getItem('cpp_display') || null,
+  lessons: [],       // lesson summaries
+  progress: {},      // {lessonId: {quizScore, quizTotal, passed}}
+  currentLesson: null,
+  narrationIdx: 0,
+  quiz: null,        // shuffled quiz state
+  bulkAccounts: [],
+};
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+function api(path, opts = {}) {
+  const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
+  if (state.token) headers.Authorization = 'Bearer ' + state.token;
+  return fetch(path, { ...opts, headers }).then(async (r) => {
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.error || ('HTTP ' + r.status));
+    return data;
+  });
+}
+
+/* ---------------------------------------------------------------- Views */
+const VIEWS = ['home', 'course', 'lesson', 'contact', 'teacher', 'auth'];
+function showView(name) {
+  for (const v of VIEWS) {
+    const el = $('view-' + v);
+    if (el) el.hidden = v !== name;
+  }
+  if (name === 'course') renderCourse();
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll('[data-view]').forEach((b) => {
+  b.addEventListener('click', () => showView(b.dataset.view));
+});
+$('brandHome').addEventListener('click', () => showView('home'));
+$('startBtn').addEventListener('click', () => {
+  if (!state.token) showView('auth');
+  else showView('course');
+});
+
+/* ---------------------------------------------------------------- Auth UI */
+function refreshAuthUI() {
+  const logged = !!state.token;
+  $('loginBtn').hidden = logged;
+  $('logoutBtn').hidden = !logged;
+  $('userBox').hidden = !logged;
+  $('teacherNavBtn').hidden = !(logged && state.role === 'teacher');
+  if (logged) {
+    $('userBox').textContent = `👋 ${state.displayName || state.username} (${state.role === 'teacher' ? 'Giáo viên' : 'Học sinh'})`;
+    $('homeLoginHint').textContent = 'Bạn đã đăng nhập. Chúc bạn học tốt!';
+  } else {
+    $('homeLoginHint').textContent = 'Bạn cần đăng nhập mới học được. Học sinh dùng tài khoản do giáo viên cấp.';
+  }
+}
+$('loginBtn').addEventListener('click', () => showView('auth'));
+$('logoutBtn').addEventListener('click', () => {
+  state.token = state.username = state.role = state.displayName = null;
+  state.progress = {};
+  localStorage.removeItem('cpp_token');
+  localStorage.removeItem('cpp_username');
+  localStorage.removeItem('cpp_role');
+  localStorage.removeItem('cpp_display');
+  refreshAuthUI();
+  showView('home');
+});
+$('doLoginBtn').addEventListener('click', async () => {
+  const username = $('authUser').value.trim();
+  const password = $('authPass').value;
+  $('authMsg').textContent = '';
+  try {
+    const data = await api('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ username, password }),
+    });
+    state.token = data.token;
+    state.username = data.username;
+    state.role = data.role;
+    state.displayName = data.displayName;
+    localStorage.setItem('cpp_token', data.token);
+    localStorage.setItem('cpp_username', data.username);
+    localStorage.setItem('cpp_role', data.role);
+    localStorage.setItem('cpp_display', data.displayName);
+    refreshAuthUI();
+    await loadProgress();
+    await loadLessons();
+    showView('course');
+  } catch (e) {
+    $('authMsg').textContent = 'Đăng nhập thất bại: ' + e.message;
+  }
+});
+
+/* ---------------------------------------------------------------- Data */
+async function loadLessons() {
+  try {
+    state.lessons = await api('/api/lessons');
+  } catch (e) {
+    state.lessons = [];
+    console.warn('Cannot load lessons:', e);
+  }
+}
+async function loadProgress() {
+  try {
+    const data = await api('/api/progress');
+    state.progress = data.progress || {};
+  } catch (e) {
+    state.progress = {};
+  }
+}
+async function saveProgress() {
+  try {
+    await api('/api/progress', { method: 'POST', body: JSON.stringify({ progress: state.progress }) });
+  } catch (e) {
+    console.warn('Save progress failed:', e);
+  }
+  if (state.username) mirrorProgressToFirebase(state.username, state.progress);
+}
+
+function isUnlocked(lessonId) {
+  if (lessonId === 1) return true;
+  const prev = state.progress[String(lessonId - 1)] || state.progress[lessonId - 1];
+  return !!(prev && prev.passed);
+}
+
+/* ---------------------------------------------------------------- Home animation */
+const WELCOME_LINES = [
+  'Chào bạn! Mình là thầy Sinh. Cùng học C++ nhé!',
+  'Hôm nay bạn muốn học bài nào? Thầy kể chuyện trước, code sau nhé!',
+  'Nhớ nhé: hiểu đề, chia nhỏ bài toán, rồi mới viết code!',
+  'Làm trắc nghiệm đạt 2/3 số câu là mở được bài tiếp theo đó!',
+  'Bài Map và Pair là bài hay nhất khóa học — đừng bỏ qua nhé!',
+];
+let welcomeIdx = 0;
+setInterval(() => {
+  const img = $('teacherImg');
+  const bubble = $('speechBubble');
+  if (!img || !bubble) return;
+  welcomeIdx = (welcomeIdx + 1) % WELCOME_LINES.length;
+  bubble.textContent = WELCOME_LINES[welcomeIdx];
+  // Swap expression + a quick blink: smile <-> neutral.
+  img.src = welcomeIdx % 2 === 0 ? '/img/teacher-smile.png' : '/img/teacher-neutral.png';
+  img.classList.remove('blink');
+  void img.offsetWidth; // restart animation
+  img.classList.add('blink');
+}, 4000);
+
+/* ---------------------------------------------------------------- Course list */
+const PART_NAMES = {
+  I: 'Phần I — Lý thuyết cơ bản',
+  II: 'Phần II — Số học',
+  III: 'Phần III — Độ phức tạp và STL',
+  IV: 'Phần IV — Kỹ thuật tối ưu và thuật toán trọng tâm',
+  V: 'Phần V — Thuật toán nâng cao',
+};
+async function renderCourse() {
+  const box = $('courseList');
+  if (!state.token) {
+    box.innerHTML = '<div class="card"><p>Bạn cần <b>đăng nhập</b> mới xem được danh mục bài học.</p><button class="btn primary" onclick="document.getElementById(\'loginBtn\').click()">Đăng nhập</button></div>';
+    return;
+  }
+  if (!state.lessons.length) await loadLessons();
+  if (!state.lessons.length) {
+    box.innerHTML = '<div class="card"><p>Không tải được danh mục. Kiểm tra kết nối tới máy chủ rồi thử lại.</p></div>';
+    return;
+  }
+  let html = '';
+  for (const part of ['I', 'II', 'III', 'IV', 'V']) {
+    const items = state.lessons.filter((l) => l.part === part);
+    if (!items.length) continue;
+    html += `<h3 class="part-title">${PART_NAMES[part]}</h3>`;
+    for (const l of items) {
+      const unlocked = isUnlocked(l.id);
+      const done = state.progress[l.id] && state.progress[l.id].passed;
+      html += `<div class="lesson-row ${unlocked ? '' : 'locked'}">
+        <div class="lesson-num">${l.id}</div>
+        <div class="lesson-title">Bài ${l.id}. ${esc(l.title)}</div>
+        ${done ? '<span class="badge">✓ Đã qua</span>' : ''}
+        ${!unlocked ? '<span class="badge lock">🔒 Khóa — qua bài trước (đạt 2/3 số câu) để mở</span>' : ''}
+        <button class="btn ${unlocked ? 'primary' : ''}" data-lesson="${l.id}" ${unlocked ? '' : 'disabled'}>${done ? 'Ôn lại' : 'Học ngay'}</button>
+      </div>`;
+    }
+  }
+  box.innerHTML = html;
+  box.querySelectorAll('[data-lesson]').forEach((b) => {
+    b.addEventListener('click', () => openLesson(Number(b.dataset.lesson)));
+  });
+}
+
+/* ---------------------------------------------------------------- Lesson view */
+function highlightCpp(code) {
+  const e = esc(code);
+  const re = /(\/\/[^\n]*)|("(?:[^"\\\n]|\\.)*")|(#[^\n]*)|\b(#include|using|namespace|int|long|double|float|char|bool|void|string|vector|map|set|pair|auto|const|return|if|else|for|while|do|break|continue|switch|case|default|struct|class|public|private|template|typename|static|cin|cout|endl|true|false|nullptr|new|delete|this)\b|(\b\d[\d']*(?:\.\d+)?\b)/g;
+  return e.replace(re, (m, com, str, pre, kw, num) => {
+    if (com) return `<span class="cm">${com}</span>`;
+    if (str) return `<span class="st">${str}</span>`;
+    if (pre) return `<span class="pp">${pre}</span>`;
+    if (kw) return `<span class="kw">${kw}</span>`;
+    if (num) return `<span class="nu">${num}</span>`;
+    return m;
+  });
+}
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+async function openLesson(id) {
+  if (!isUnlocked(id)) return;
+  const lesson = await api('/api/lessons/' + id);
+  state.currentLesson = lesson;
+  state.narrationIdx = 0;
+  state.quiz = null;
+  renderLesson();
+  showView('lesson');
+  loadPracticeFor(id);
+}
+
+function renderLesson() {
+  const l = state.currentLesson;
+  if (!l) return;
+  const box = $('lessonBox');
+  const n = l.narration;
+  const idx = state.narrationIdx;
+  box.innerHTML = `
+    <h2>Bài ${l.id}. ${esc(l.title)}</h2>
+    <p class="muted">Phần ${l.part} · ${n.length} câu dẫn chuyện · ${l.quiz.length} câu trắc nghiệm</p>
+    <div class="narration-box">
+      <img src="/img/teacher-smile.png" alt="Thầy Sinh">
+      <div class="narration-text">
+        <p><b>Thầy Sinh:</b> ${esc(n[idx])}</p>
+        <p class="muted small">Câu ${idx + 1}/${n.length}</p>
+        <div class="row">
+          <button class="btn primary" id="narrNext">${idx < n.length - 1 ? 'Câu tiếp theo →' : 'Vào lý thuyết ↓'}</button>
+          ${idx > 0 ? '<button class="btn" id="narrPrev">← Câu trước</button>' : ''}
+        </div>
+      </div>
+    </div>
+    ${idx >= n.length - 1 ? `
+    <div class="card"><h3>📖 Lý thuyết</h3><p>${esc(l.theory)}</p>
+      <h3>🔍 Ví dụ</h3><p>${esc(l.example)}</p>
+      <h3>✏️ Chạy tay từng bước</h3>
+      <ol class="trace">${l.handTrace.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
+    </div>
+    <div class="card">
+      <div class="code-head"><h3>💻 Mã C++ mẫu</h3>
+      <button class="btn copy-btn" id="copyCodeBtn">📋 Copy mã</button></div>
+      <pre class="code-block"><code>${highlightCpp(l.code)}</code></pre>
+      <p><b>Input mẫu:</b></p><pre>${esc(l.codeInput)}</pre>
+      <p><b>Output:</b></p><pre>${esc(l.codeOutput)}</pre>
+    </div>
+    <div class="card"><h3>⚠️ Lỗi hay gặp</h3><ul>${l.mistakes.map((m) => `<li>${esc(m)}</li>`).join('')}</ul>
+      <h3>💡 Mẹo ghi nhớ</h3><p>${esc(l.tip)}</p></div>
+    <div class="card" id="quizBox"></div>
+    <div class="card" id="practiceBox"><h3>💻 Thực hành — Bài ${l.id}</h3><p class="muted">Đang tải bài tập…</p></div>
+    ` : ''}`;
+  $('narrNext').addEventListener('click', () => {
+    if (state.narrationIdx < n.length - 1) state.narrationIdx++;
+    renderLesson();
+  });
+  const prev = $('narrPrev');
+  if (prev) prev.addEventListener('click', () => { state.narrationIdx--; renderLesson(); });
+  const copyBtn = $('copyCodeBtn');
+  if (copyBtn) {
+    copyBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(l.code);
+        copyBtn.textContent = '✓ Đã copy!';
+      } catch (e) {
+        copyBtn.textContent = 'Copy thất bại — bôi đen mã để copy tay';
+      }
+      setTimeout(() => { copyBtn.textContent = '📋 Copy mã'; }, 2000);
+    });
+  }
+  if (idx >= n.length - 1) renderQuiz();
+}
+$('backToCourse').addEventListener('click', () => showView('course'));
+
+/* ---------------------------------------------------------------- Quiz */
+function renderQuiz() {
+  const l = state.currentLesson;
+  const box = $('quizBox');
+  if (!box) return;
+  if (!state.quiz) {
+    // Shuffle questions AND options on every attempt (self-study rule).
+    const qs = shuffle(l.quiz).map((q) => {
+      const order = shuffle(q.options.map((_, i) => i));
+      return {
+        q: q.q,
+        options: order.map((i) => q.options[i]),
+        answer: order.indexOf(q.answer),
+        explain: q.explain,
+      };
+    });
+    state.quiz = { questions: qs, picked: {}, done: false, score: 0 };
+  }
+  const quiz = state.quiz;
+  const need = Math.ceil((2 / 3) * quiz.questions.length); // pass = 2/3 số câu
+  let html = `<h3>📝 Trắc nghiệm — cần đạt 2/3 số câu để qua bài</h3>`;
+  quiz.questions.forEach((item, qi) => {
+    html += `<div class="quiz-q"><p><b>Câu ${qi + 1}.</b> ${esc(item.q).replace(/\n/g, '<br>')}</p>`;
+    item.options.forEach((opt, oi) => {
+      let cls = 'quiz-opt';
+      if (quiz.picked[qi] === oi) cls += ' selected';
+      if (quiz.done) {
+        if (oi === item.answer) cls += ' correct';
+        else if (quiz.picked[qi] === oi) cls += ' wrong';
+      }
+      html += `<button class="${cls}" data-q="${qi}" data-o="${oi}" ${quiz.done ? 'disabled' : ''}>${esc(opt)}</button>`;
+    });
+    if (quiz.done) html += `<p class="explain">${quiz.picked[qi] === item.answer ? '✅ Đúng. ' : '❌ Chưa đúng. '}${esc(item.explain)}</p>`;
+    html += '</div>';
+  });
+  if (!quiz.done) {
+    html += `<button class="btn primary" id="quizSubmit">Nộp bài</button>
+      <button class="btn" id="quizRetry">Tráo lại câu hỏi</button>`;
+  } else {
+    const passed = quiz.score >= need;
+    html += `<p><b>Kết quả: ${quiz.score}/${quiz.questions.length}</b> — ${passed ? '🎉 Đạt! Bài tiếp theo đã mở.' : 'Chưa đạt. Hãy ôn lại lý thuyết rồi làm lại (câu hỏi sẽ tráo lại).'}</p>`;
+    html += '<button class="btn" id="quizRetry">Làm lại (tráo câu hỏi và đáp án)</button>';
+    if (passed && state.currentLesson.id < 31) {
+      html += ' <button class="btn primary" id="quizNextLesson">Sang bài tiếp theo →</button>';
+    }
+  }
+  box.innerHTML = html;
+  box.querySelectorAll('.quiz-opt').forEach((b) => {
+    b.addEventListener('click', () => {
+      state.quiz.picked[Number(b.dataset.q)] = Number(b.dataset.o);
+      renderQuiz();
+    });
+  });
+  const submit = $('quizSubmit');
+  if (submit) {
+    submit.addEventListener('click', async () => {
+      let score = 0;
+      quiz.questions.forEach((item, qi) => {
+        if (quiz.picked[qi] === item.answer) score++;
+      });
+      quiz.score = score;
+      quiz.done = true;
+      const passed = score >= need;
+      state.progress[l.id] = {
+        quizScore: score, quizTotal: quiz.questions.length,
+        passed, doneAt: new Date().toISOString(),
+      };
+      await saveProgress();
+      renderQuiz();
+    });
+  }
+  const retry = $('quizRetry');
+  if (retry) retry.addEventListener('click', () => { state.quiz = null; renderQuiz(); });
+  const next = $('quizNextLesson');
+  if (next) next.addEventListener('click', () => openLesson(state.currentLesson.id + 1));
+}
+
+/* ---------------------------------------------------------------- Practice */
+async function loadPracticeFor(lessonId) {
+  const box = $('practiceBox');
+  if (!box) return;
+  try {
+    const problems = await api('/api/practice?lessonId=' + lessonId);
+    if (!problems.length) {
+      box.innerHTML = `<h3>💻 Thực hành — Bài ${lessonId}</h3><p class="muted">Chưa có bài tập cho bài này.</p>`;
+      return;
+    }
+    box.innerHTML = `<h3>💻 Thực hành — Bài ${lessonId} (${problems.length} bài)</h3>` + problems.map((p) => `
+      <div class="card" id="prob-${p.id}">
+        <h4>${esc(p.id)} — ${esc(p.title)}</h4>
+        <p>${esc(p.statement)}</p>
+        <p><b>Input:</b> ${esc(p.inputFormat)}</p>
+        <p><b>Output:</b> ${esc(p.outputFormat)}</p>
+        <p><b>Ví dụ input:</b></p><pre>${esc(p.sampleInput)}</pre>
+        <p><b>Ví dụ output:</b></p><pre>${esc(p.sampleOutput)}</pre>
+        <p class="muted small">Chấm với test mẫu + ${p.hiddenCount} test ẩn, giới hạn 2 giây/test.</p>
+        <textarea class="code-editor" id="code-${p.id}" spellcheck="false">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    // Viet code cua ban o day
+    return 0;
+}</textarea>
+        <div class="row">
+          <button class="btn primary" data-judge="${p.id}">Chấm bài</button>
+          <button class="btn" data-run="${p.id}">Chạy thử với input mẫu</button>
+        </div>
+        <div id="result-${p.id}"></div>
+      </div>`).join('');
+    box.querySelectorAll('[data-judge]').forEach((b) => {
+      b.addEventListener('click', () => judgeProblem(b.dataset.judge, false));
+    });
+    box.querySelectorAll('[data-run]').forEach((b) => {
+      b.addEventListener('click', () => judgeProblem(b.dataset.run, true));
+    });
+  } catch (e) {
+    box.innerHTML = `<h3>💻 Thực hành — Bài ${lessonId}</h3><p>Không tải được bài tập: ${esc(e.message)}</p>`;
+  }
+}
+
+async function judgeProblem(problemId, runOnly) {
+  const codeEl = $('code-' + problemId);
+  const resEl = $('result-' + problemId);
+  const prob = await api('/api/practice?lessonId=' + state.currentLesson.id)
+    .then((list) => list.find((p) => p.id === problemId)).catch(() => null);
+  resEl.innerHTML = '<p class="muted">Đang chấm bằng g++…</p>';
+  try {
+    const body = { problemId, code: codeEl.value };
+    if (runOnly && prob) body.stdin = prob.sampleInput;
+    const data = await api('/api/judge', { method: 'POST', body: JSON.stringify(body) });
+    if (data.compileError) {
+      resEl.innerHTML = `<div class="test-result"><b class="verdict CompileError">Compile Error</b><pre>${esc(data.compileError)}</pre></div>`;
+      return;
+    }
+    let html = '';
+    if (!runOnly && data.total !== undefined) {
+      html += `<p><b>Kết quả: ${data.accepted}/${data.total} test Accepted</b></p>`;
+    }
+    for (const r of data.results) {
+      html += `<div class="test-result"><b>${esc(r.test)}:</b> <span class="verdict ${r.verdict.replace(/ /g, '')}">${esc(r.verdict)}</span>`;
+      if (r.expected !== undefined) html += `<br>Expected:<pre>${esc(r.expected)}</pre>`;
+      html += `Output:<pre>${esc(r.output || '(trống)')}</pre></div>`;
+    }
+    resEl.innerHTML = html;
+  } catch (e) {
+    resEl.innerHTML = `<p>Chấm bài thất bại: ${esc(e.message)}</p>`;
+  }
+}
+
+/* ---------------------------------------------------------------- Teacher */
+$('bulkCreateBtn').addEventListener('click', async () => {
+  const names = $('bulkNames').value;
+  $('bulkResult').innerHTML = '<p class="muted">Đang tạo tài khoản…</p>';
+  try {
+    const data = await api('/api/auth/bulk', { method: 'POST', body: JSON.stringify({ names }) });
+    state.bulkAccounts = data.accounts;
+    $('bulkDownloadBtn').disabled = false;
+    $('bulkResult').innerHTML = `<p>✅ Đã tạo <b>${data.count}</b> tài khoản. Mật khẩu chỉ hiện một lần — hãy tải file CSV ngay.</p>` +
+      '<pre>' + esc(data.accounts.map((a) => `${a.displayName} — ${a.username} / ${a.password}`).join('\n')) + '</pre>';
+  } catch (e) {
+    $('bulkResult').innerHTML = '<p>Thất bại: ' + esc(e.message) + '</p>';
+  }
+});
+$('bulkDownloadBtn').addEventListener('click', () => {
+  const rows = [['Ho ten', 'Ten dang nhap', 'Mat khau']].concat(
+    state.bulkAccounts.map((a) => [a.displayName, a.username, a.password]));
+  const csv = rows.map((r) => r.map((c) => '"' + String(c).replace(/"/g, '""') + '"').join(',')).join('\n');
+  const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'tai-khoan-hoc-sinh.csv';
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+$('singleCreateBtn').addEventListener('click', async () => {
+  const username = $('singleUser').value.trim();
+  const password = $('singlePass').value;
+  const displayName = $('singleName').value.trim();
+  try {
+    await api('/api/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({ username, password, displayName, role: 'student' }),
+    });
+    $('singleResult').textContent = '✅ Đã tạo tài khoản ' + username;
+  } catch (e) {
+    $('singleResult').textContent = 'Thất bại: ' + e.message;
+  }
+});
+
+/* ---------------------------------------------------------------- Init */
+(function init() {
+  refreshAuthUI();
+  const fb = $('firebaseStatus');
+  if (fb) {
+    fb.textContent = firebaseOn
+      ? 'Firebase: đã kết nối (dùng để đồng bộ tiến trình; mất kết nối vẫn học bình thường).'
+      : 'Firebase: chưa kết nối (offline hoặc bị chặn) — app vẫn chạy đầy đủ bằng bộ nhớ trên máy chủ.';
+  }
+  $('homeStats').innerHTML = `
+    <div class="stat"><b>31</b> bài học</div>
+    <div class="stat"><b>5</b> phần</div>
+    <div class="stat"><b>62</b> bài thực hành</div>
+    <div class="stat"><b>2/3</b> số câu để qua bài</div>`;
+  if (state.token) {
+    loadProgress().then(loadLessons).catch(() => {});
+  }
+})();

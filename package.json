@@ -1,0 +1,1 @@
+{"dependencies":{"express":"^4.19.2"},"description":"Khóa học C++ cùng Thầy Sinh — web app học lập trình C++ cho học sinh (31 bài, trắc nghiệm, thực hành chấm bằng g++ thật).","engines":{"node":">=18"},"license":"MIT","main":"server.js","name":"khoa-hoc-cpp-thay-sinh","scripts":{"start":"node server.js"},"version":"1.0.0"}
