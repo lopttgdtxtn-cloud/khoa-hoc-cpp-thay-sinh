@@ -312,7 +312,8 @@ footer .muted { color: #e8b9b9; }
 }
 .teacher-wave { transform-origin: 50% 100%; animation: teacherWave 1.4s ease-in-out infinite alternate; }
 .contact-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-.contact-card { text-align: center; padding: 24px 20px; margin: 0; }
+.contact-card { text-align: center; padding: 24px 20px; margin: 0; display: flex; flex-direction: column; }
+.contact-card .muted { min-height: 2.7em; }
 .contact-card h3 { margin: 6px 0 4px; font-size: 1.3rem; }
 .contact-icon { font-size: 2.4rem; }
 .contact-value {
@@ -320,8 +321,8 @@ footer .muted { color: #e8b9b9; }
   color: var(--burgundy); text-decoration: none; word-break: break-all; line-height: 1.35;
 }
 .contact-value:hover { color: var(--red); text-decoration: underline; }
-.contact-cta { display: block; width: 100%; text-align: center; text-decoration: none; margin-top: 12px; }
-.contact-spacer { margin: 0; line-height: 1.35; }
+.contact-cta { display: block; width: 100%; text-align: center; text-decoration: none; margin-top: auto; box-sizing: border-box; min-height: 48px; line-height: 1.2; border-width: 2px; }
+.contact-spacer { margin: 0; font-size: clamp(19px, 2.2vw, 24px); line-height: 1.35; }
 .contact-form-card { max-width: 860px; margin-left: auto; margin-right: auto; }
 .contact-form-card label { font-weight: 700; color: var(--burgundy); display: block; margin-top: 6px; }
 
