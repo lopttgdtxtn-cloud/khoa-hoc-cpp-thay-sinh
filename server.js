@@ -21,6 +21,14 @@ const ROOT = __dirname;
 const DATA_DIR = path.join(ROOT, 'data');
 const USERS_FILE = path.join(DATA_DIR, 'users.json');
 const STORE_FILE = path.join(DATA_DIR, 'store.json');
+const RESET_TOKENS_FILE = path.join(DATA_DIR, 'reset-tokens.json');
+// Email khôi phục mật khẩu cho tài khoản quản trị (giáo viên). Đổi bằng
+// biến môi trường ADMIN_RECOVERY_EMAIL nếu cần. Máy chủ không có dịch vụ
+// gửi mail (không SMTP, không Gmail API), nên email này được dùng làm
+// địa chỉ nhận yêu cầu khôi phục qua mailto + hiển thị trên trang đăng
+// nhập; liên kết đặt lại một lần được hiện trên màn hình và ghi vào log
+// của máy chủ (xem POST /api/auth/forgot-password).
+const ADMIN_RECOVERY_EMAIL = process.env.ADMIN_RECOVERY_EMAIL || 'lopttgdtxtn@gmail.com';
 
 const lessons = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'lessons.json'), 'utf8'));
 const practice = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'practice.json'), 'utf8'));
@@ -42,6 +50,11 @@ function saveJson(file, obj) {
 
 let users = loadJson(USERS_FILE, { users: [] });
 let store = loadJson(STORE_FILE, { progress: {} });
+// One-time password-reset tokens: { sha256(token): { username, expiresAt } }.
+// Persisted in Firestore state + local cache like users/sessions, so a
+// reset link survives a server restart/redeploy within its 30-min life.
+let resetTokens = loadJson(RESET_TOKENS_FILE, {});
+const RESET_TOKEN_TTL_MS = 30 * 60 * 1000;
 
 // ------------------------------------------------------------------ auth
 function hashPassword(password, salt) {
@@ -174,12 +187,13 @@ function fbStateFields() {
     usersJson: { stringValue: JSON.stringify(users) },
     progressJson: { stringValue: JSON.stringify(store) },
     sessionsJson: { stringValue: JSON.stringify(Object.fromEntries(sessions)) },
+    resetTokensJson: { stringValue: JSON.stringify(resetTokens) },
   };
 }
 function fbParseState(doc) {
   const f = (doc && doc.fields) || {};
   const out = {};
-  for (const k of ['usersJson', 'progressJson', 'sessionsJson']) {
+  for (const k of ['usersJson', 'progressJson', 'sessionsJson', 'resetTokensJson']) {
     if (f[k] && typeof f[k].stringValue === 'string') {
       try { out[k] = JSON.parse(f[k].stringValue); } catch (_) { /* ignore corrupt field */ }
     }
@@ -208,7 +222,7 @@ function fbSaveState() {
   fbWriteQueue = fbWriteQueue.then(async () => {
     const token = await fbGetIdToken();
     await fbFetchJson(
-      `https://firestore.googleapis.com/v1/${FB_STATE_DOC}?updateMask.fieldPaths=usersJson&updateMask.fieldPaths=progressJson&updateMask.fieldPaths=sessionsJson`,
+      `https://firestore.googleapis.com/v1/${FB_STATE_DOC}?updateMask.fieldPaths=usersJson&updateMask.fieldPaths=progressJson&updateMask.fieldPaths=sessionsJson&updateMask.fieldPaths=resetTokensJson`,
       {
         method: 'PATCH',
         headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
@@ -228,6 +242,7 @@ function fbSaveState() {
 async function saveUsers() { saveJson(USERS_FILE, users); await fbSaveState(); }
 async function saveStore() { saveJson(STORE_FILE, store); await fbSaveState(); }
 async function saveSessions() { saveJson(SESSIONS_FILE, Object.fromEntries(sessions)); await fbSaveState(); }
+async function saveResetTokens() { saveJson(RESET_TOKENS_FILE, resetTokens); await fbSaveState(); }
 
 // Seed one teacher account on first run if no users exist anywhere.
 // The password is generated randomly and printed to the console ONCE
@@ -272,9 +287,11 @@ async function initPersistence() {
       sessions.clear();
       for (const [k, v] of Object.entries(remote.sessionsJson)) sessions.set(k, v);
     }
+    if (remote.resetTokensJson && typeof remote.resetTokensJson === 'object') resetTokens = remote.resetTokensJson;
     saveJson(USERS_FILE, users);
     saveJson(STORE_FILE, store);
     saveJson(SESSIONS_FILE, Object.fromEntries(sessions));
+    saveJson(RESET_TOKENS_FILE, resetTokens);
     console.log('Loaded accounts/progress from Firestore (' + users.users.length + ' users).');
   } else if (users.users.length > 0 || Object.keys(store.progress || {}).length > 0) {
     console.log('Uploading local accounts/progress to Firestore for the first time.');
@@ -413,6 +430,98 @@ app.post('/api/auth/change-password', requireAuth, async (req, res) => {
   req.user.hash = hashPassword(String(newPassword), salt);
   await saveUsers();
   res.json({ ok: true });
+});
+
+// ------------------------------------------------------------------
+// Password recovery (teacher/admin first, works for students too).
+//
+// There is NO email-sending service on this server (no SMTP, no Gmail
+// API, no paid service), so the server cannot email a reset link itself.
+// Instead:
+//  - POST /api/auth/forgot-password creates a one-time token (30 min,
+//    single use, stored only as a SHA-256 hash), prints the reset link
+//    to the server console (Render deploy logs — the admin can read it
+//    there) and returns the link to the requester, who sees it on
+//    screen. The login page also offers a mailto: link that opens the
+//    requester's own mail client with the reset link pre-filled, addressed
+//    to the recovery email ADMIN_RECOVERY_EMAIL, so the admin can send
+//    the link to themselves and open it from their inbox.
+//  - The recovery email is shown on the login page as the contact for
+//    password recovery.
+// Limitation, stated plainly: because the link is shown on screen, anyone
+// who knows a username could generate a reset link for it. The token is
+// single-use, expires in 30 minutes, is rate-limited (5/hour/username),
+// and using it invalidates all existing sessions for that account. The
+// admin should treat the reset link like a password and use it promptly.
+// ------------------------------------------------------------------
+app.get('/api/auth/recovery-email', (req, res) => {
+  res.json({ ok: true, email: ADMIN_RECOVERY_EMAIL });
+});
+
+const forgotAttempts = new Map(); // username -> [timestamps]
+function forgotRateLimited(username) {
+  const now = Date.now();
+  const list = (forgotAttempts.get(username) || []).filter((t) => now - t < 60 * 60 * 1000);
+  if (list.length >= 5) return true;
+  list.push(now);
+  forgotAttempts.set(username, list);
+  return false;
+}
+
+app.post('/api/auth/forgot-password', async (req, res) => {
+  const { username } = req.body || {};
+  if (!username || typeof username !== 'string') {
+    return res.status(400).json({ error: 'username required' });
+  }
+  if (forgotRateLimited(username)) {
+    return res.status(429).json({ error: 'too many reset requests, try again later' });
+  }
+  const user = findUser(username);
+  // Generic reply when the account does not exist, so usernames are not
+  // enumerated — but a real account gets a usable reset link (see note
+  // above: the server has no way to email it).
+  if (!user) return res.json({ ok: true, message: 'If the account exists, a reset link has been created. Check the server log or the recovery email.' });
+  const token = crypto.randomBytes(32).toString('hex');
+  const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+  resetTokens[tokenHash] = { username: user.username, expiresAt: Date.now() + RESET_TOKEN_TTL_MS };
+  await saveResetTokens();
+  const base = req.protocol + '://' + req.get('host');
+  const resetUrl = base + '/#reset=' + token;
+  console.log('==============================================================');
+  console.log('Password reset requested for: ' + user.username + ' (' + user.role + ')');
+  console.log('Reset link (valid 30 minutes, single use): ' + resetUrl);
+  console.log('Recovery email: ' + ADMIN_RECOVERY_EMAIL);
+  console.log('==============================================================');
+  res.json({ ok: true, resetUrl, expiresInMinutes: 30, recoveryEmail: ADMIN_RECOVERY_EMAIL });
+});
+
+app.post('/api/auth/reset-password-with-token', async (req, res) => {
+  const { token, newPassword } = req.body || {};
+  if (!token || typeof token !== 'string') {
+    return res.status(400).json({ error: 'reset token required' });
+  }
+  if (!newPassword || String(newPassword).length < 6) {
+    return res.status(400).json({ error: 'new password must be at least 6 characters' });
+  }
+  const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+  const rec = resetTokens[tokenHash];
+  if (!rec) return res.status(400).json({ error: 'invalid or already used reset link' });
+  // Single use: consume the token whatever the outcome below.
+  delete resetTokens[tokenHash];
+  await saveResetTokens();
+  if (Date.now() > rec.expiresAt) {
+    return res.status(400).json({ error: 'reset link has expired (30 minutes), request a new one' });
+  }
+  const user = findUser(rec.username);
+  if (!user) return res.status(400).json({ error: 'account no longer exists' });
+  const salt = crypto.randomBytes(16).toString('hex');
+  user.salt = salt;
+  user.hash = hashPassword(String(newPassword), salt);
+  await saveUsers();
+  // Invalidate all existing sessions for this account.
+  for (const [t, u] of [...sessions.entries()]) if (u === user.username) sessions.delete(t);
+  await saveSessions();
+  res.json({ ok: true, username: user.username });
 });
 
 // Teacher: list students (no password data) + reset a student's password.

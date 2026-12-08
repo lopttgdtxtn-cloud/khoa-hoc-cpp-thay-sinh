@@ -181,8 +181,12 @@
 
   <!-- AUTH -->
   <section id="view-auth" class="view" hidden>
-    <h2>Đăng nhập</h2>
     <div class="card auth-card">
+      <div class="auth-hero">
+        <img src="/img/teacher-ghibli.jpg" alt="Thầy Sinh" class="auth-avatar">
+        <h2>Đăng nhập</h2>
+        <p class="muted">Chào em, đăng nhập để vào lớp học C++ cùng Thầy Sinh nhé.</p>
+      </div>
       <input id="authUser" placeholder="Tên đăng nhập" autocomplete="username">
       <div class="pw-wrap"><input id="authPass" type="password" placeholder="Mật khẩu" autocomplete="current-password"><button type="button" class="pw-toggle" data-target="authPass" aria-label="Hiện mật khẩu">👁</button></div>
       <button class="btn primary" id="doLoginBtn">Đăng nhập</button>
@@ -199,8 +203,7 @@
         <button class="btn primary" id="resetBtn">Đặt lại mật khẩu</button>
         <div id="resetMsg"></div>
       </div>
-      <p class="muted">Tài khoản học sinh do giáo viên cấp. Giáo viên đầu tiên được tạo khi chạy server lần đầu — xem mật khẩu in trên console của server.</p>
-      <p class="muted">Quên mật khẩu? Email khôi phục của quản trị: <a id="recoveryEmailLink" href="mailto:lopttgdtxtn@gmail.com">lopttgdtxtn@gmail.com</a></p>
+      <p class="muted">Tài khoản học sinh do giáo viên cấp.</p>
       <div id="authMsg"></div>
     </div>
   </section>

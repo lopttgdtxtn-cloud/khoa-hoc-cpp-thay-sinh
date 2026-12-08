@@ -95,6 +95,30 @@ scripts/
 | GET/POST | `/api/progress` | Tiến trình học của người dùng |
 | POST | `/api/judge` | Chấm code C++ (g++ -O2 -std=c++17, 2s/test) |
 
+## Khôi phục mật khẩu (quên mật khẩu)
+
+Email khôi phục của quản trị: `lopttgdtxtn@gmail.com` (đổi bằng biến môi
+trường `ADMIN_RECOVERY_EMAIL`, mặc định là địa chỉ này). Địa chỉ này
+hiện trên trang đăng nhập làm liên hệ khôi phục.
+
+Cách dùng (giáo viên, học sinh cũng dùng được): trang đăng nhập →
+"Quên mật khẩu?" → nhập tên đăng nhập → "Lấy liên kết đặt lại".
+Máy chủ tạo liên kết một lần (hết hạn sau 30 phút, dùng 1 lần, tối đa
+5 lần yêu cầu / tên đăng nhập / giờ), ghi liên kết vào log của máy chủ
+(xem được trong log deploy của Render) và hiện liên kết ngay trên màn
+hình, kèm nút "Gửi liên kết này tới email khôi phục" (mở ứng dụng mail
+của người dùng với liên kết soạn sẵn, gửi tới email khôi phục). Mở liên
+kết → nhập mật khẩu mới (tối thiểu 6 ký tự) → đăng nhập lại. Dùng liên
+kết xong sẽ hủy mọi phiên đăng nhập cũ của tài khoản đó.
+
+> ⚠️ **Hạn chế, nói rõ:** máy chủ **không gửi email tự động** (không
+> có SMTP, không có Gmail API, không dùng dịch vụ trả phí), nên liên
+> kết chỉ được hiện trên màn hình + ghi vào log máy chủ + gửi qua
+> mailto bằng ứng dụng mail của chính người dùng. Ngoài ra, vì liên
+> kết hiện trên màn hình nên bất kỳ ai biết tên đăng nhập cũng có thể
+> tạo liên kết đặt lại — liên kết chỉ sống 30 phút, dùng 1 lần, và
+> người quản trị nên dùng ngay khi tạo.
+
 ## Firebase
 
 Project `khoa-hoc-cpp-thay-sinh` (Spark miễn phí, Firestore

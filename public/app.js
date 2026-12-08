@@ -152,15 +152,12 @@ $('doLoginBtn').addEventListener('click', async () => {
 
 /* ---------------------------------------------------------------- Password recovery */
 let resetToken = null;
+let recoveryEmail = 'lopttgdtxtn@gmail.com';
 async function loadRecoveryEmail() {
   try {
     const data = await api('/api/auth/recovery-email');
-    if (data.email) {
-      const a = $('recoveryEmailLink');
-      a.textContent = data.email;
-      a.href = 'mailto:' + data.email;
-    }
-  } catch (_) { /* keep the default address in the HTML */ }
+    if (data.email) recoveryEmail = data.email; // kept in memory only, never shown on the page
+  } catch (_) { /* keep the default address */ }
 }
 $('forgotToggleBtn').addEventListener('click', () => {
   $('forgotBox').hidden = !$('forgotBox').hidden;
