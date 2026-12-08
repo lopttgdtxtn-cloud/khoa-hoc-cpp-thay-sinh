@@ -180,6 +180,8 @@ $('authUser').addEventListener('blur', () => { if (document.activeElement !== $(
 $('authPass').addEventListener('blur', () => { if (document.activeElement !== $('authUser')) setAuthTeacher('idle'); });
 $('authUser').addEventListener('input', () => { document.querySelector('.auth-teacher').classList.add('typing'); });
 $('authPass').addEventListener('input', () => { document.querySelector('.auth-teacher').classList.add('typing'); });
+$('authUser').addEventListener('blur', () => { document.querySelector('.auth-teacher').classList.remove('typing'); });
+$('authPass').addEventListener('blur', () => { document.querySelector('.auth-teacher').classList.remove('typing'); });
 
 /* ---------------------------------------------------------------- Password recovery */
 let resetToken = null;

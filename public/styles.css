@@ -280,7 +280,7 @@ footer .muted { color: #e8b9b9; }
 .auth-teacher-wrap.lean-user { transform: translateX(-10px) rotate(-4deg); }
 .auth-teacher-wrap.lean-pass { transform: translateX(10px) rotate(4deg); }
 .auth-teacher-wrap.shake { animation: teacherShake .5s ease; }
-.auth-teacher { width: min(300px, 62vw); max-height: 340px; object-fit: contain; display: block; margin: 0 auto; filter: drop-shadow(0 8px 14px rgba(90, 25, 20, .18)); }
+.auth-teacher { width: min(300px, 62vw); max-height: 340px; object-fit: contain; display: block; margin: 0 auto; filter: drop-shadow(0 8px 14px rgba(90, 25, 20, .18)); transform-origin: 50% 100%; animation: teacherWave 1.4s ease-in-out infinite alternate; }
 .auth-teacher.typing { animation: teacherBob .9s ease-in-out infinite alternate; }
 @keyframes teacherBob { from { transform: translateY(0); } to { transform: translateY(-5px); } }
 @keyframes teacherShake { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-3deg); } 75% { transform: rotate(3deg); } }
