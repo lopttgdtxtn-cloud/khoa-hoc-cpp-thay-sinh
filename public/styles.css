@@ -302,9 +302,8 @@ footer .muted { color: #e8b9b9; }
 .contact-bubble { margin-top: 0; }
 .contact-ghibli { position: relative; z-index: 1; display: flex; align-items: flex-end; justify-content: center; }
 .contact-ghibli img {
-  width: min(340px, 60vw); height: 580px; object-fit: contain; object-position: bottom center;
+  width: min(340px, 60vw); height: 540px; object-fit: contain; object-position: bottom center;
   display: block; filter: drop-shadow(0 10px 18px rgba(0, 0, 0, .35));
-  margin-bottom: -60px;
 }
 @keyframes teacherWave {
   0% { transform: rotate(-2.5deg); }
