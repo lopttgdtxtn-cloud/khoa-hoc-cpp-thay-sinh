@@ -139,7 +139,7 @@ textarea.code-editor { font-family: "JetBrains Mono", ui-monospace, Consolas, mo
   font-size: 13.5px; line-height: 1.55; color: #f6e8e2;
   margin: 0; white-space: pre; overflow-x: auto;
 }
-.teacher-wrap { display: flex; justify-content: center; align-items: flex-end; }
+.teacher-wrap { display: flex; justify-content: center; align-items: flex-end; margin-bottom: -72px; position: relative; z-index: 1; }
 .teacher-img {
   width: min(300px, 44vw); max-height: 470px; object-fit: contain; object-position: bottom;
   display: block;
@@ -150,10 +150,10 @@ textarea.code-editor { font-family: "JetBrains Mono", ui-monospace, Consolas, mo
 
 /* ---------- Dialogue box with overlapping namebox ---------- */
 .dialogue {
-  position: relative;
+  position: relative; z-index: 2;
   background: rgba(255, 251, 246, .97);
   border: 2.5px solid var(--tan); border-radius: 18px;
-  padding: 26px 20px 14px; min-height: 128px; margin-top: 20px;
+  padding: 26px 20px 14px; min-height: 128px; margin-top: -72px;
 }
 .namebox {
   position: absolute; top: -19px; left: 18px;
