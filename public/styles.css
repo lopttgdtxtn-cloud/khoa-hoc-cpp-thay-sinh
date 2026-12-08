@@ -321,7 +321,7 @@ footer .muted { color: #e8b9b9; }
   color: var(--burgundy); text-decoration: none; word-break: break-all; line-height: 1.35;
 }
 .contact-value:hover { color: var(--red); text-decoration: underline; }
-.contact-cta { display: block; width: 100%; text-align: center; text-decoration: none; margin-top: auto; box-sizing: border-box; min-height: 48px; line-height: 1.2; border-width: 2px; }
+.contact-cta { display: flex; align-items: center; justify-content: center; width: 100%; text-align: center; text-decoration: none; margin-top: auto; box-sizing: border-box; height: 52px; min-height: 52px; padding: 0 22px; line-height: 1; border-width: 2px; font-family: inherit; }
 .contact-spacer { margin: 0; font-size: clamp(19px, 2.2vw, 24px); line-height: 1.35; }
 .contact-form-card { max-width: 860px; margin-left: auto; margin-right: auto; }
 .contact-form-card label { font-weight: 700; color: var(--burgundy); display: block; margin-top: 6px; }
