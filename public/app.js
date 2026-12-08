@@ -72,7 +72,7 @@ function api(path, opts = {}) {
       localStorage.removeItem('cpp_role');
       localStorage.removeItem('cpp_display');
       refreshAuthUI();
-      throw new Error('Phiên đăng nhập đã hết hạn sau khi máy chủ cập nhật — vui lòng đăng nhập lại rồi thử đổi mật khẩu.');
+      throw new Error('Phiên đăng nhập đã hết hạn — vui lòng đăng nhập lại rồi thử đổi mật khẩu.');
     }
     if (!r.ok) throw new Error(data.error || ('HTTP ' + r.status));
     return data;
@@ -173,7 +173,7 @@ $('forgotBtn').addEventListener('click', async () => {
       body: JSON.stringify({ username }),
     });
     if (!data.resetUrl) {
-      $('forgotMsg').textContent = 'Nếu tài khoản tồn tại, liên kết đặt lại đã được tạo. Xem log của máy chủ hoặc email khôi phục.';
+      $('forgotMsg').textContent = 'Nếu tài khoản tồn tại, liên kết đặt lại đã được tạo.';
       return;
     }
     const mailto = 'mailto:' + encodeURIComponent(recoveryEmail)
@@ -182,7 +182,7 @@ $('forgotBtn').addEventListener('click', async () => {
     $('forgotMsg').innerHTML = '<p>✅ Liên kết đặt lại đã tạo (dùng 1 lần, hết hạn sau 30 phút):</p>'
       + '<p><a href="' + esc(data.resetUrl) + '">' + esc(data.resetUrl) + '</a></p>'
       + '<p><a class="btn" href="' + mailto + '">Gửi liên kết này tới email khôi phục</a></p>'
-      + '<p class="muted">Máy chủ không gửi email tự động, nên bạn bấm nút trên để gửi liên kết qua ứng dụng mail của mình, hoặc mở thẳng liên kết và đặt mật khẩu mới ngay.</p>';
+      + '<p class="muted">Bạn bấm nút trên để gửi liên kết qua ứng dụng mail của mình, hoặc mở thẳng liên kết và đặt mật khẩu mới ngay.</p>';
   } catch (e) {
     $('forgotMsg').textContent = 'Thất bại: ' + e.message;
   }
@@ -288,7 +288,7 @@ async function renderCourse() {
   }
   if (!state.lessons.length) await loadLessons();
   if (!state.lessons.length) {
-    box.innerHTML = '<div class="card"><p>Không tải được danh mục. Kiểm tra kết nối tới máy chủ rồi thử lại.</p></div>';
+    box.innerHTML = '<div class="card"><p>Không tải được danh mục. Kiểm tra kết nối mạng rồi thử lại.</p></div>';
     return;
   }
   let html = '';
@@ -761,12 +761,6 @@ document.querySelector('[data-view="teacher"]').addEventListener('click', loadSt
 /* ---------------------------------------------------------------- Init */
 (function init() {
   refreshAuthUI();
-  const fb = $('firebaseStatus');
-  if (fb) {
-    fb.textContent = firebaseOn
-      ? 'Firebase: đã kết nối (dùng để đồng bộ tiến trình; mất kết nối vẫn học bình thường).'
-      : 'Firebase: chưa kết nối (offline hoặc bị chặn) — app vẫn chạy đầy đủ bằng bộ nhớ trên máy chủ.';
-  }
   $('homeStats').innerHTML = `
     <div class="stat"><b>31</b> bài học</div>
     <div class="stat"><b>5</b> phần</div>
