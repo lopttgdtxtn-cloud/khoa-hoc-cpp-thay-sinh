@@ -544,6 +544,50 @@ $('singleCreateBtn').addEventListener('click', async () => {
   }
 });
 
+/* ---- Change my own password ---- */
+$('changePassBtn').addEventListener('click', async () => {
+  const currentPassword = $('myCurrentPass').value;
+  const newPassword = $('myNewPass').value;
+  const msg = $('changePassMsg');
+  if (newPassword !== $('myNewPass2').value) { msg.textContent = '❌ Mật khẩu mới nhập lại chưa khớp.'; return; }
+  try {
+    await api('/api/auth/change-password', { method: 'POST', body: JSON.stringify({ currentPassword, newPassword }) });
+    msg.textContent = '✅ Đã đổi mật khẩu. Lần đăng nhập sau dùng mật khẩu mới.';
+    $('myCurrentPass').value = ''; $('myNewPass').value = ''; $('myNewPass2').value = '';
+  } catch (e) { msg.textContent = 'Thất bại: ' + e.message; }
+});
+
+/* ---- Student list + reset password (teacher only) ---- */
+let studentCache = [];
+async function loadStudents() {
+  const box = $('studentList');
+  try {
+    const data = await api('/api/auth/students');
+    studentCache = data.students || [];
+    renderStudents();
+  } catch (e) { box.innerHTML = '<p>Thất bại: ' + esc(e.message) + '</p>'; }
+}
+function renderStudents() {
+  const q = ($('studentSearch').value || '').toLowerCase();
+  const list = studentCache.filter((s) => !q || s.username.toLowerCase().includes(q) || (s.displayName || '').toLowerCase().includes(q));
+  $('studentList').innerHTML = list.length === 0 ? '<p class="muted">Chưa có học sinh nào.</p>' :
+    list.map((s) => `<div class="lesson-row"><div class="lesson-title">${esc(s.displayName)} <span class="muted small">(${esc(s.username)})</span></div>
+      <button class="btn" data-reset="${esc(s.username)}">Đặt lại mật khẩu</button>
+      <span class="small" id="reset-${esc(s.username)}"></span></div>`).join('');
+  $('studentList').querySelectorAll('[data-reset]').forEach((b) => b.addEventListener('click', async () => {
+    const username = b.dataset.reset;
+    const out = $('reset-' + username);
+    if (!confirm('Đặt lại mật khẩu cho ' + username + ' thành mật khẩu ngẫu nhiên mới?')) return;
+    try {
+      const data = await api('/api/auth/reset-password', { method: 'POST', body: JSON.stringify({ username }) });
+      out.innerHTML = ' ✅ Mật khẩu mới: <b>' + esc(data.password) + '</b> (chỉ hiện một lần)';
+    } catch (e) { out.textContent = ' Thất bại: ' + e.message; }
+  }));
+}
+$('refreshStudentsBtn').addEventListener('click', loadStudents);
+$('studentSearch').addEventListener('input', renderStudents);
+document.querySelector('[data-view="teacher"]').addEventListener('click', loadStudents);
+
 /* ---------------------------------------------------------------- Init */
 (function init() {
   refreshAuthUI();

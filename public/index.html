@@ -107,6 +107,20 @@
       <button class="btn" id="singleCreateBtn">Tạo tài khoản</button>
       <div id="singleResult"></div>
     </div>
+    <div class="card">
+      <h3>🔑 Đổi mật khẩu của tôi</h3>
+      <input id="myCurrentPass" type="password" placeholder="Mật khẩu hiện tại" autocomplete="current-password">
+      <input id="myNewPass" type="password" placeholder="Mật khẩu mới (tối thiểu 6 ký tự)" autocomplete="new-password">
+      <input id="myNewPass2" type="password" placeholder="Nhập lại mật khẩu mới" autocomplete="new-password">
+      <button class="btn primary" id="changePassBtn">Đổi mật khẩu</button>
+      <div id="changePassMsg"></div>
+    </div>
+    <div class="card">
+      <h3>👨‍🎓 Danh sách học sinh — đặt lại mật khẩu</h3>
+      <input id="studentSearch" placeholder="Tìm theo tên hoặc tên đăng nhập…">
+      <div class="row"><button class="btn" id="refreshStudentsBtn">Tải lại danh sách</button></div>
+      <div id="studentList"></div>
+    </div>
   </section>
 
   <!-- AUTH -->

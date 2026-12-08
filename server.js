@@ -198,6 +198,40 @@ function slugifyName(name) {
   return last + initials;
 }
 
+app.post('/api/auth/change-password', requireAuth, (req, res) => {
+  const { currentPassword, newPassword } = req.body || {};
+  if (!newPassword || String(newPassword).length < 6) {
+    return res.status(400).json({ error: 'new password must be at least 6 characters' });
+  }
+  const hash = hashPassword(String(currentPassword || ''), req.user.salt);
+  if (!crypto.timingSafeEqual(Buffer.from(hash, 'hex'), Buffer.from(req.user.hash, 'hex'))) {
+    return res.status(401).json({ error: 'current password is wrong' });
+  }
+  const salt = crypto.randomBytes(16).toString('hex');
+  req.user.salt = salt;
+  req.user.hash = hashPassword(String(newPassword), salt);
+  saveJson(USERS_FILE, users);
+  res.json({ ok: true });
+});
+
+// Teacher: list students (no password data) + reset a student's password.
+app.get('/api/auth/students', requireAuth, requireTeacher, (req, res) => {
+  res.json({ ok: true, students: users.users.filter((u) => u.role === 'student').map((u) => ({ username: u.username, displayName: u.displayName, createdAt: u.createdAt })) });
+});
+
+app.post('/api/auth/reset-password', requireAuth, requireTeacher, (req, res) => {
+  const { username, newPassword } = req.body || {};
+  const target = username && findUser(username);
+  if (!target) return res.status(404).json({ error: 'student not found' });
+  if (target.role !== 'student') return res.status(403).json({ error: 'only student passwords can be reset here' });
+  const password = newPassword && String(newPassword).length >= 6 ? String(newPassword) : randomPassword(8);
+  const salt = crypto.randomBytes(16).toString('hex');
+  target.salt = salt;
+  target.hash = hashPassword(password, salt);
+  saveJson(USERS_FILE, users);
+  res.json({ ok: true, username: target.username, displayName: target.displayName, password });
+});
+
 app.post('/api/auth/bulk', requireAuth, requireTeacher, (req, res) => {
   const { names } = req.body || {};
   if (!names || typeof names !== 'string') {
