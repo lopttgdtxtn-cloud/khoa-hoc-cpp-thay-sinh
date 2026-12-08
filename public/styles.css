@@ -321,6 +321,7 @@ footer .muted { color: #e8b9b9; }
 }
 .contact-value:hover { color: var(--red); text-decoration: underline; }
 .contact-cta { display: block; width: 100%; text-align: center; text-decoration: none; margin-top: 12px; }
+.contact-spacer { margin: 0; line-height: 1.35; }
 .contact-form-card { max-width: 860px; margin-left: auto; margin-right: auto; }
 .contact-form-card label { font-weight: 700; color: var(--burgundy); display: block; margin-top: 6px; }
 
