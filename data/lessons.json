@@ -356,7 +356,7 @@
   "title": "Rẽ nhánh (if-else, switch, toán tử 3 ngôi)",
   "narration": [
    "Đời có ngã ba, code cũng có ngã ba: rẽ nhánh là lúc chương trình tự quyết định đi đường nào.",
-   "Ví dụ điểm 85 thì loại Giỏi, 65 thì loại Khá: máy tính so sánh rồi chọn đúng một nhánh.",
+   "Ví dụ điểm 8.5 thì loại Giỏi, 6.5 thì loại Khá: máy tính so sánh rồi chọn đúng một nhánh.",
    "Cùng chạy tay với điểm s = 8.5 nhé. Máy hỏi: 8.5 >= 8 đúng không? Đúng, nên in ra Giỏi và dừng, không hỏi thêm gì nữa.",
    "Với s = 7.2 thì sao? 7.2 >= 8 sai, máy hỏi tiếp: 7.2 >= 6.5 đúng không? Đúng, nên in ra Khá.",
    "Với s = 4 thì mọi điều kiện đều sai, máy rơi xuống nhánh else cuối cùng và in ra Yếu. Nhánh else là đường đi cuối cùng, chỉ chạy khi không nhánh nào phía trên đúng.",
@@ -374,7 +374,7 @@
   "handTrace": [
    "score = 8.5",
    "8.5 >= 8 ? Đúng -> in \"Gioi\"",
-   "Nếu score = 7: 7 >= 8 sai, 7 >= 6.5 đúng -> \"Kha\"",
+   "Nếu score = 7.2: 7.2 >= 8 sai, 7.2 >= 6.5 đúng -> \"Kha\"",
    "Nếu score = 4: mọi điều kiện sai -> nhánh else -> \"Yeu\""
   ],
   "code": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    double s;\n    if (!(cin >> s)) return 0;\n    if (s >= 8) cout << \"Gioi\\n\";\n    else if (s >= 6.5) cout << \"Kha\\n\";\n    else if (s >= 5) cout << \"Trung binh\\n\";\n    else cout << \"Yeu\\n\";\n    return 0;\n}\n",
@@ -526,7 +526,7 @@
   "part": "I",
   "title": "Vòng lặp (for, while, do-while, break, continue)",
   "narration": [
-   "Vòng lặp là cách bảo máy tính: việc này lặp lại 100 lần, bạn làm hộ mình nhé, mình khỏi gõ 100 lần.",
+   "Hãy tưởng tượng bạn phải rửa một chồng 100 cái bát: bạn không nói 'rửa bát' 100 lần, mà chỉ dặn một lần 'rửa một cái, rồi lấy cái tiếp theo, làm tới khi hết bát'. Vòng lặp cũng vậy: bảo máy lặp lại một việc tới khi đủ số lần, khỏi phải gõ 100 lần.",
    "for dùng khi biết trước số lần lặp. while dùng khi chỉ biết điều kiện dừng, chưa biết lặp bao nhiêu lần.",
    "do-while giống while nhưng làm trước một lần rồi mới hỏi điều kiện, hợp khi muốn chạy ít nhất một lần.",
    "Cùng chạy tay ví dụ của bài nhé: n = 10, tính tổng 1 + 2 + ... + 10 và đếm có bao nhiêu số chẵn. Ban đầu sum = 0, dem = 0.",
@@ -702,7 +702,7 @@
   "narration": [
    "Hàm là cách đóng gói một việc nhỏ thành một cái máy: bỏ nguyên liệu vào, nhận kết quả ra, khỏi làm lại từ đầu.",
    "Ví dụ tính ƯCLN: viết một lần thành hàm gcd(a, b), chỗ nào cần thì gọi, code chính gọn như một dàn ý.",
-   "Cùng chạy tay với a = 12, b = 18 nhé. Thuật toán Euclid nói rằng ƯCLN của 12 và 18 bằng ƯCLN của 18 và phần dư của 12 chia cho 18, tức là gcd(18, 12).",
+   "Cùng chạy tay với a = 12, b = 18 nhé. Thuật toán Euclid nói rằng ƯCLN của 12 và 18 bằng ƯCLN của 18 và phần dư của 12 chia cho 18. Mà 12 chia 18 được 0 dư 12, nên bước đầu này chưa thu nhỏ được gì, nó chỉ đổi vai hai số cho nhau: gcd(12, 18) thành gcd(18, 12).",
    "Tiếp tục: gcd(18, 12) thành gcd(12, 6) vì 18 chia 12 dư 6. Rồi gcd(12, 6) thành gcd(6, 0) vì 12 chia 6 dư 0. Khi số thứ hai bằng 0 thì dừng, đáp án là 6.",
    "Vì sao cách này đúng? Vì mọi ước chung của a và b cũng là ước chung của b và phần dư, và ngược lại. Nên cứ đổi vai như vậy, số càng lúc càng nhỏ, tới khi một số bằng 0 thì số còn lại chính là ƯCLN.",
    "Tham trị là đưa bản photocopy: hàm sửa bản sao, bản gốc ngoài kia không đổi. Ví dụ hàm f(int x) gán x = 10, nhưng biến a = 5 ngoài hàm vẫn là 5 sau khi gọi f(a).",
@@ -717,7 +717,7 @@
   "example": "Bài toán: nhập a, b. Dùng hàm tính ƯCLN (Euclid đệ quy) và in ra số lớn hơn trong hai số.",
   "handTrace": [
    "a = 12, b = 18",
-   "gcd(12, 18): 12 % 18? Đổi vai: gcd(18, 12)",
+   "gcd(12, 18): 12 % 18 = 12 (12 chia 18 dư 12), chưa thu nhỏ, chỉ đổi vai: gcd(18, 12)",
    "gcd(18, 12): 18 % 12 = 6 -> gcd(12, 6)",
    "gcd(12, 6): 12 % 6 = 0 -> gcd(6, 0) = 6",
    "ƯCLN = 6, số lớn hơn là 18"
@@ -876,7 +876,7 @@
    "Cùng chạy tay ví dụ tìm số lớn nhất và nhỏ nhất nhé. Mảng a = [3, 1, 4, 1, 5], ban đầu lấy max = a[0] = 3 và min = a[0] = 3.",
    "Duyệt tiếp: gặp 1 thì max vẫn 3, min thành 1. Gặp 4 thì max thành 4, min vẫn 1. Gặp 1 thì cả hai không đổi. Gặp 5 thì max thành 5, min vẫn 1. Kết quả: lớn nhất là 5, nhỏ nhất là 1.",
    "Vì sao khởi tạo max = a[0] mà không khởi tạo max = 0? Vì nếu mảng toàn số âm, ví dụ [-5, -2], thì max = 0 sẽ sai, vì 0 không có trong mảng. Lấy phần tử đầu tiên làm mốc thì luôn đúng.",
-   "Mảng đánh dấu là mẹo hay: thay vì tìm kiếm, ta đánh dấu cnt[x] = true khi thấy x, hỏi có x không chỉ cần nhìn một ô.",
+   "Mảng đánh dấu là mẹo hay: thay vì tìm kiếm, ta đếm bằng cách tăng cnt[x] lên 1 mỗi lần thấy x, hỏi một giá trị xuất hiện bao nhiêu lần chỉ cần nhìn một ô. Còn nếu chỉ cần biết x có xuất hiện hay không thì dùng mảng bool và ghi cnt[x] = true — đó là đánh dấu, khác với đếm: = true chỉ ghi 'đã thấy', còn ++ đếm 'thấy mấy lần'.",
    "Ví dụ đếm số lần xuất hiện của các giá trị từ 0 tới 100: mỗi lần gặp giá trị 5 thì tăng cnt[5] lên 1. Gặp 5 hai lần thì cnt[5] = 2. Hỏi một giá trị xuất hiện bao nhiêu lần chỉ cần nhìn đúng một ô, nhanh vô cùng.",
    "string trong C++ là dãy ký tự có thể cộng nối, lấy độ dài bằng .size(), truy cập từng ký tự như mảng.",
    "Ví dụ đảo ngược từ hello: xếp các ký tự ngược lại thành o l l e h, tức olleh. Chuỗi cũng đánh chỉ số từ 0, nên ký tự đầu tiên là s[0].",
@@ -884,7 +884,7 @@
    "Một lưu ý thực tế: khai báo mảng tĩnh quá lớn trên stack, ví dụ int a[10000000], có thể làm tràn stack. Dùng vector thì an toàn hơn, vì vector biết kích thước của mình và quản lý bộ nhớ linh hoạt.",
    "Mẹo nhớ cuối bài: chỉ số bắt đầu từ 0. Đếm tần suất giá trị nhỏ: mảng đánh dấu là nhanh nhất. Tìm lớn nhất hay nhỏ nhất: lấy phần tử đầu tiên làm mốc."
   ],
-  "theory": "Khai báo: int a[n]; vector<int> a(n); — vector an toàn hơn vì biết kích thước và tự quản lý. Mảng 2 chiều: int a[m][n]; vector<vector<int>> a(m, vector<int>(n)). string s; s.size() độ dài, s[i] ký tự thứ i, s + t nối chuỗi. Mảng đánh dấu: vector<int> cnt(MAX+1, 0); cnt[x]++ mỗi khi gặp x.",
+  "theory": "Khai báo: vector<int> a(n); — vector là cách chuẩn, an toàn hơn vì biết kích thước và tự quản lý. Lưu ý: int a[n] với n là biến chạy (mảng dài biến đổi, VLA) không phải C++ chuẩn, chỉ là phần mở rộng của GCC; chỉ int a[5] với số cố định mới là chuẩn. Mảng 2 chiều: vector<vector<int>> a(m, vector<int>(n)). string s; s.size() độ dài, s[i] ký tự thứ i, s + t nối chuỗi. Mảng đánh dấu: vector<int> cnt(MAX+1, 0); cnt[x]++ mỗi khi gặp x.",
   "example": "Bài toán: nhập n và n số, in ra số lớn nhất, nhỏ nhất; sau đó nhập một từ và in ra từ đảo ngược.",
   "handTrace": [
    "n = 5, a = [3, 1, 4, 1, 5]",
@@ -892,7 +892,7 @@
    "min: 3 -> 3, 1 -> 1, 4 -> 1, 1 -> 1, 5 -> 1",
    "Từ hello đảo ngược: o l l e h"
   ],
-  "code": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    int n;\n    if (!(cin >> n)) return 0;\n    vector<long long> a(n);\n    for (int i = 0; i < n; i++) cin >> a[i];\n    long long mx = a[0], mn = a[0];\n    for (int i = 1; i < n; i++) {\n        mx = max(mx, a[i]);\n        mn = min(mn, a[i]);\n    }\n    cout << mx << '\\n' << mn << '\\n';\n    string s;\n    cin >> s;\n    reverse(s.begin(), s.end());\n    cout << s << '\\n';\n    return 0;\n}\n",
+  "code": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    int n;\n    if (!(cin >> n)) return 0;\n    if (n <= 0) return 0; // mảng rỗng thì chưa có a[0] để lấy làm mốc\n    vector<long long> a(n);\n    for (int i = 0; i < n; i++) cin >> a[i];\n    long long mx = a[0], mn = a[0];\n    for (int i = 1; i < n; i++) {\n        mx = max(mx, a[i]);\n        mn = min(mn, a[i]);\n    }\n    cout << mx << '\\n' << mn << '\\n';\n    string s;\n    cin >> s;\n    reverse(s.begin(), s.end());\n    cout << s << '\\n';\n    return 0;\n}\n",
   "codeInput": "5\n3 1 4 1 5\nhello",
   "codeOutput": "5\n1\nolleh",
   "mistakes": [
@@ -1041,17 +1041,17 @@
   "part": "I",
   "title": "Các hàm xử lý chuỗi",
   "narration": [
-   "Chuỗi là dãy ký tự, và C++ cho sẵn cả một bộ đồ nghề để xử lý nó: đếm, tìm, cắt, nối, đổi hoa thường.",
+   "Hãy tưởng tượng chuỗi là một dãy hạt cườm xâu trên sợi dây: mỗi hạt là một ký tự, và C++ cho sẵn cả một hộp đồ nghề để xử lý nó: đếm hạt, tìm hạt ở đâu, cắt một đoạn, nối thêm hạt, đổi hoa thường.",
    "Ví dụ đếm nguyên âm trong một từ: duyệt từng ký tự, gặp a e i o u thì tăng biến đếm lên một.",
    "Cùng chạy tay với dòng Hello World nhé. Ban đầu dem = 0. Duyệt từng ký tự: H không phải nguyên âm, e là nguyên âm nên dem = 1, l không, l không, o là nguyên âm nên dem = 2.",
    "Tiếp tục: dấu cách không phải, W không, o là nguyên âm nên dem = 3, r không, l không, d không. Kết quả: có 3 nguyên âm.",
    "Muốn đổi chữ thường thành chữ hoa: toupper(c). Muốn biết có phải chữ cái không: isalpha(c). Muốn biết có phải số không: isdigit(c).",
    "Ví dụ tolower('A') cho ra 'a', còn trong chuỗi a1b2 thì isdigit đếm được hai chữ số 1 và 2. Các hàm này nhận một ký tự và trả lời đúng hoặc sai, rất hợp để kiểm tra từng ký tự khi duyệt chuỗi.",
-   "Tìm chuỗi con dùng s.find(t): trả về vị trí đầu tiên, hoặc string::npos nếu không thấy.",
+   "Tìm chuỗi con dùng s.find(t): trả về vị trí đầu tiên, hoặc string::npos nếu không thấy. Vì sao không trả về -1 cho tiện? Vì vị trí là số không âm (kiểu size_t), không có số âm để báo 'không thấy', nên C++ dùng string::npos — một hằng rất lớn — làm dấu hiệu riêng.",
    "Ví dụ trong banana, chuỗi con na xuất hiện lần đầu ở vị trí 2. Còn nếu tìm không thấy thì find trả về string::npos, một giá trị đặc biệt, chứ không phải -1.",
-   "Cắt chuỗi dùng s.substr(vị trí, độ dài): substr(1, 3) trên Hello lấy 3 ký tự bắt đầu từ vị trí 1, tức ell. Xóa thì dùng erase, chèn thì dùng insert, ví dụ chèn dấu chấm than vào cuối Hello thành Hello!.",
+   "Cắt chuỗi dùng s.substr(vị trí, độ dài): substr(1, 3) trên Hello lấy 3 ký tự bắt đầu từ vị trí 1, tức ell. Vì ta thường nghĩ 'cắt từ đâu, cắt bao nhiêu ký tự' nên tham số thứ hai là độ dài, không phải vị trí kết thúc — nhớ nhầm thành vị trí kết thúc là lỗi hay gặp. Xóa thì dùng erase, chèn thì dùng insert, ví dụ chèn dấu chấm than vào cuối Hello thành Hello!.",
    "Chuỗi có khoảng trắng thì phải đọc bằng getline, còn cin >> s chỉ đọc được một từ. Nhập Hello World bằng cin >> s thì chỉ đọc được Hello, phần còn lại bị bỏ lại.",
-   "Một bẫy nhỏ: so sánh kết quả find với -1 thay vì string::npos. Hai giá trị này khác kiểu nhau, so với -1 dễ gây nhầm lẫn. Cách chuẩn là so với string::npos.",
+   "Một bẫy nhỏ: so sánh kết quả find với -1 thay vì string::npos. Lưu ý: so với -1 vẫn chạy được, vì -1 bị chuyển thành số size_t lớn nhất, đúng bằng string::npos — g++ chỉ cảnh báo so sánh khác dấu. Nhưng đó là thói xấu: sai kiểu và dễ gây nhầm lẫn, nên cách chuẩn vẫn là so với string::npos.",
    "Mẹo nhớ cuối bài: chuỗi có khoảng trắng thì dùng getline; tìm không thấy thì so với string::npos, đừng so với -1; muốn đổi hoa thường hay kiểm tra ký tự thì nhớ bộ đồ nghề toupper, tolower, isalpha, isdigit."
   ],
   "theory": "string s; s.size(), s[i], s + t (nối), s.substr(pos, len) (cắt), s.find(t) (tìm, trả string::npos nếu không thấy), s.erase(pos, len), s.insert(pos, t). Hàm ký tự trong <cctype>: toupper, tolower, isalpha, isdigit, isspace. getline(cin, s) đọc cả dòng.",
@@ -1062,12 +1062,12 @@
    "Số nguyên âm = 3",
    "Viết hoa: HELLO WORLD"
   ],
-  "code": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    string s;\n    getline(cin, s);\n    if (s.empty()) getline(cin, s);\n    int dem = 0;\n    string up = s;\n    for (size_t i = 0; i < s.size(); i++) {\n        char c = tolower((unsigned char)s[i]);\n        if (c == 'a' || c == 'e' || c == 'i' || c == 'o' || c == 'u') dem++;\n        up[i] = toupper((unsigned char)s[i]);\n    }\n    cout << dem << '\\n' << up << '\\n';\n    return 0;\n}\n",
+  "code": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    string s;\n    // Chương trình không đọc số trước bằng cin >> nên không còn ký tự '\\n' thừa:\n    // một lần getline là đủ, không cần cin.ignore() như bài 2.\n    getline(cin, s);\n    int dem = 0;\n    string up = s;\n    for (size_t i = 0; i < s.size(); i++) {\n        char c = tolower((unsigned char)s[i]);\n        if (c == 'a' || c == 'e' || c == 'i' || c == 'o' || c == 'u') dem++;\n        up[i] = toupper((unsigned char)s[i]);\n    }\n    cout << dem << '\\n' << up << '\\n';\n    return 0;\n}\n",
   "codeInput": "Hello World",
   "codeOutput": "3\nHELLO WORLD",
   "mistakes": [
    "Dùng cin >> s để đọc dòng có khoảng trắng: chỉ đọc được từ đầu tiên.",
-   "So sánh kết quả find với -1 thay vì string::npos.",
+   "So sánh kết quả find với -1: vẫn chạy được nhưng sai kiểu, dễ gây nhầm lẫn; dùng string::npos.",
    "Quên ép (unsigned char) khi dùng toupper với ký tự có dấu có thể gây lỗi."
   ],
   "quiz": [
@@ -1201,10 +1201,10 @@
      "if (s.find(t) == NULL)"
     ],
     "answer": 1,
-    "explain": "find trả về string::npos khi không tìm thấy; so sánh với string::npos là cách chuẩn, rõ nghĩa và đúng kiểu size_t. So sánh với -1 dễ gây nhầm lẫn về kiểu, còn == 0 nghĩa là tìm thấy ở ngay đầu chuỗi."
+    "explain": "find trả về string::npos khi không tìm thấy; so sánh với string::npos là cách chuẩn, rõ nghĩa và đúng kiểu size_t. So sánh với -1 vẫn chạy được vì -1 chuyển thành số size_t lớn nhất, đúng bằng string::npos (g++ chỉ cảnh báo so sánh khác dấu), nhưng đó là thói xấu, sai kiểu và dễ gây nhầm lẫn. Còn == 0 nghĩa là tìm thấy ở ngay đầu chuỗi."
    }
   ],
-  "tip": "Chuỗi có khoảng trắng: getline. Tìm không thấy: so với string::npos, đừng so với -1."
+  "tip": "Chuỗi có khoảng trắng: getline. Tìm không thấy: so với string::npos (so với -1 tuy chạy được nhưng sai kiểu, dễ nhầm)."
  },
  {
   "id": 8,
@@ -1213,7 +1213,7 @@
   "narration": [
    "Mục 2, chúng ta học chia hết, ước chung lớn nhất và bội chung nhỏ nhất. Đây là nền của mọi bài số học.",
    "Hãy tưởng tượng bạn có 12 chiếc bánh và 18 chiếc kẹo, muốn chia đều thành nhiều phần giống hệt nhau, mỗi phần có cả bánh và kẹo. Số phần nhiều nhất có thể chia chính là ước chung lớn nhất.",
-   "Một số a chia hết cho b nghĩa là a chia cho b dư 0. Ta viết a mod b bằng 0, đọc là a đồng dư 0 theo mô đun b.",
+   "Một số a chia hết cho b nghĩa là a chia cho b dư 0. Ta viết a ≡ 0 (mod b), nghĩa là a % b == 0, đọc là a đồng dư 0 theo mô đun b.",
    "Ước chung lớn nhất của a và b, gọi là gcd, là số lớn nhất cùng chia hết cả a và b.",
    "Ví dụ gcd của 12 và 18 là 6. Các ước chung là 1, 2, 3, 6, lớn nhất là 6. Vậy chia được nhiều nhất 6 phần, mỗi phần 2 chiếc bánh và 3 chiếc kẹo.",
    "Giờ chạy tay thuật toán Euclid với 48 và 18. 48 chia 18 dư 12, nên gcd của 48 và 18 bằng gcd của 18 và 12.",
@@ -1251,31 +1251,34 @@
    {
     "q": "Ước chung lớn nhất của 12 và 18 là bao nhiêu?",
     "options": [
-     "6",
      "3",
-     "36"
+     "6",
+     "36",
+     "2"
     ],
-    "answer": 0,
+    "answer": 1,
     "explain": "Các ước chung của 12 và 18 là 1, 2, 3, 6, lớn nhất là 6."
    },
    {
     "q": "Bội chung nhỏ nhất của 4 và 6 là bao nhiêu?",
     "options": [
-     "12",
      "24",
+     "12",
+     "6",
      "2"
     ],
-    "answer": 0,
+    "answer": 1,
     "explain": "Các bội của 4 là 4, 8, 12, các bội của 6 là 6, 12, số chung nhỏ nhất là 12."
    },
    {
     "q": "Công thức tính lcm từ gcd là gì?",
     "options": [
-     "a chia gcd nhân b",
      "a nhân b chia a",
-     "a cộng b trừ gcd"
+     "a cộng b trừ gcd",
+     "a chia gcd nhân b",
+     "a nhân gcd chia b"
     ],
-    "answer": 0,
+    "answer": 2,
     "explain": "lcm bằng a chia cho gcd của a và b rồi nhân với b, chia trước để tránh tràn số."
    },
    {
@@ -1283,7 +1286,8 @@
     "options": [
      "6",
      "12",
-     "2"
+     "2",
+     "18"
     ],
     "answer": 0,
     "explain": "gcd của 48 và 18: 48 chia 18 dư 12, 18 chia 12 dư 6, 12 chia 6 dư 0, đáp án là 6."
@@ -1291,11 +1295,12 @@
    {
     "q": "Chương trình dưới đây in ra gì?\n\nĐoạn mã:\n#include <bits/stdc++.h>\nusing namespace std;\nlong long gcd(long long a, long long b) {\n    while (b != 0) {\n        long long t = a % b;\n        a = b; b = t;\n    }\n    return a;\n}\nint main() { cout << 4 / gcd(4, 6) * 6; }",
     "options": [
-     "12",
      "6",
-     "24"
+     "24",
+     "12",
+     "2"
     ],
-    "answer": 0,
+    "answer": 2,
     "explain": "lcm bằng 4 chia gcd của 4 và 6 là 2, được 2, nhân 6 bằng 12."
    },
    {
@@ -1303,7 +1308,8 @@
     "options": [
      "1",
      "5",
-     "0"
+     "0",
+     "17"
     ],
     "answer": 0,
     "explain": "gcd của 17 và 5: 17 chia 5 dư 2, 5 chia 2 dư 1, 2 chia 1 dư 0, đáp án là 1, hai số nguyên tố cùng nhau."
@@ -1380,7 +1386,7 @@
  {
   "id": 9,
   "part": "II",
-  "title": "Số nguyên tố (kiểm tra, sàng Eratosthenes, sàng đoạn [L,R], phân tích thừa số)",
+  "title": "Số nguyên tố (kiểm tra, sàng Eratosthenes; giới thiệu sàng đoạn [L,R] và phân tích thừa số)",
   "narration": [
    "Mục 3, chúng ta học số nguyên tố và sàng lọc. Đây là dạng bài xuất hiện nhiều nhất trong đề thi số học.",
    "Hãy tưởng tượng bạn có một rổ số từ 2 tới 30 và muốn giữ lại số nguyên tố. Sàng Eratosthenes giống như cái rây: cứ lấy số nhỏ nhất còn lại rồi gạt bỏ mọi bội của nó.",
@@ -1390,10 +1396,11 @@
    "Ta chỉ cần thử tới căn bậc hai của n, vì ước luôn đi thành cặp. Nếu n bằng a nhân b thì một trong hai số a, b không vượt quá căn bậc hai của n.",
    "Chạy tay kiểm tra 97: căn bậc hai khoảng 9,8, chỉ thử 2, 3, 5, 7. 97 chia 2 dư 1, chia 3 dư 1, chia 5 dư 2, chia 7 dư 6, không chia hết cho số nào, nên 97 là nguyên tố.",
    "Ngược lại, 91 chia 7 được 13 nên 91 là hợp số. Tương tự, 111 bằng 3 nhân 37, 121 bằng 11 nhân 11, đều là hợp số.",
-   "Chạy tay sàng tới 30: gạch bội của 2 là 4, 6, 8 và cứ thế; gạch bội của 3 là 9, 15, 21, 27; gạch bội của 5 là 25. Còn lại 2, 3, 5, 7, 11, 13, 17, 19, 23, 29, đếm được 10 số nguyên tố.",
+   "Chạy tay sàng tới 30: gạch bội của 2 là 4, 6, 8 và cứ thế; gạch bội của 3 là 9, 15, 21, 27 — các bội 6, 12, 18, 24, 30 đã bị gạch khi xét số 2 nên không liệt kê lại; gạch bội của 5 là 25, các bội 10, 15, 20, 30 cũng đã bị gạch từ trước. Còn lại 2, 3, 5, 7, 11, 13, 17, 19, 23, 29, đếm được 10 số nguyên tố.",
    "Khi gạch bội của i, ta bắt đầu từ i nhân i, vì mọi bội nhỏ hơn, ví dụ 2 nhân i, đã bị gạch khi xét số 2 rồi.",
    "Nếu cần liệt kê số nguyên tố trong một đoạn [L, R] rất lớn, ví dụ từ một tỉ tới một tỉ cộng một triệu, ta không thể sàng từ 2 tới R. Cách làm là sàng đoạn: chỉ cần các số nguyên tố tới căn bậc hai của R rồi dùng chúng để gạch bội trong đoạn [L, R].",
    "Phân tích thừa số cũng dùng phép chia thử: 60 chia cho 2 được 30, chia cho 2 được 15, hết chia cho 2 thì thử 3 được 5, thử 5 được 1. Vậy 60 bằng 2 mũ 2 nhân 3 nhân 5.",
+   "Sàng đoạn và phân tích thừa số trong bài này mới chỉ chạy tay ý tưởng, chưa có code mẫu — code đầy đủ cho hai kỹ thuật này để dành cho các bài luyện tập sau, khi ta cần dùng chúng thật sự.",
    "Một mẹo nhỏ khi kiểm tra một số lẻ: thử chia cho 2 trước, nếu không chia hết thì chỉ thử các số lẻ tiếp theo, vì số chẵn lớn hơn 2 không thể là ước của một số lẻ.",
    "Lỗi hay gặp: coi 1 là số nguyên tố, kiểm tra tới tận n thay vì tới căn bậc hai, và sàng bắt đầu gạch từ i nhân 2 thay vì i nhân i nên chậm hơn.",
    "Mẹo nhớ: sàng thì gạch bội từ i nhân i, kiểm tra một số chỉ tới căn bậc hai, và số 1 không phải số nguyên tố."
@@ -1403,8 +1410,8 @@
   "handTrace": [
    "n = 30",
    "Sàng: gạch bội của 2: 4, 6, 8, ...",
-   "Gạch bội của 3: 9, 15, 21, 27",
-   "Gạch bội của 5: 25",
+   "Gạch bội của 3: 9, 15, 21, 27 (các bội 6, 12, 18, 24, 30 đã bị gạch khi xét số 2 nên không liệt kê lại)",
+   "Gạch bội của 5: 25 (các bội 10, 15, 20, 30 đã bị gạch từ trước nên không liệt kê lại)",
    "Còn lại: 2 3 5 7 11 13 17 19 23 29",
    "Đếm được 10 số nguyên tố"
   ],
@@ -1420,11 +1427,12 @@
    {
     "q": "Số nào sau đây là số nguyên tố?",
     "options": [
-     "97",
      "91",
-     "1"
+     "97",
+     "1",
+     "49"
     ],
-    "answer": 0,
+    "answer": 1,
     "explain": "97 chỉ chia hết cho 1 và 97, là nguyên tố. 91 bằng 7 nhân 13 nên là hợp số, 1 không phải nguyên tố."
    },
    {
@@ -1432,7 +1440,8 @@
     "options": [
      "Căn bậc hai của n",
      "n trừ 1",
-     "n chia 2"
+     "n chia 2",
+     "Căn bậc ba của n"
     ],
     "answer": 0,
     "explain": "Ước luôn đi thành cặp, một ước không vượt quá căn bậc hai của n, nên chỉ thử tới đó là đủ."
@@ -1440,11 +1449,12 @@
    {
     "q": "Số 2 có đặc điểm gì?",
     "options": [
-     "Là số nguyên tố chẵn duy nhất",
      "Là hợp số",
-     "Không phải nguyên tố"
+     "Là số nguyên tố chẵn duy nhất",
+     "Không phải nguyên tố",
+     "Là số nguyên tố lẻ duy nhất"
     ],
-    "answer": 0,
+    "answer": 1,
     "explain": "2 là số nguyên tố chẵn duy nhất, mọi số chẵn lớn hơn 2 đều chia hết cho 2 nên là hợp số."
    },
    {
@@ -1452,7 +1462,8 @@
     "options": [
      "1",
      "0",
-     "2"
+     "2",
+     "97"
     ],
     "answer": 0,
     "explain": "97 là nguyên tố nên hàm trả về đúng, in ra 1."
@@ -1460,11 +1471,12 @@
    {
     "q": "Chương trình dưới đây in ra gì?\n\nĐoạn mã:\n#include <bits/stdc++.h>\nusing namespace std;\nbool la_nguyen_to(long long n) {\n    if (n < 2) return false;\n    for (long long i = 2; i * i <= n; i++)\n        if (n % i == 0) return false;\n    return true;\n}\nint main() { cout << la_nguyen_to(91); }",
     "options": [
-     "0",
      "1",
-     "91"
+     "0",
+     "91",
+     "7"
     ],
-    "answer": 0,
+    "answer": 1,
     "explain": "91 bằng 7 nhân 13, khi i bằng 7 thì 91 chia hết cho 7 nên hàm trả về sai, in ra 0."
    },
    {
@@ -1472,7 +1484,8 @@
     "options": [
      "0",
      "1",
-     "2"
+     "2",
+     "Không in ra gì"
     ],
     "answer": 0,
     "explain": "Số 1 nhỏ hơn 2 nên hàm trả về sai ngay, in ra 0."
@@ -1553,16 +1566,19 @@
   "narration": [
    "Bài này chúng ta học phép toán đồng dư, tức là làm việc với phần dư. Đây là vũ khí mạnh nhất khi số quá lớn.",
    "Hãy tưởng tượng một chiếc đồng hồ chỉ có 12 giờ: 13 giờ chính là 1 giờ, vì 13 chia 12 dư 1. Phép mod cũng vậy, số cứ quay vòng sau mỗi m.",
-   "Phép mod là lấy phần dư. Ví dụ 17 chia 5 dư 2, ta nói 17 mod 5 bằng 2. Phần dư luôn nằm từ 0 tới số chia trừ 1.",
+   "Phép mod là lấy phần dư. Ví dụ 17 chia 5 dư 2, ta nói 17 mod 5 bằng 2. Trong toán học, phần dư luôn nằm từ 0 tới số chia trừ 1 (trong C++ số âm cho dư âm — xem ở dưới).",
    "Vì sao cần mod? Đề thi hay cho số rất lớn, ví dụ 2 mũ 1000000000, không thể tính trực tiếp rồi mới chia.",
    "Tính chất quan trọng: cộng, trừ, nhân rồi mới lấy dư cũng bằng lấy dư từng số rồi cộng, trừ, nhân sau đó lấy dư.",
    "Ví dụ tính (123 cộng 456) mod 100: lấy dư từng số trước, 123 mod 100 bằng 23, 456 mod 100 bằng 56, cộng lại được 79, lấy dư cho 100 vẫn là 79.",
    "Chạy tay ví dụ lớn với a bằng 123456789, b bằng 987654321, m bằng 1000000007. Tổng a cộng b bằng 1111111110, trừ đi m một lần được 111111103.",
    "Phép trừ: a trừ b bằng âm 864197532, cộng thêm m một lần được 135802475. Kết quả sau khi mod không bao giờ để âm.",
+   "Phép nhân: a nhân b bằng 121932631112635269, chia cho m dư 259106859. Tích này có 18 chữ số nên không chạy tay từng bước như phép cộng được — máy tính bằng __int128 rồi lấy dư, ta chỉ cần nhớ quy tắc lấy dư từng số trước rồi nhân sau.",
    "Vì sao chỉ cần lấy dư từng số trước? Vì phần dư của tổng chỉ phụ thuộc vào phần dư của từng số hạng, phần nguyên đã bị chia hết cho m nên không ảnh hưởng tới dư.",
    "Chú ý số âm trong C++: phép phần trăm giữ dấu của số bị chia nên âm 3 phần trăm 5 ra âm 3, không phải 2. Muốn chuẩn hóa về không âm, dùng công thức ((x phần trăm m) cộng m) phần trăm m, ví dụ âm 3 thành 2 theo mod 5.",
-   "Phép nhân cần cẩn thận: hai số đã mod m có tích tới (m trừ 1) bình phương, khoảng 10 mũ 18, sát giới hạn của long long, nên bài học khuyên dùng __int128 cho chắc.",
+   "Phép nhân cần cẩn thận: hai số đã mod m có tích tới (m trừ 1) bình phương. Với m = 10 mũ 9 cộng 7, tích này khoảng 1,000000012 nhân 10 mũ 18, chỉ bằng khoảng 10,8% giới hạn của long long (khoảng 9,22 nhân 10 mũ 18) nên chưa tràn; nhưng khi m lớn hơn, khoảng trên 3,04 nhân 10 mũ 9, tích sẽ tràn long long, nên bài học khuyên dùng __int128 cho chắc.",
    "Phép chia thì khác hẳn: không được chia trực tiếp theo modulo. Muốn tính (a chia b) mod m, phải nhân a với nghịch đảo modulo của b. Ví dụ nghịch đảo của 3 theo mod 7 là 5, vì 3 nhân 5 bằng 15, chia 7 dư 1.",
+   "Xem trước (chi tiết đầy đủ ở bài 11): muốn tính a mũ b mod m với b rất lớn, ta không nhân a b lần mà bình phương liên tiếp. Ví dụ 3 mũ 13 mod 7: 3 mũ 1 bằng 3, 3 mũ 2 bằng 2, 3 mũ 4 bằng 4, 3 mũ 8 bằng 2 (đều mod 7); mà 13 bằng 8 cộng 4 cộng 1 nên 3 mũ 13 bằng 3 mũ 8 nhân 3 mũ 4 nhân 3 mũ 1, tức 2 nhân 4 nhân 3 bằng 24, mod 7 bằng 3.",
+   "Ví dụ nữa: 2 mũ 10 mod 1000, ta có 2 mũ 1 bằng 2, 2 mũ 2 bằng 4, 2 mũ 4 bằng 16, 2 mũ 8 bằng 256; mà 10 bằng 8 cộng 2 nên 2 mũ 10 bằng 256 nhân 4 bằng 1024, mod 1000 bằng 24. Cách này gọi là lũy thừa nhanh, chỉ cần khoảng log b bước thay vì b bước.",
    "Lỗi hay gặp: quên chuẩn hóa số âm, chia trực tiếp theo modulo, và nhân hai số lớn rồi mới mod nên bị tràn.",
    "Mẹo nhớ: lấy mod sau mỗi phép toán, số âm chuẩn hóa bằng ((x mod m) cộng m) mod m, nhân lớn dùng __int128."
   ],
@@ -1572,14 +1588,14 @@
    "a = 123456789, b = 987654321, m = 1000000007",
    "a % m = 123456789, b % m = 987654321",
    "(a+b) % m = 1111111110 % 1000000007 = 111111103",
-   "(a*b) % m: nhân bằng __int128 để tránh tràn: 259106859",
+   "(a*b) % m: a × b = 121932631112635269, chia cho m dư 259106859 (máy tính bằng __int128 cho chắc)",
    "(a-b) % m = -864197532 -> cộng m -> 135802475"
   ],
   "code": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    long long a, b, m;\n    if (!(cin >> a >> b >> m)) return 0;\n    long long am = ((a % m) + m) % m;\n    long long bm = ((b % m) + m) % m;\n    cout << (am + bm) % m << '\\n';\n    cout << (long long)((__int128)am * bm % m) << '\\n';\n    cout << (am - bm + m) % m << '\\n';\n    return 0;\n}\n",
   "codeInput": "123456789 987654321 1000000007",
   "codeOutput": "111111103\n259106859\n135802475",
   "mistakes": [
-   "Nhân hai số đã mod m rồi mới mod: tích có thể tới (m-1)^2 ~ 10^18, sát giới hạn long long — dùng __int128 cho chắc.",
+   "Nhân hai số đã mod m rồi mới mod: tích có thể tới (m-1)^2; với m = 10^9+7 tích chỉ ~10,8% giới hạn long long nên chưa tràn, nhưng với m trên ~3,04×10^9 sẽ tràn — dùng __int128 cho chắc.",
    "Quên chuẩn hóa số âm: -3 % 5 trong C++ ra -3, không phải 2.",
    "Chia trực tiếp theo modulo: (a / b) % m sai, phải nhân với nghịch đảo modulo của b."
   ],
@@ -1587,11 +1603,12 @@
    {
     "q": "17 chia 5 dư bao nhiêu?",
     "options": [
-     "2",
      "3",
-     "1"
+     "2",
+     "1",
+     "4"
     ],
-    "answer": 0,
+    "answer": 1,
     "explain": "17 bằng 3 nhân 5 cộng 2, nên 17 chia 5 dư 2."
    },
    {
@@ -1599,7 +1616,8 @@
     "options": [
      "Chỉ lấy 456 nhân 789 rồi lấy dư",
      "Phải nhân hết rồi mới lấy dư",
-     "Lấy dư 123456 rồi nhân 1000"
+     "Lấy dư 123456 rồi nhân 1000",
+     "Lấy dư 123 rồi nhân 789"
     ],
     "answer": 0,
     "explain": "Theo tính chất mod, chỉ cần lấy dư từng thừa số trước: 456 nhân 789 bằng 359784, lấy dư cho 1000 bằng 784."
@@ -1607,11 +1625,12 @@
    {
     "q": "3 trừ 5 theo mod 7 bằng bao nhiêu?",
     "options": [
-     "5",
      "Âm 2",
-     "2"
+     "5",
+     "2",
+     "0"
     ],
-    "answer": 0,
+    "answer": 1,
     "explain": "3 trừ 5 bằng âm 2, cộng thêm 7 thành 5, đáp án đúng là 5, không để kết quả âm."
    },
    {
@@ -1619,30 +1638,33 @@
     "options": [
      "5",
      "3",
-     "2"
+     "2",
+     "4"
     ],
     "answer": 0,
     "explain": "3 nhân 5 bằng 15, 15 chia 7 dư 1, nên nghịch đảo của 3 theo mod 7 là 5."
    },
    {
-    "q": "Chương trình dưới đây in ra gì? Đây chính là ví dụ 3 mũ 13 mod 7 đã chạy tay ở mục 4.\n\nĐoạn mã:\n#include <bits/stdc++.h>\nusing namespace std;\nlong long luy_thua(long long a, long long b, long long mod) {\n    long long kq = 1;\n    a %= mod;\n    while (b > 0) {\n        if (b % 2 == 1) kq = kq * a % mod;\n        a = a * a % mod;\n        b /= 2;\n    }\n    return kq;\n}\nint main() { cout << luy_thua(3, 13, 7); }",
+    "q": "Chương trình dưới đây in ra gì? Đây chính là ví dụ 3 mũ 13 mod 7 đã chạy tay ở phần xem trước lũy thừa nhanh trong bài.\n\nĐoạn mã:\n#include <bits/stdc++.h>\nusing namespace std;\nlong long luy_thua(long long a, long long b, long long mod) {\n    long long kq = 1;\n    a %= mod;\n    while (b > 0) {\n        if (b % 2 == 1) kq = kq * a % mod;\n        a = a * a % mod;\n        b /= 2;\n    }\n    return kq;\n}\nint main() { cout << luy_thua(3, 13, 7); }",
     "options": [
-     "3",
      "1",
-     "2"
+     "3",
+     "2",
+     "6"
     ],
-    "answer": 0,
-    "explain": "Đã chạy tay ở mục 4: 3 mũ 1 bằng 3, 3 mũ 2 bằng 2, 3 mũ 4 bằng 4, 3 mũ 8 bằng 2, 3 mũ 12 bằng 1, nhân 3 thành 3."
+    "answer": 1,
+    "explain": "Đã chạy tay ở phần xem trước lũy thừa nhanh trong bài: 3 mũ 1 bằng 3, 3 mũ 2 bằng 2, 3 mũ 4 bằng 4, 3 mũ 8 bằng 2 (đều mod 7); 13 = 8 + 4 + 1 nên 3 mũ 13 = 3 mũ 8 nhân 3 mũ 4 nhân 3 mũ 1 = 2 nhân 4 nhân 3 = 24, mod 7 bằng 3."
    },
    {
-    "q": "Chương trình dưới đây in ra gì? Đây là ví dụ 2 mũ 10 mod 1000 đã chạy tay ở mục 4.\n\nĐoạn mã:\n#include <bits/stdc++.h>\nusing namespace std;\nlong long luy_thua(long long a, long long b, long long mod) {\n    long long kq = 1;\n    a %= mod;\n    while (b > 0) {\n        if (b % 2 == 1) kq = kq * a % mod;\n        a = a * a % mod;\n        b /= 2;\n    }\n    return kq;\n}\nint main() { cout << luy_thua(2, 10, 1000); }",
+    "q": "Chương trình dưới đây in ra gì? Đây là ví dụ 2 mũ 10 mod 1000 đã chạy tay ở phần xem trước lũy thừa nhanh trong bài.\n\nĐoạn mã:\n#include <bits/stdc++.h>\nusing namespace std;\nlong long luy_thua(long long a, long long b, long long mod) {\n    long long kq = 1;\n    a %= mod;\n    while (b > 0) {\n        if (b % 2 == 1) kq = kq * a % mod;\n        a = a * a % mod;\n        b /= 2;\n    }\n    return kq;\n}\nint main() { cout << luy_thua(2, 10, 1000); }",
     "options": [
      "24",
      "1024",
-     "0"
+     "0",
+     "124"
     ],
     "answer": 0,
-    "explain": "2 mũ 10 bằng 1024, 1024 chia 1000 dư 24. Lũy thừa nhanh cũng ra 24."
+    "explain": "2 mũ 10 bằng 1024, 1024 chia 1000 dư 24. Lũy thừa nhanh cũng ra 24: 2 mũ 8 bằng 256, 2 mũ 2 bằng 4, 10 = 8 + 2 nên 2 mũ 10 = 256 nhân 4 = 1024, mod 1000 bằng 24."
    },
    {
     "answer": 0,
@@ -1668,9 +1690,9 @@
    },
    {
     "answer": 0,
-    "explain": "a và b sau khi mod đều nhỏ hơn m, nhưng tích của chúng có thể tới (m - 1)^2 ~ 10^18, sát giới hạn long long (khoảng 9 * 10^18) nên dùng __int128 cho chắc chắn. Kiểu int chứa được m nhưng không chứa được tích; __int128 vẫn phải lấy mod sau khi nhân; long long nhân được nhưng có nguy cơ tràn khi m lớn hơn.",
+    "explain": "Với m = 1 000 000 007, (m - 1)^2 ≈ 1,000000012×10^18, chỉ khoảng 10,8% giới hạn long long (khoảng 9,22×10^18) nên chưa tràn; nhưng khi m ≳ 3,04×10^9 thì (m - 1)^2 vượt 2^63 − 1 và long long sẽ tràn, nên dùng __int128 cho chắc chắn. Kiểu int chứa được m nhưng không chứa được tích; __int128 vẫn phải lấy mod sau khi nhân; long long nhân được nhưng có nguy cơ tràn khi m lớn hơn.",
     "options": [
-     "Tích hai số đã mod có thể tới (m - 1)^2 ~ 10^18, sát giới hạn long long nên dùng __int128 cho chắc",
+     "Tích hai số đã mod có thể tới (m - 1)^2; với m trên ~3,04×10^9 tích tràn long long nên dùng __int128 cho chắc",
      "Vì int không đủ lớn để chứa m",
      "Vì dùng __int128 thì không cần lấy mod nữa",
      "Vì long long không nhân được hai số lớn"
@@ -1891,25 +1913,27 @@
   "part": "II",
   "title": "Số lớn BigNum bằng string",
   "narration": [
-   "Mục 5, chúng ta học chữ số và số lớn. Số trong đề thi có thể dài tới hàng nghìn chữ số, không vừa kiểu dữ liệu nào.",
+   "Bài 12, chúng ta học số lớn BigNum bằng chuỗi. Số trong đề thi có thể dài tới hàng nghìn chữ số, không vừa kiểu dữ liệu nào.",
    "Hãy tưởng tượng một con số dài tới một nghìn chữ số như một đoàn tàu dài cả cây số: không toa xe nào chứa nổi, phải tách thành từng toa là từng chữ số, rồi tính tay từng toa như hồi tiểu học.",
-   "Một số nguyên có bao nhiêu chữ số? Đơn giản là đếm bằng cách chia cho 10 liên tục. Ví dụ 12345 chia cho 10 được 1234, rồi 123, 12, 1, 0. Đếm được 5 lần chia, nên có 5 chữ số.",
-   "Đảo ngược một số: lấy từng chữ số cuối bằng phép chia dư cho 10, rồi xây số mới bằng cách nhân 10 cộng chữ số đó. Ví dụ đảo 123: lấy 3, số mới bằng 3; lấy 2, số mới bằng 32; lấy 1, số mới bằng 321.",
-   "Tổng chữ số cũng làm tương tự: cộng dồn chữ số cuối rồi chia cho 10, lặp tới khi số bằng 0. Tổng chữ số của 12345 là 1 cộng 2 cộng 3 cộng 4 cộng 5 bằng 15.",
-   "Chú ý khi đảo số có số 0 ở cuối: đảo 1200 được 21, không phải 0021, vì các số 0 ở cuối trở thành số 0 ở đầu khi đảo nên bị mất.",
+   "Chạy tay cộng số lớn 123 cộng 987 từ phải sang trái, giống như đặt tính rồi tính ở tiểu học. Hàng đơn vị: 3 cộng 7 bằng 10, viết 0, nhớ 1.",
+   "Hàng chục: 2 cộng 8 cộng nhớ 1 bằng 11, viết 1, nhớ 1. Hàng trăm: 1 cộng 9 cộng nhớ 1 bằng 11, viết 1, nhớ 1. Hết chữ số mà còn nhớ 1 nên viết thêm 1, kết quả xây ngược rồi đảo lại là 1110.",
+   "Kiểm lại tay: 123 cộng 987 bằng 1110, đúng. Chú ý: số nhớ mỗi cột chỉ là 0 hoặc 1, vì 9 cộng 9 cộng 1 bằng 19 là lớn nhất, nên vòng lặp cộng chỉ cần nhớ 0 hoặc 1.",
+   "Cộng hai số dài ngắn khác nhau cũng vậy: cột nào hết chữ số thì coi như 0, chỉ còn số nhớ mang sang. Ví dụ 999 cộng 1: viết 0 nhớ 1 ba lần rồi viết thêm 1, được 1000 — chính là ví dụ chạy tay trong bài này.",
    "Giờ chạy tay cộng số lớn 999 cộng 1 như cách tính tay, cộng từ phải sang trái. Hàng đơn vị: 9 cộng 1 bằng 10, viết 0, nhớ 1.",
    "Hàng chục: 9 cộng 0 cộng nhớ 1 bằng 10, viết 0, nhớ 1. Hàng trăm: 9 cộng 0 cộng nhớ 1 bằng 10, viết 0, nhớ 1. Hết chữ số mà còn nhớ 1 nên viết thêm 1, kết quả đảo ngược lại là 1000.",
    "Vì sao phải lưu số lớn bằng chuỗi? Kiểu long long chỉ chứa được tối đa khoảng 19 chữ số, số dài hàng nghìn chữ số sẽ tràn ngay nếu chuyển thành số.",
    "So sánh số lớn cũng giống như so chiều dài đoàn tàu: số nào dài hơn, tức nhiều chữ số hơn, thì lớn hơn. Ví dụ số 10000000000 có 11 chữ số nên lớn hơn 9999999999 chỉ có 10 chữ số, dù các chữ số của nó nhỏ hơn. Chỉ khi dài bằng nhau mới so từng chữ số từ trái sang.",
    "Nhân số lớn với số nhỏ cũng tính tay từ phải sang trái: 12345 nhân 3. 5 nhân 3 bằng 15, viết 5 nhớ 1; 4 nhân 3 cộng 1 bằng 13, viết 3 nhớ 1; 3 nhân 3 cộng 1 bằng 10, viết 0 nhớ 1; 2 nhân 3 cộng 1 bằng 7; 1 nhân 3 bằng 3, kết quả 37035.",
-   "Muốn cộng hai số lớn 123456789 cộng 987654321, cộng từng cột từ phải sang trái, nhớ phần dư như trên, kết quả là 1111111110.",
+   "Trừ số lớn cũng tính tay từ phải sang trái, nhưng là mượn 1 thay vì nhớ 1: ví dụ 1000 trừ 1, mượn dần từng cột được 999. Nhớ chỉ trừ khi số bị trừ lớn hơn hoặc bằng số trừ, và bỏ các số 0 ở đầu kết quả.",
+   "Nhân hai số lớn với nhau (xem trước, chưa cần viết code): mỗi chữ số của số này nhân với từng chữ số của số kia rồi cộng dồn lệch theo vị trí, như nhân tay hai số nhiều chữ số — bài này chỉ cần hiểu ý tưởng.",
+   "Muốn cộng hai số lớn 123456789 cộng 987654321, cộng từng cột từ phải sang trái, nhớ số nhớ như trên, kết quả là 1111111110.",
    "Lỗi hay gặp: cộng xong quên đảo ngược chuỗi kết quả nên ra số viết ngược, quên xử lý số nhớ còn lại sau khi hết chữ số như ví dụ 999 cộng 1, và chuyển chuỗi thành số nguyên rồi cộng nên tràn ngay với số dài.",
    "Mẹo nhớ: số lớn lưu bằng chuỗi, tính từ phải sang trái như tính tay, nhớ đảo ngược kết quả và đừng quên số nhớ cuối cùng."
   ],
-  "theory": "Số có thể dài tới hàng nghìn chữ số, không vừa kiểu dữ liệu nào. Cách làm: lưu số dưới dạng chuỗi, cộng trừ nhân như cách ta tính tay ở tiểu học: cộng từ phải sang trái, nhớ phần dư. Cộng hai số lớn: cộng từng chữ số cùng vị trí cộng với số nhớ. Nhân số lớn với số nhỏ: nhân từng chữ số với số nhỏ, nhớ phần dư. So sánh số lớn: dài hơn thì lớn hơn, dài bằng thì so từng chữ số từ trái sang.",
+  "theory": "Số có thể dài tới hàng nghìn chữ số, không vừa kiểu dữ liệu nào. Cách làm: lưu số dưới dạng chuỗi, cộng trừ nhân như cách ta tính tay ở tiểu học: cộng từ phải sang trái, nhớ số nhớ. Cộng hai số lớn: cộng từng chữ số cùng vị trí cộng với số nhớ. Nhân số lớn với số nhỏ: nhân từng chữ số với số nhỏ, nhớ số nhớ. So sánh số lớn: dài hơn thì lớn hơn, dài bằng thì so từng chữ số từ trái sang.",
   "example": "Bài toán: cộng hai số nguyên không âm rất lớn (mỗi số tới 1000 chữ số).",
   "handTrace": [
-   "a = 999, b = 1 (đảo ngược để cộng từ phải sang)",
+   "a = 999, b = 1 (cộng từ phải sang trái, duyệt từ cuối chuỗi; chuỗi kết quả xây ngược rồi đảo lại)",
    "Hàng đơn vị: 9 + 1 = 10 -> viết 0, nhớ 1",
    "Hàng chục: 9 + 0 + nhớ 1 = 10 -> viết 0, nhớ 1",
    "Hàng trăm: 9 + 0 + nhớ 1 = 10 -> viết 0, nhớ 1",
@@ -1926,61 +1950,67 @@
   ],
   "quiz": [
    {
-    "q": "Số 12345 có bao nhiêu chữ số?",
+    "q": "Cộng hai số lớn 12345678901234567890 + 98765432109876543210 bằng cách cộng tay từ phải sang trái, kết quả là bao nhiêu?",
     "options": [
-     "5",
-     "4",
-     "6"
+     "111111111011111111100",
+     "111111111011111111110",
+     "111111111111111111100",
+     "11111111101111111110"
     ],
     "answer": 0,
-    "explain": "12345 chia cho 10 liên tục 5 lần mới về 0, nên có 5 chữ số."
+    "explain": "Cộng từng cột từ phải sang trái, nhớ số nhớ: 0+0=0, 9+1=10 viết 0 nhớ 1, các cột tiếp theo đều là 8+2+nhớ 1=11 hoặc 7+3+nhớ 1=11, viết 1 nhớ 1, cuối cùng còn nhớ 1 viết thêm 1, được 111111111011111111100. Đáp án 111111111011111111110 sai ở chữ số cuối; 111111111111111111100 sai ở giữa do quên số nhớ; đáp án cuối thiếu một chữ số."
    },
    {
-    "q": "Đảo ngược số 123 được bao nhiêu?",
+    "q": "So sánh hai số lớn cùng 21 chữ số: A = 123456789012345678901 và B = 123456789012345678902. Số nào lớn hơn?",
     "options": [
-     "321",
-     "123",
-     "231"
+     "B lớn hơn, vì hai số dài bằng nhau nên so từng chữ số từ trái sang, chữ số cuối 2 lớn hơn 1",
+     "A lớn hơn, vì A viết trước B",
+     "Hai số bằng nhau",
+     "Không so sánh được vì quá lớn"
     ],
     "answer": 0,
-    "explain": "Lấy chữ số cuối lần lượt 3, 2, 1 rồi xây số mới, được 321."
+    "explain": "Hai số dài bằng nhau (21 chữ số) thì so từng chữ số từ trái sang: 20 chữ số đầu giống nhau, chữ số cuối 2 lớn hơn 1 nên B lớn hơn. Số lớn lưu bằng chuỗi vẫn so sánh được, chỉ cần so độ dài trước rồi so từng chữ số."
    },
    {
-    "q": "Tổng các chữ số của 12345 là bao nhiêu?",
+    "q": "Nhân số lớn 987654321987654321 với số nhỏ 6 như cách tính tay (nhân từng chữ số, nhớ số nhớ), kết quả là bao nhiêu?",
     "options": [
-     "15",
-     "10",
-     "20"
+     "5925925931925925926",
+     "5925925931925925925",
+     "5925925931925925936",
+     "592592593192592592"
     ],
     "answer": 0,
-    "explain": "1 cộng 2 cộng 3 cộng 4 cộng 5 bằng 15."
+    "explain": "Nhân từ phải sang trái, nhớ số nhớ: 1*6=6; 2*6=12 viết 2 nhớ 1; 3*6+1=19 viết 9 nhớ 1; cứ thế tới hết, được 5925925931925925926. Đáp án 5925925931925925925 sai ở chữ số cuối do quên cộng số nhớ; 5925925931925925936 sai ở chữ số áp cuối; đáp án cuối thiếu một chữ số."
    },
    {
-    "q": "Chương trình dưới đây in ra gì? Đây là ví dụ đảo số 12345 đã chạy tay ở mục 5.\n\nĐoạn mã:\n#include <bits/stdc++.h>\nusing namespace std;\nlong long dao_so(long long n) {\n    long long kq = 0;\n    while (n > 0) {\n        kq = kq * 10 + n % 10;\n        n /= 10;\n    }\n    return kq;\n}\nint main() { cout << dao_so(12345); }",
+    "q": "Trừ hai số lớn 1000000000000000000000 - 1 bằng cách trừ tay từ phải sang trái (mượn 1), kết quả là bao nhiêu?",
     "options": [
-     "54321",
-     "12345",
-     "5432"
+     "999999999999999999999",
+     "999999999999999999998",
+     "1000000000000000000001",
+     "0"
     ],
     "answer": 0,
-    "explain": "Lấy chữ số cuối lần lượt 5, 4, 3, 2, 1, xây số mới được 54321."
+    "explain": "Trừ tay: hàng đơn vị 0-1 phải mượn 1 thành 10-1=9, mượn lan dần sang trái qua 21 chữ số 0, chữ số 1 ở đầu thành 0 rồi bỏ đi, được 21 chữ số 9, tức 999999999999999999999. Đáp án 999999999999999999998 sai ở chữ số cuối; 1000000000000000000001 là cộng 1 chứ không phải trừ 1."
    },
    {
-    "q": "Chương trình dưới đây in ra gì?\n\nĐoạn mã:\n#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    int n = 12345, s = 0;\n    while (n > 0) { s += n % 10; n /= 10; }\n    cout << s;\n}",
+    "q": "Đoạn mã cộng số lớn dưới đây quên xử lý số nhớ còn lại sau khi hết chữ số (vòng lặp dừng khi hết chữ số, không kiểm tra số nhớ). Cộng 999 + 1 thì in ra gì?\n\nĐoạn mã:\n#include <bits/stdc++.h>\nusing namespace std;\nstring cong_lon(string a, string b) {\n    string kq;\n    int nho = 0, i = (int)a.size() - 1, j = (int)b.size() - 1;\n    while (i >= 0 || j >= 0) {\n        int s = nho;\n        if (i >= 0) s += a[i--] - '0';\n        if (j >= 0) s += b[j--] - '0';\n        kq.push_back(char('0' + s % 10));\n        nho = s / 10;\n    }\n    reverse(kq.begin(), kq.end());\n    return kq;\n}\nint main() { cout << cong_lon(\"999\", \"1\"); }",
     "options": [
-     "15",
-     "12345",
-     "5"
+     "000",
+     "1000",
+     "100",
+     "999"
     ],
     "answer": 0,
-    "explain": "Tổng chữ số của 12345 là 1 cộng 2 cộng 3 cộng 4 cộng 5 bằng 15."
+    "explain": "Đã kiểm chứng bằng g++: vòng lặp viết 0 nhớ 1 ba lần rồi dừng vì hết chữ số, số nhớ 1 cuối cùng bị bỏ nên kết quả là \"000\" thay vì \"1000\". Đây đúng là lỗi hay gặp trong bài: vòng lặp phải chạy tiếp khi còn số nhớ (while (i >= 0 || j >= 0 || nho))."
    },
    {
-    "q": "Chương trình dưới đây in ra gì? Đây là ví dụ 999 cộng 1 đã chạy tay ở mục 5.\n\nĐoạn mã:\n#include <bits/stdc++.h>\nusing namespace std;\nstring cong_lon(string a, string b) {\n    string kq;\n    int nho = 0, i = (int)a.size() - 1, j = (int)b.size() - 1;\n    while (i >= 0 || j >= 0 || nho) {\n        int s = nho;\n        if (i >= 0) s += a[i--] - '0';\n        if (j >= 0) s += b[j--] - '0';\n        kq.push_back(char('0' + s % 10));\n        nho = s / 10;\n    }\n    reverse(kq.begin(), kq.end());\n    return kq;\n}\nint main() { cout << cong_lon(\"999\", \"1\"); }",
+    "q": "Chương trình dưới đây in ra gì? Đây là ví dụ 999 cộng 1 đã chạy tay trong bài này.\n\nĐoạn mã:\n#include <bits/stdc++.h>\nusing namespace std;\nstring cong_lon(string a, string b) {\n    string kq;\n    int nho = 0, i = (int)a.size() - 1, j = (int)b.size() - 1;\n    while (i >= 0 || j >= 0 || nho) {\n        int s = nho;\n        if (i >= 0) s += a[i--] - '0';\n        if (j >= 0) s += b[j--] - '0';\n        kq.push_back(char('0' + s % 10));\n        nho = s / 10;\n    }\n    reverse(kq.begin(), kq.end());\n    return kq;\n}\nint main() { cout << cong_lon(\"999\", \"1\"); }",
     "options": [
      "1000",
      "999",
-     "100"
+     "100",
+     "101"
     ],
     "answer": 0,
     "explain": "999 cộng 1: 9 cộng 1 viết 0 nhớ 1, lặp lại, cuối cùng viết 1, được 1000."
@@ -2027,7 +2057,7 @@
      "36935",
      "36035"
     ],
-    "q": "Nhân số lớn 12345 với số nhỏ 3 như cách tính tay (nhân từng chữ số, nhớ phần dư), kết quả là bao nhiêu?"
+    "q": "Nhân số lớn 12345 với số nhỏ 3 như cách tính tay (nhân từng chữ số, nhớ số nhớ), kết quả là bao nhiêu?"
    },
    {
     "answer": 0,
@@ -2041,15 +2071,15 @@
     "q": "Đoạn mã cộng số lớn nào sau đây mắc lỗi quên đảo ngược chuỗi kết quả?"
    },
    {
-    "answer": 0,
-    "explain": "Lấy chữ số cuối lần lượt 0, 0, 2, 1: kq = 0, rồi 0, rồi 2, rồi 21. Các số 0 ở cuối của 1200 trở thành số 0 ở đầu khi đảo nên bị mất, kết quả là 21 chứ không phải 0021 (số nguyên không giữ số 0 ở đầu). Đáp án 1200 là số gốc chưa đảo, 2100 đảo sai thứ tự.",
+    "q": "Nhân hai số lớn với nhau bằng chuỗi (xem trước): cách làm đúng theo kiểu nhân tay là gì?",
     "options": [
-     "21",
-     "1200",
-     "0021",
-     "2100"
+     "Mỗi chữ số của số này nhân với từng chữ số của số kia, rồi cộng dồn các tích riêng lệch theo vị trí như nhân tay",
+     "Chuyển cả hai số sang long long rồi nhân như số thường",
+     "Nhân hai chữ số đầu với nhau rồi viết thêm số 0 cho đủ dài",
+     "Cộng hai số lại rồi nhân đôi kết quả"
     ],
-    "q": "Chương trình dưới đây in ra gì?\n\nĐoạn mã:\n#include <bits/stdc++.h>\nusing namespace std;\nlong long dao_so(long long n) {\n    long long kq = 0;\n    while (n > 0) {\n        kq = kq * 10 + n % 10;\n        n /= 10;\n    }\n    return kq;\n}\nint main() { cout << dao_so(1200); }"
+    "answer": 0,
+    "explain": "Đây là ý tưởng xem trước, bài này chưa viết code đầy đủ: nhân tay hai số nhiều chữ số là nhân từng chữ số của số này với từng chữ số của số kia rồi cộng dồn lệch theo vị trí. Chuyển sang long long sẽ tràn ngay với số hàng nghìn chữ số; chỉ nhân chữ số đầu hoặc cộng rồi nhân đôi đều sai."
    }
   ],
   "tip": "Số lớn lưu bằng string, tính từ phải sang trái như tính tay, nhớ đảo ngược kết quả."
@@ -2065,7 +2095,7 @@
    "Các mức hay gặp: O(1) là vài phép tính, O(log n) là mỗi bước thu nhỏ một nửa, O(n) là duyệt một lần, O(n log n) là sắp xếp, O(n bình phương) là hai vòng lặp lồng nhau.",
    "Máy tính làm khoảng 10 mũ 8 phép tính đơn giản trong một giây. Muốn biết thuật toán có kịp không, ta nhân số lần lặp với việc trong mỗi lần lặp rồi so với 10 mũ 8.",
    "Chạy tay với n bằng 100000. Một vòng lặp làm 10 mũ 5 phép tính, chia cho 10 mũ 8 được 0,001 giây, chạy kịp.",
-   "Hai vòng lặp lồng nhau làm 10 mũ 10 phép tính, chia cho 10 mũ 8 được 100 giây, quá thời gian nên bị lỗi TLE. Kết luận: với n bằng 10 mũ 5, chỉ được dùng O(n log n) trở xuống.",
+   "Hai vòng lặp lồng nhau làm 10 mũ 10 phép tính, chia cho 10 mũ 8 được 100 giây, quá thời gian nên bị lỗi TLE. Kết luận: với n bằng 10 mũ 5, O(n log n) khoảng 1,7 triệu phép tính là an toàn, và cả O(n căn n) khoảng 3,2 nhân 10 mũ 7 phép tính cũng còn kịp — chỉ có O(n bình phương) trở lên mới quá chậm.",
    "Với n bằng 10 mũ 9, một vòng lặp duy nhất cũng mất khoảng 10 giây, vì 10 mũ 9 chia 10 mũ 8 bằng 10, nên không kịp trong giới hạn 1 giây.",
    "Ví dụ O(log n): vòng lặp chia đôi n, bắt đầu n bằng 32. n đi 32, 16, 8, 4, 2, 1, tức 5 lần chia đôi, đếm được 5, rất ít so với 32.",
    "Cẩn thận chi phí ẩn: sort là O(n log n), nếu gọi sort trong một vòng lặp chạy n lần thì tổng cộng thành O(n bình phương log n), không còn là O(n log n) nữa.",
@@ -2075,18 +2105,19 @@
    "Mẹo nhớ: máy tính khoảng 10 mũ 8 phép mỗi giây. Nhân số lần lặp với việc trong mỗi lần lặp, rồi so với 10 mũ 8 là biết kịp hay không."
   ],
   "theory": "Độ phức tạp là cách đếm số phép tính theo n, viết dạng O(...), bỏ hằng số và chỉ giữ phần tăng nhanh nhất. O(1): vài phép tính. O(log n): mỗi bước thu nhỏ một nửa. O(n): duyệt một lần. O(n log n): sắp xếp. O(n^2): hai vòng lặp lồng nhau. Máy tính làm khoảng 10^8 phép tính đơn giản trong một giây: ước lượng số phép tính rồi so với 10^8 để biết thuật toán có kịp không.",
-  "example": "Bài toán: với n = 100000, đếm xem vòng lặp một tầng làm bao nhiêu phép tính và ước lượng thời gian.",
+  "example": "Bài toán: với n = 100000, đếm xem vòng lặp một tầng làm bao nhiêu phép tính và ước lượng thời gian. Chương trình còn chạy thật vòng lặp lồng nhau với n nhỏ (1000) để đếm, còn n*n chỉ là số phép tính ước lượng, không chạy thật.",
   "handTrace": [
    "n = 100000",
    "Một vòng lặp: 10^5 phép tính",
    "10^5 / 10^8 = 0.001 giây: chạy kịp",
    "Hai vòng lặp lồng nhau: 10^10 phép tính",
    "10^10 / 10^8 = 100 giây: quá thời gian (TLE)",
-   "Kết luận: với n = 10^5, chỉ được dùng O(n log n) trở xuống"
+   "Kết luận: với n = 10^5, O(n log n) ≈ 1,7·10^6 phép tính là an toàn, cả O(n√n) ≈ 3,2·10^7 cũng còn kịp; O(n^2) là quá chậm",
+   "Vòng lặp lồng nhau với n nhỏ 1000: chạy thật đếm được 10^6 phép tính; còn n*n = 10^10 chỉ là số phép tính ước lượng, không chạy thật"
   ],
-  "code": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    long long n;\n    if (!(cin >> n)) return 0;\n    long long sum = 0;\n    for (long long i = 1; i <= n; i++) sum += i;\n    cout << sum << '\\n';\n    cout << n << '\\n';\n    cout << n * n << '\\n';\n    return 0;\n}\n",
+  "code": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    long long n;\n    if (!(cin >> n)) return 0;\n    long long sum = 0;\n    for (long long i = 1; i <= n; i++) sum += i;\n    cout << sum << '\\n';\n    cout << n << '\\n';\n    // Chay that vong lap long nhau voi n nho de dem so phep tinh: 1000 x 1000\n    long long m = 1000, dem = 0;\n    for (long long i = 0; i < m; i++)\n        for (long long j = 0; j < m; j++) dem++;\n    cout << dem << '\\n';\n    // n*n chi la so phep tinh uoc luong, khong chay vong lap long nhau that\n    // (voi n = 100000 thi phai chay toi 10^10 lan, mat khoang 100 giay)\n    cout << n * n << '\\n';\n    return 0;\n}\n",
   "codeInput": "100000",
-  "codeOutput": "5000050000\n100000\n10000000000",
+  "codeOutput": "5000050000\n100000\n1000000\n10000000000",
   "mistakes": [
    "Nhầm O(n^2) với O(2n): hằng số bị bỏ, O(2n) chính là O(n).",
    "Chỉ nhìn n nhỏ khi test mà quên giới hạn thật: n = 10^5 thì O(n^2) là 10^10 phép tính.",
@@ -2098,7 +2129,8 @@
     "options": [
      "O(1)",
      "O(n)",
-     "O(n bình phương)"
+     "O(n bình phương)",
+     "O(n log n)"
     ],
     "answer": 1,
     "explain": "Vòng lặp chạy n lần, mỗi lần một phép tính, tổng cộng n phép tính nên là O(n)."
@@ -2108,7 +2140,8 @@
     "options": [
      "Hai vòng lặp lồng nhau",
      "Một vòng lặp duy nhất",
-     "Ba vòng lặp lồng nhau"
+     "Ba vòng lặp lồng nhau",
+     "Một vòng lặp, mỗi lần lặp lại duyệt hết mảng (O(n²))"
     ],
     "answer": 1,
     "explain": "Một vòng lặp là 10 mũ 5 phép tính, rất nhẹ. Hai vòng lặp lồng nhau là 10 mũ 10, quá chậm."
@@ -2118,40 +2151,44 @@
     "options": [
      "Khoảng 10 mũ 8",
      "Khoảng 10 mũ 3",
-     "Khoảng 10 mũ 18"
+     "Khoảng 10 mũ 18",
+     "Khoảng 10 mũ 6"
     ],
     "answer": 0,
     "explain": "Máy tính làm được khoảng 10 mũ 8 phép tính đơn giản trong một giây, dùng để ước lượng thời gian."
    },
    {
-    "q": "Chương trình dưới đây in ra gì? (n bằng 5)\n\nĐoạn mã:\n#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    int n = 5, s = 0;\n    for (int i = 1; i <= n; i++) s += i;\n    cout << s;\n}",
+    "q": "Vòng lặp for (int i = 1; i <= n; i++) s += i; chạy n lần, mỗi lần một phép tính. Với n = 10 mũ 5 thì tổng số phép tính và thời gian ước lượng là bao nhiêu? (Máy làm khoảng 10 mũ 8 phép tính trong một giây.)",
     "options": [
-     "10",
-     "15",
-     "5"
-    ],
-    "answer": 1,
-    "explain": "Tổng từ 1 tới 5 bằng 1 cộng 2 cộng 3 cộng 4 cộng 5 bằng 15."
-   },
-   {
-    "q": "Chương trình dưới đây in ra gì?\n\nĐoạn mã:\n#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    int s = 0;\n    for (int i = 0; i < 4; i++) s += i;\n    cout << s;\n}",
-    "options": [
-     "0",
-     "6",
-     "10"
-    ],
-    "answer": 1,
-    "explain": "Vòng lặp cộng i bằng 0, 1, 2, 3: tổng là 0 cộng 1 cộng 2 cộng 3 bằng 6."
-   },
-   {
-    "q": "Chương trình dưới đây in ra gì?\n\nĐoạn mã:\n#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    int x = 1;\n    for (int i = 0; i < 3; i++) x *= 2;\n    cout << x;\n}",
-    "options": [
-     "8",
-     "16",
-     "4"
+     "10 mũ 5 phép tính, khoảng 0,001 giây: chạy kịp",
+     "10 mũ 10 phép tính, khoảng 100 giây: không kịp",
+     "10 mũ 5 phép tính nhưng vẫn không kịp",
+     "10 mũ 2 phép tính, khoảng 0,001 giây"
     ],
     "answer": 0,
-    "explain": "Vòng lặp nhân đôi x ba lần: 1 thành 2, thành 4, thành 8."
+    "explain": "Một vòng lặp n lần, mỗi lần một phép tính: 10 mũ 5 phép tính, 10 mũ 5 chia 10 mũ 8 bằng 0,001 giây nên chạy kịp. 10 mũ 10 là số phép tính của hai vòng lặp lồng nhau, không phải một vòng lặp."
+   },
+   {
+    "q": "Hai vòng lặp lồng nhau, mỗi vòng chạy n lần, mỗi lần một phép tính. Với n = 10 mũ 5 thì tổng số phép tính và thời gian ước lượng là bao nhiêu?",
+    "options": [
+     "10 mũ 10 phép tính, khoảng 100 giây: quá chậm",
+     "10 mũ 5 phép tính, khoảng 0,001 giây: chạy kịp",
+     "2 nhân 10 mũ 5 phép tính, khoảng 0,002 giây: chạy kịp",
+     "10 mũ 15 phép tính, khoảng 10 mũ 7 giây"
+    ],
+    "answer": 0,
+    "explain": "Vòng ngoài n lần, mỗi lần vòng trong chạy n lần: n nhân n bằng 10 mũ 10 phép tính, chia 10 mũ 8 được 100 giây nên quá chậm. 10 mũ 5 chỉ là một vòng lặp; 2 nhân 10 mũ 5 là hai vòng lặp nối tiếp, không phải lồng nhau."
+   },
+   {
+    "q": "Chương trình dưới đây in ra gì? (Vòng lặp chia đôi có độ phức tạp O(log n).)\n\nĐoạn mã:\n#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    long long n = 1000000000, cnt = 0;\n    while (n > 1) { n /= 2; cnt++; }\n    cout << cnt;\n}",
+    "options": [
+     "29",
+     "30",
+     "9",
+     "1000000000"
+    ],
+    "answer": 0,
+    "explain": "Đã kiểm chứng bằng g++: n đi 1000000000, 500000000, ... tới 1 sau 29 lần chia đôi (2 mũ 29 ≈ 5,4 nhân 10 mũ 8 < 10 mũ 9 < 2 mũ 30), tức O(log n) chứ không phải O(n). 30 là đếm thừa một lần; 9 là số chữ số của 10 mũ 9, không phải số lần chia."
    },
    {
     "answer": 0,
@@ -2376,7 +2413,7 @@
      "bool cmp(int a, int b) { return a > b; }",
      "bool cmp(int a, int b) { return a < b; }",
      "bool cmp(int a, int b) { return a <= b; }",
-     "bool cmp(HS a, HS b) { if (a.diem != b.diem) return a.diem > b.diem; return a.ten < b.ten; }"
+     "struct HS { int diem; string ten; };\nbool cmp(HS a, HS b) { if (a.diem != b.diem) return a.diem > b.diem; return a.ten < b.ten; }"
     ],
     "q": "Comparator nào sau đây viết SAI và có thể làm sort cho kết quả lạ hoặc crash? (Comparator đúng phải thỏa: cmp(a, a) luôn false.)"
    },
@@ -2417,7 +2454,7 @@
    "Vậy là các em đã có đủ thao tác cơ bản. Nhưng map có một cái bẫy làm mất điểm của rất nhiều học sinh giỏi. Chương 3 Thầy chỉ rõ để các em tránh.",
    "Bẫy số một: đọc bằng diem[\"Chi\"] khi Chi chưa có trong sổ — map sẽ tự tạo dòng Chi với điểm 0! Chỉ định kiểm tra thôi mà sổ đã thêm một dòng rác.",
    "Quy tắc: chỉ kiểm tra thì dùng find hoặc count. Chỉ đọc bằng [] khi chắc chắn khóa đã có, hoặc khi các em muốn nó tự tạo — như đếm tần suất cnt[x]++.",
-   "Bẫy nữa: xóa phần tử trong lúc duyệt phải lấy iterator kế tiếp, it = mp.erase(it); Và map rỗng thì đừng lấy begin() hay rbegin() — kiểm tra empty() trước.",
+   "Bẫy nữa: xóa phần tử trong lúc duyệt phải lấy iterator kế tiếp, it = mp.erase(it); Và map rỗng thì đừng giải tham chiếu *mp.begin() hay *mp.rbegin() — gọi begin() thì được nhưng nó bằng end(), giải tham chiếu là hành vi không xác định; kiểm tra empty() trước.",
    "Khi nào không dùng map? Khóa là số nhỏ không âm thì mảng đếm nhanh hơn. Chỉ cần tra cứu thật nhanh với n cực lớn và không cần thứ tự thì unordered_map — nhưng cẩn thận dữ liệu hack hash.",
    "Kinh nghiệm phòng thi của Thầy: chưa chắc thì cứ map. O(log n) với hai trăm nghìn phần tử vẫn nhẹ nhàng, lại có thứ tự sẵn để dùng khi cần.",
    "Giờ là phần hay nhất: đưa map và pair vào bài thi thật. Sáu mẫu bài kinh điển, nhận diện được mẫu là đi nửa đường. Mời các em sang chương 4.",
@@ -2613,16 +2650,18 @@
    "Mẹo nhớ: hỏi tổng đoạn thì nghĩ tới tiền tố, cập nhật cả đoạn thì nghĩ tới mảng hiệu. Một phép trừ trả lời một câu hỏi, hai dấu ghi thay cả đoạn dài."
   ],
   "theory": "Tổng tiền tố: pref[0] = 0, pref[i] = pref[i-1] + a[i]. Tổng đoạn [l, r] = pref[r] - pref[l-1], O(1) mỗi truy vấn sau O(n) tiền xử lý. Mảng hiệu: để cộng v vào đoạn [l, r], làm diff[l] += v, diff[r+1] -= v; sau cùng tính tiền tố của diff để được mảng kết quả. Chú ý chỉ số 1-based hay 0-based, và dùng long long cho tổng.",
-  "example": "Bài toán: mảng [1,2,3,4,5], hỏi tổng đoạn [1,3] và [2,5] (chỉ số 1-based).",
+  "example": "Bài toán: mảng [1,2,3,4,5], hỏi tổng đoạn [1,3] và [2,5] (chỉ số 1-based). Sau đó minh họa mảng hiệu: cộng 10 vào đoạn [2, 3] rồi in mảng mới.",
   "handTrace": [
    "a = [1, 2, 3, 4, 5]",
    "pref = [0, 1, 3, 6, 10, 15]",
    "Tổng [1,3] = pref[3] - pref[0] = 6 - 0 = 6",
-   "Tổng [2,5] = pref[5] - pref[1] = 15 - 1 = 14"
+   "Tổng [2,5] = pref[5] - pref[1] = 15 - 1 = 14",
+   "Mảng hiệu: cộng 10 vào [2,3]: diff[2] += 10, diff[4] -= 10",
+   "Cộng dồn diff rồi cộng vào a: [1, 12, 13, 4, 5]"
   ],
-  "code": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    int n, q;\n    if (!(cin >> n >> q)) return 0;\n    vector<long long> a(n + 1), pref(n + 1, 0);\n    for (int i = 1; i <= n; i++) { cin >> a[i]; pref[i] = pref[i - 1] + a[i]; }\n    for (int i = 0; i < q; i++) {\n        int l, r;\n        cin >> l >> r;\n        cout << pref[r] - pref[l - 1] << '\\n';\n    }\n    return 0;\n}\n",
+  "code": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    int n, q;\n    if (!(cin >> n >> q)) return 0;\n    vector<long long> a(n + 1), pref(n + 1, 0);\n    for (int i = 1; i <= n; i++) { cin >> a[i]; pref[i] = pref[i - 1] + a[i]; }\n    for (int i = 0; i < q; i++) {\n        int l, r;\n        cin >> l >> r;\n        cout << pref[r] - pref[l - 1] << '\\n';\n    }\n    // (2) Mang hieu: cong 10 vao doan [2, 3] roi in mang moi\n    vector<long long> diff(n + 2, 0);\n    diff[2] += 10;\n    diff[4] -= 10;\n    long long cur = 0;\n    for (int i = 1; i <= n; i++) {\n        cur += diff[i];\n        cout << a[i] + cur << (i == n ? '\\n' : ' ');\n    }\n    return 0;\n}\n",
   "codeInput": "5 2\n1 2 3 4 5\n1 3\n2 5",
-  "codeOutput": "6\n14",
+  "codeOutput": "6\n14\n1 12 13 4 5",
   "mistakes": [
    "Nhầm chỉ số: tổng [l, r] 1-based là pref[r] - pref[l-1], không phải pref[r] - pref[l].",
    "Dùng int cho tổng tiền tố khi tổng vượt 2·10^9: tràn số.",
@@ -2731,13 +2770,13 @@
    {
     "q": "Muốn cộng v vào đoạn [l, n] (tới cuối mảng) bằng mảng hiệu thì diff[r+1] = diff[n+1] xử lý thế nào?",
     "options": [
-     "Không cần, vì không có phần tử sau n",
+     "Ghi đè lên diff[n] (trừ tại chính phần tử cuối đoạn)",
      "Phải khai báo mảng diff cỡ n+2 để có chỗ cho diff[n+1]",
      "Ghi đè lên diff[n]",
      "Bỏ qua phép cộng"
     ],
     "answer": 1,
-    "explain": "diff có chỉ số tới n+1 nên cần khai báo cỡ n+2 (1-based). Phép trừ tại n+1 chỉ để kết thúc hiệu ứng, không ảnh hưởng các phần tử 1..n."
+    "explain": "Ghi đè lên diff[n] là sai: trừ tại n sẽ triệt tiêu luôn hiệu ứng tại chính phần tử cuối đoạn, mảng kết quả sai ở vị trí n. Phải khai báo mảng diff cỡ n+2 để có chỗ cho diff[n+1]: phép trừ tại n+1 chỉ kết thúc hiệu ứng sau đoạn, không ảnh hưởng các phần tử 1..n."
    },
    {
     "q": "Sau khi tính xong pref, một phần tử của mảng a bị thay đổi giá trị thì trước khi trả lời truy vấn tiếp theo phải làm gì?",
@@ -2776,7 +2815,7 @@
    "Chạy tay cùng Thầy: a = [1, 3, 5, 7, 9], tìm x = 3. Lúc đầu l = 0, r = 4.",
    "mid = 2, a[2] = 5 lớn hơn hoặc bằng 3. Vì ta tìm vị trí đầu tiên lớn hơn hoặc bằng x, đáp án có thể chính là vị trí 2 hoặc nằm bên trái, nên thu r về 1. Còn lại [1, 3].",
    "mid = 0, a[0] = 1 nhỏ hơn 3 nên tăng l lên 1. Còn lại [3].",
-   "mid = 1, a[1] = 3 bằng 3. Dừng. Vị trí tìm được là 1 theo chỉ số bắt đầu từ 0, giá trị 3.",
+   "mid = 1, a[1] = 3 bằng 3, vì ta tìm vị trí đầu tiên lớn hơn hoặc bằng x nên thu r về 0. Giờ l lớn hơn r nên mới dừng, vị trí tìm được là 1 theo chỉ số bắt đầu từ 0, giá trị 3.",
    "Hai người bạn hay dùng: lower_bound tìm phần tử đầu tiên lớn hơn hoặc bằng x, upper_bound tìm phần tử đầu tiên lớn hơn x. Với x = 3, lower_bound trả vị trí 1 giá trị 3, upper_bound trả vị trí 2 giá trị 5.",
    "Vì sao chỉ cần khoảng 20 bước cho một triệu số? Vì mỗi bước số phần tử còn lại giảm một nửa: 1000000, rồi 500000, 250000... khoảng 20 lần là còn 1.",
    "Chặt nhị phân còn chặt cả đáp án: khi cần tìm số nhỏ nhất thỏa điều kiện, mà điều kiện đúng thì càng lớn càng đúng, ta chặt trên đáp án thay vì trên mảng. Ví dụ tìm sức chứa nhỏ nhất vẫn chở hết hàng.",
@@ -2794,7 +2833,7 @@
    "l > r, dừng. Vị trí tìm được: 1 (0-based), giá trị 3"
   ],
   "code": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    int n, x;\n    if (!(cin >> n >> x)) return 0;\n    vector<int> a(n);\n    for (int i = 0; i < n; i++) cin >> a[i];\n    auto it = lower_bound(a.begin(), a.end(), x);\n    if (it == a.end()) cout << -1 << '\\n';\n    else cout << (it - a.begin()) << ' ' << *it << '\\n';\n    return 0;\n}\n",
-  "codeInput": "5 3\n1 3 5 7 9\n3",
+  "codeInput": "5 3\n1 3 5 7 9",
   "codeOutput": "1 3",
   "mistakes": [
    "Quên sắp xếp mảng trước khi binary search: kết quả sai hoàn toàn.",
@@ -2946,34 +2985,37 @@
    "Hình dung hai ngón tay trỏ đặt hai đầu một dãy số. Mỗi bước, tùy tổng hai đầu mà ta nhích ngón trái vào hoặc ngón phải vào. Không bao giờ quay ngược lại, nên mỗi ngón đi hết dãy tối đa một lần.",
    "Bài mẫu: mảng [1, 2, 3, 4, 5] đã sắp xếp, đếm cặp có tổng bằng 7. Đặt l = 0 ở đầu, r = 4 ở cuối.",
    "a[0] + a[4] = 1 + 5 = 6 nhỏ hơn 7. Tổng đang nhỏ, muốn tăng tổng thì phải tăng số bên trái, nên l tăng lên 1.",
-   "a[1] + a[4] = 2 + 5 = 7, đúng. Đếm 1 cặp (2, 5). Cả hai đầu đều đã dùng, l tăng lên 2, r giảm xuống 3.",
-   "a[2] + a[3] = 3 + 4 = 7, đúng. Đếm thêm 1 cặp (3, 4). l tăng lên 3, r giảm xuống 2.",
+   "a[1] + a[4] = 2 + 5 = 7, đúng. Đếm số lượng trùng ở hai đầu rồi nhân: số 2 xuất hiện 1 lần, số 5 xuất hiện 1 lần nên 1 nhân 1 bằng 1 cặp (2, 5). Sau đó l tăng lên 2, r giảm xuống 3.",
+   "a[2] + a[3] = 3 + 4 = 7, đúng. Mỗi đầu cũng chỉ có 1 lần nên đếm thêm 1 nhân 1 bằng 1 cặp (3, 4). l tăng lên 3, r giảm xuống 2.",
    "Giờ l lớn hơn hoặc bằng r, dừng. Tổng 2 cặp. Kiểm lại tay: các cặp tổng 7 là (2, 5) và (3, 4), đúng, không sót cặp nào.",
+   "Cẩn thận với số trùng: mảng [2, 2, 2, 5, 5], K bằng 7 có 3 số 2 và 2 số 5 nên có 3 nhân 2 bằng 6 cặp, không phải 2. Đếm 1 cặp mỗi lần gặp rồi dời cả hai đầu sẽ thiếu — phải đếm số lượng trùng rồi nhân.",
    "Vì sao nó đúng? Vì mảng đã sắp xếp: tổng nhỏ thì số bên trái quá nhỏ, tăng nó lên là cách duy nhất tăng tổng; tổng lớn thì số bên phải quá lớn, giảm nó xuống là cách duy nhất giảm tổng.",
    "Người em là cửa sổ trượt: một khung [l, r] trượt dọc mảng. r mở rộng khung sang phải, khi khung vi phạm điều kiện thì l thu hẹp từ trái cho tới khi hợp lệ trở lại.",
    "Chạy tay: tìm đoạn dài nhất có tổng không quá 7 trong [1, 2, 3, 4, 5]. r = 0: tổng 1, dài 1. r = 1: tổng 3, dài 2. r = 2: tổng 6, dài 3.",
    "r = 3: tổng 10 vượt 7, thu l: bỏ 1 còn 9 vẫn vượt, bỏ 2 còn 7 vừa đủ, khung [3, 4] dài 2. r = 4: tổng 12 vượt, thu l: bỏ 3 còn 9 vượt, bỏ 4 còn 5, khung [5] dài 1. Đoạn dài nhất là 3, chính là [1, 2, 3].",
-   "Vì sao cả thuật toán chỉ O(n)? Vì l và r mỗi cái đi qua mỗi vị trí tối đa một lần. Dù hai con trỏ lồng nhau, tổng số bước vẫn không thành O(n bình phương).",
+   "Vì sao cả thuật toán chỉ O(n)? Vì l và r mỗi cái đi qua mỗi vị trí tối đa một lần. Dù có hai con trỏ, mỗi con trỏ chỉ đi một chiều qua mỗi vị trí tối đa một lần, nên tổng số bước vẫn là O(n), không phải O(n bình phương) như hai vòng lặp lồng nhau.",
    "Ba lỗi hay gặp: quên sắp xếp mảng trước khi dùng hai con trỏ dạng tổng cặp; trong cửa sổ trượt, khi thu hẹp mà quên trừ phần tử bị loại ra khỏi tổng hoặc số đếm.",
    "Lỗi thứ ba: cửa sổ trượt với tổng chỉ đúng khi các số không âm — có số âm thì bỏ một số khỏi cửa sổ có thể làm tổng tăng lên, khung không còn thu hẹp đơn điệu nữa.",
    "Mẹo nhớ: hai con trỏ gặp nhau ở giữa, cửa sổ trượt mở phải thu trái. Hỏi mình trước: mảng đã sắp xếp chưa, và các số có âm không?"
   ],
-  "theory": "Two pointers: l = 0, r = n-1; trong khi l < r: xét a[l] + a[r], điều chỉnh l hoặc r theo kết quả. Sliding window: r mở rộng, duy trì cửa sổ [l, r] thỏa điều kiện; khi vi phạm, tăng l. Cả hai đều O(n) nếu mỗi con trỏ chỉ di chuyển một chiều. Cần mảng đã sắp xếp với two pointers dạng tổng cặp.",
+  "theory": "Two pointers: l = 0, r = n-1; trong khi l < r: xét a[l] + a[r], điều chỉnh l hoặc r theo kết quả. Sliding window: r mở rộng, duy trì cửa sổ [l, r] thỏa điều kiện; khi vi phạm, tăng l. Cả hai đều O(n) nếu mỗi con trỏ chỉ di chuyển một chiều. Cần mảng đã sắp xếp với two pointers dạng tổng cặp. Khi a[l] + a[r] = K, đếm số lượng giá trị bằng a[l] (cntL) và bằng a[r] (cntR) rồi cộng cntL nhân cntR cặp (nếu a[l] = a[r] thì cộng cnt nhân (cnt - 1) chia 2); chỉ đếm 1 cặp mỗi lần gặp sẽ thiếu khi có số trùng.",
   "example": "Bài toán: mảng [1,2,3,4,5], đếm cặp có tổng bằng 7.",
   "handTrace": [
    "a = [1, 2, 3, 4, 5], K = 7, l = 0, r = 4",
    "a[0]+a[4] = 6 < 7 -> l = 1",
-   "a[1]+a[4] = 7 -> đếm 1 cặp (2,5), l = 2, r = 3",
-   "a[2]+a[3] = 7 -> đếm 1 cặp (3,4), l = 3, r = 2",
-   "l >= r, dừng. Tổng 2 cặp"
+   "a[1]+a[4] = 7 -> đếm 1 x 1 = 1 cặp (2,5), l = 2, r = 3",
+   "a[2]+a[3] = 7 -> đếm 1 x 1 = 1 cặp (3,4), l = 3, r = 2",
+   "l >= r, dừng. Tổng 2 cặp",
+   "Số trùng: [2,2,2,5,5], K = 7 -> đếm 3 x 2 = 6 cặp (code cũ chỉ đếm 2 là sai)"
   ],
-  "code": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    int n;\n    long long k;\n    if (!(cin >> n >> k)) return 0;\n    vector<long long> a(n);\n    for (int i = 0; i < n; i++) cin >> a[i];\n    sort(a.begin(), a.end());\n    int l = 0, r = n - 1;\n    long long dem = 0;\n    while (l < r) {\n        long long s = a[l] + a[r];\n        if (s == k) { dem++; l++; r--; }\n        else if (s < k) l++;\n        else r--;\n    }\n    cout << dem << '\\n';\n    return 0;\n}\n",
+  "code": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    int n;\n    long long k;\n    if (!(cin >> n >> k)) return 0;\n    vector<long long> a(n);\n    for (int i = 0; i < n; i++) cin >> a[i];\n    sort(a.begin(), a.end());\n    int l = 0, r = n - 1;\n    long long dem = 0;\n    while (l < r) {\n        long long s = a[l] + a[r];\n        if (s == k) {\n            if (a[l] == a[r]) {\n                long long cnt = r - l + 1;\n                dem += cnt * (cnt - 1) / 2;\n                break;\n            }\n            long long leftVal = a[l], rightVal = a[r];\n            long long cntL = 0, cntR = 0;\n            while (l <= r && a[l] == leftVal) { cntL++; l++; }\n            while (r >= l && a[r] == rightVal) { cntR++; r--; }\n            dem += cntL * cntR;\n        }\n        else if (s < k) l++;\n        else r--;\n    }\n    cout << dem << '\\n';\n    return 0;\n}\n",
   "codeInput": "5 7\n1 2 3 4 5",
   "codeOutput": "2",
   "mistakes": [
    "Quên sắp xếp mảng trước khi dùng two pointers dạng tổng cặp.",
    "Trong sliding window, khi thu hẹp cửa sổ quên cập nhật lại tổng/đếm của phần tử bị loại.",
-   "Dùng hai vòng lặp lồng nhau thay vì two pointers: O(n^2) thay vì O(n)."
+   "Dùng hai vòng lặp lồng nhau thay vì two pointers: O(n^2) thay vì O(n).",
+   "Khi a[l] + a[r] = K mà chỉ đếm 1 cặp rồi dời cả hai đầu: thiếu cặp khi có số trùng, phải đếm số lượng mỗi đầu rồi nhân (cntL nhân cntR)."
   ],
   "quiz": [
    {
@@ -3050,8 +3092,8 @@
      "3",
      "4"
     ],
-    "answer": 1,
-    "explain": "Có hai số 1 ở hai vị trí khác nhau nên tạo hai cặp (1, 4) khác nhau; chương trình đếm được 2."
+    "answer": 2,
+    "explain": "Ba cặp: hai số 1 ở hai vị trí khác nhau mỗi số ghép với 4 thành hai cặp (1, 4), cộng thêm cặp (2, 3). Đã kiểm chứng bằng g++: chương trình đã sửa in ra 3. Code cũ chỉ đếm 1 cặp mỗi lần gặp nên ra 2 là thiếu — phải đếm số lượng trùng hai đầu rồi nhân: 2 nhân 1 cộng 1 nhân 1 bằng 3."
    },
    {
     "q": "Trong sliding window, khi dời con trỏ trái l sang phải mà quên trừ a[l] khỏi tổng cửa sổ thì hậu quả là gì?",
@@ -3109,7 +3151,7 @@
     "explain": "100000² = 10^10 phép toán, vượt xa giới hạn thời gian; two pointers chỉ cần một lần duyệt O(n)."
    }
   ],
-  "tip": "Hai con trỏ chỉ đi một chiều: O(n). Nhớ sắp xếp trước với dạng tổng cặp."
+  "tip": "Hai con trỏ chỉ đi một chiều: O(n). Nhớ sắp xếp trước với dạng tổng cặp, và khi tổng bằng K thì nhân số lượng trùng hai đầu."
  },
  {
   "id": 19,
@@ -3811,7 +3853,7 @@
   "title": "Xử lý xâu và số lớn",
   "narration": [
    "Chào các em! Hôm nay Thầy giảng xử lý xâu và số lớn — khi con số dài tới mức máy tính không còn cất vừa trong bộ nhớ số nữa.",
-   "Hình dung số 123456789123456789 có 18 chữ số. Kiểu long long chứa tối đa khoảng 19 chữ số, thêm một chữ số nữa là tràn ngay. Muốn nhân số 100 chữ số thì phải cất nó dưới dạng xâu ký tự.",
+   "Hình dung số 123456789123456789 có 18 chữ số. Kiểu long long chứa tối đa 9.223.372.036.854.775.807, khoảng 19 chữ số. Số có 19 chữ số vẫn có thể vừa nếu nhỏ hơn giới hạn này — ví dụ 1.234.567.891.234.567.890 vẫn vừa long long; chỉ số từ 20 chữ số trở lên mới chắc chắn tràn. Muốn nhân số 100 chữ số thì phải cất nó dưới dạng xâu ký tự.",
    "Nhưng xâu ký tự không cộng trừ nhân chia được như số. Thầy dạy các em tính tay như hồi tiểu học: đặt phép tính theo cột, làm từ phải sang trái, nhớ sang cột bên cạnh.",
    "Bài mẫu: nhân 123456789123456789 với 7. Thầy tính từ chữ số cuối cùng bên phải: 9 nhân 7 bằng 63, viết 3 nhớ 6.",
    "Chữ số tiếp theo: 8 nhân 7 bằng 56, cộng nhớ 6 thành 62, viết 2 nhớ 6. Tiếp: 7 nhân 7 bằng 49, cộng nhớ 6 thành 55, viết 5 nhớ 5.",
@@ -3822,7 +3864,7 @@
    "So sánh hai số lớn cũng làm trên xâu: số nào dài hơn thì lớn hơn, vì không có số 0 thừa ở đầu. Dài bằng nhau thì so từng ký tự từ trái sang phải, khác nhau ở đâu thì chữ số lớn hơn thắng.",
    "Dấu hiệu chia hết là món quà của số học: chia hết cho 3 hoặc 9 thì xét tổng các chữ số; chia hết cho 2, 5, 10 thì chỉ cần nhìn chữ số cuối; chia hết cho 4 thì nhìn hai chữ số cuối.",
    "Còn chia hết cho 11 thì lấy hiệu của tổng các chữ số ở vị trí chẵn và vị trí lẻ — nếu hiệu chia hết cho 11 thì số đó chia hết cho 11.",
-   "Ba lỗi hay gặp: nhân xong quên đảo ngược kết quả; quên viết nốt số nhớ còn lại sau vòng lặp; và dùng long long để lưu số lớn, tràn ngay khi số dài hơn 18 chữ số.",
+   "Ba lỗi hay gặp: nhân xong quên đảo ngược kết quả; quên viết nốt số nhớ còn lại sau vòng lặp; và dùng long long để lưu số lớn: số 19 chữ số có thể tràn, số từ 20 chữ số trở lên chắc chắn tràn.",
    "Một lỗi nữa: ký tự chữ số không phải là giá trị số — ký tự 7 trừ đi ký tự 0 mới ra số 7. Quên bước này thì phép tính sai hoàn toàn.",
    "Mẹo nhớ: số lớn thì cất bằng xâu, tính tay từ phải sang trái, viết ngược rồi đảo lại. Chia hết cho 3 và 9: cộng các chữ số lại mà xét."
   ],
@@ -3842,7 +3884,7 @@
   "mistakes": [
    "Nhân xong quên đảo ngược kết quả.",
    "Quên xử lý số nhớ còn lại sau vòng lặp.",
-   "Dùng long long để lưu số lớn: tràn ngay với số dài hơn 18 chữ số."
+   "Dùng long long để lưu số lớn: số 19 chữ số có thể tràn, số từ 20 chữ số trở lên chắc chắn tràn (giới hạn long long là 9.223.372.036.854.775.807)."
   ],
   "quiz": [
    {
@@ -3985,7 +4027,7 @@
   "part": "IV",
   "title": "DP cơ bản: Knapsack",
   "narration": [
-   "Bài trước ta học đếm số cách chọn, ví dụ chọn 2 bạn trong 5 bạn có C(5,2) bằng 10 cách. Hôm nay ta vẫn chọn đồ, nhưng chọn sao cho giá trị lớn nhất, chứ không chỉ đếm có bao nhiêu cách.",
+   "Hôm nay ta học cách chọn đồ bỏ vào ba lô sao cho giá trị lớn nhất: ba lô chỉ chịu được 5 ki-lô-gam, mỗi món vừa nặng vừa có ích, mang món nào đây?",
    "Tưởng tượng bạn xếp ba lô đi cắm trại: mỗi món đồ vừa nặng, vừa có ích. Ba lô chỉ chịu được 5 ki-lô-gam, bạn mang món nào để tổng độ hữu ích lớn nhất?",
    "Có 3 món thì thử hết mọi cách chọn là 2 nhân 2 nhân 2 bằng 8 cách, còn ít. Nhưng có 30 món thì 2 mũ 30 cách, hơn một tỉ cách, thử hết là không kịp giờ thi.",
    "Quy hoạch động, viết tắt là DP, nghĩa là chia bài lớn thành nhiều bài nhỏ, ghi nhớ đáp án của bài nhỏ để dùng lại, không tính lại từ đầu.",
@@ -4018,64 +4060,70 @@
   ],
   "quiz": [
    {
-    "q": "5 giai thừa bằng bao nhiêu?",
+    "q": "Trong knapsack 0/1 với bảng một chiều, dp[w] nghĩa là gì?",
     "options": [
-     "120",
-     "25",
-     "60"
+     "Giá trị lớn nhất xếp được khi ba lô chứa tối đa w ki-lô-gam",
+     "Tổng trọng lượng của tất cả các món",
+     "Số món nhiều nhất xếp vừa ba lô",
+     "Trọng lượng còn trống của ba lô"
     ],
     "answer": 0,
-    "explain": "5 giai thừa bằng 1 nhân 2 nhân 3 nhân 4 nhân 5 bằng 120."
+    "explain": "dp[w] là giá trị lớn nhất xếp được với sức chứa w, đúng như định nghĩa trong bài học; trọng lượng hay số món không phải là thứ dp lưu."
    },
    {
-    "q": "C(5,2) bằng bao nhiêu?",
+    "q": "Hai món (nặng 2, giá trị 3) và (nặng 3, giá trị 4); ba lô chứa tối đa 4. Giá trị lớn nhất là bao nhiêu?",
     "options": [
-     "10",
-     "20",
+     "3",
+     "4",
+     "7",
      "5"
     ],
-    "answer": 0,
-    "explain": "Chọn 2 từ 5 có 10 cách, đã liệt kê ở mục 6 bằng tam giác Pascal."
+    "answer": 1,
+    "explain": "Lấy cả hai món nặng 2 + 3 = 5, vượt sức chứa 4 nên không được. Chỉ lấy món (3, 4) được 4, hơn món (2, 3) một mình được 3, nên đáp án là 4."
    },
    {
-    "q": "C(100,98) tính nhanh bằng cách nào?",
+    "q": "Knapsack 0/1 có n món và sức chứa W thì độ phức tạp là bao nhiêu? Với n = 100, W = 1000 thì khoảng bao nhiêu phép tính?",
     "options": [
-     "Bằng C(100,2) bằng 4950",
-     "Tính trực tiếp theo 98",
-     "Bằng 100 trừ 98"
+     "O(n·W), khoảng 100000",
+     "O(n + W), khoảng 1100",
+     "O(2^n), khoảng 2^100",
+     "O(n·W), khoảng 1000"
     ],
     "answer": 0,
-    "explain": "C n k bằng C n n trừ k, nên C 100 98 bằng C 100 2 bằng 4950, tính rất nhanh."
+    "explain": "Mỗi món duyệt hết W sức chứa nên có n·W phép tính: 100 × 1000 = 100000. O(2^n) là thử hết mọi cách chọn, còn O(n + W) thì không khớp với cách duyệt từng món qua từng sức chứa."
    },
    {
-    "q": "Chương trình dưới đây in ra gì? Đây là ví dụ C(5,2) đã chạy tay bằng Pascal ở mục 6.\n\nĐoạn mã:\n#include <bits/stdc++.h>\nusing namespace std;\nlong long to_hop(int n, int k) {\n    vector<long long> dp(k + 1, 0);\n    dp[0] = 1;\n    for (int i = 1; i <= n; i++)\n        for (int j = min(i, k); j > 0; j--)\n            dp[j] += dp[j - 1];\n    return dp[k];\n}\nint main() { cout << to_hop(5, 2); }",
+    "q": "Muốn mỗi món được dùng nhiều lần (knapsack không giới hạn) thì duyệt sức chứa trong bảng một chiều như thế nào?",
+    "options": [
+     "Duyệt giảm dần như knapsack 0/1",
+     "Duyệt tăng dần, để dp[cap - w] đã chứa món đang xét",
+     "Duyệt ngẫu nhiên",
+     "Duyệt giảm dần nhưng bắt đầu từ W - 1"
+    ],
+    "answer": 1,
+    "explain": "Duyệt tăng dần thì dp[cap - w] đã được cập nhật ở vòng món này nên món đang xét được cộng thêm lần nữa — đúng là knapsack không giới hạn. Duyệt giảm dần giữ mỗi món chỉ dùng một lần."
+   },
+   {
+    "q": "Một món nặng 6, giá trị 10, ba lô chứa tối đa 5. Món này đóng góp bao nhiêu vào đáp án tối ưu?",
     "options": [
      "10",
-     "20",
-     "120"
+     "0, vì món nặng hơn sức chứa nên không lấy được",
+     "6",
+     "5"
     ],
-    "answer": 0,
-    "explain": "C 5 2 bằng 10, tam giác Pascal hàng 5 là 1, 5, 10, 10, 5, 1, vị trí thứ hai là 10."
+    "answer": 1,
+    "explain": "Món nặng 6 không nhét vừa ba lô chứa tối đa 5 nên không bao giờ được lấy, đóng góp 0. Công thức truy hồi cũng chỉ xét món khi w[i] <= w."
    },
    {
-    "q": "Chương trình dưới đây in ra gì?\n\nĐoạn mã:\n#include <bits/stdc++.h>\nusing namespace std;\nlong long to_hop(int n, int k) {\n    vector<long long> dp(k + 1, 0);\n    dp[0] = 1;\n    for (int i = 1; i <= n; i++)\n        for (int j = min(i, k); j > 0; j--)\n            dp[j] += dp[j - 1];\n    return dp[k];\n}\nint main() { cout << to_hop(100, 98); }",
+    "q": "Ba món (nặng 2, giá trị 5), (3, 6), (4, 7); ba lô chứa tối đa 5. Giá trị lớn nhất là bao nhiêu, lấy những món nào?",
     "options": [
-     "4950",
-     "100",
-     "2"
+     "11, lấy món (2, 5) và (3, 6)",
+     "7, chỉ lấy món (4, 7)",
+     "12, lấy món (2, 5) và (4, 7)",
+     "13, lấy món (3, 6) và (4, 7)"
     ],
     "answer": 0,
-    "explain": "C 100 98 bằng C 100 2 bằng 100 nhân 99 chia 2 bằng 4950."
-   },
-   {
-    "q": "Chương trình dưới đây in ra gì?\n\nĐoạn mã:\n#include <bits/stdc++.h>\nusing namespace std;\nlong long giai_thua_mod(int n, long long mod) {\n    long long kq = 1;\n    for (int i = 2; i <= n; i++)\n        kq = kq * i % mod;\n    return kq;\n}\nint main() { cout << giai_thua_mod(5, 1000000007); }",
-    "options": [
-     "120",
-     "5",
-     "720"
-    ],
-    "answer": 0,
-    "explain": "Giai thừa 5 mod 1000000007: 1 nhân 2 nhân 3 nhân 4 nhân 5 bằng 120, nhỏ hơn mod nên giữ nguyên."
+    "explain": "Lấy món (2, 5) và (3, 6): nặng 2 + 3 = 5 vừa ba lô, giá trị 5 + 6 = 11. Món (4, 7) cộng món nào cũng vượt sức chứa 5; lấy một mình chỉ được 7."
    },
    {
     "q": "Công thức truy hồi của knapsack 0/1 dp[i][w] (xét i món đầu, sức chứa w) là gì?",
@@ -4328,7 +4376,7 @@
   "narration": [
    "Tưởng tượng bạn đứng ở góc trên-trái của một bàn cờ, mỗi bước chỉ được đi xuống hoặc sang phải. Có bao nhiêu đường khác nhau tới góc dưới-phải? Đó là bài toán DP trên lưới.",
    "Gọi dp[i][j] là số đường đi tới ô hàng i, cột j. Muốn tới ô này thì bước cuối cùng chỉ có thể từ ô trên xuống hoặc từ ô trái sang, nên dp[i][j] bằng dp[i trừ 1][j] cộng dp[i][j trừ 1].",
-   "Ô bắt đầu dp[0][0] bằng 1, vì có đúng một cách đứng ở đó mà chưa đi đâu. Hàng đầu tiên và cột đầu tiên chỉ đi được một đường thẳng nên dp cũng bằng 1.",
+   "Ô bắt đầu dp[0][0] bằng 1, vì có đúng một cách đứng ở đó mà chưa đi đâu. Hàng đầu tiên và cột đầu tiên chỉ đi được một đường thẳng nên dp cũng bằng 1, nếu trên đường đó không có ô bị chặn; ô nào đứng sau ô chặn trên cùng hàng hoặc cùng cột thì dp bằng 0, vì đường thẳng duy nhất tới nó đã bị chặn mất.",
    "Chạy tay với ví dụ trong bài: lưới 3 nhân 3, ô (1,1) bị chặn. Hàng 0: dp bằng [1, 1, 1].",
    "Hàng 1: dp[1][0] bằng 1, vì đi thẳng xuống; dp[1][1] bằng 0, vì ô này bị chặn, không đi qua được; dp[1][2] bằng dp[0][2] cộng dp[1][1], tức 1 cộng 0 bằng 1.",
    "Hàng 2: dp[2][0] bằng 1; dp[2][1] bằng dp[1][1] cộng dp[2][0], tức 0 cộng 1 bằng 1; dp[2][2] bằng dp[1][2] cộng dp[2][1], tức 1 cộng 1 bằng 2. Đáp án là 2 đường.",
@@ -4506,7 +4554,7 @@
    "Nhờ lan từng lớp mà BFS tìm được đường ngắn nhất trên lưới không trọng số: lần đầu tiên BFS tới đích là qua ít bước nhất.",
    "Ví dụ lưới 3 nhân 3 toàn ô trống, đi từ (0,0) tới (2,2) cần ít nhất 2 bước sang phải cộng 2 bước xuống, bằng 4 bước, và BFS sẽ tìm đúng 4 bước.",
    "Khi loang, ta dùng hai mảng dx bằng {-1, 1, 0, 0} và dy bằng {0, 0, -1, 1} cho bốn hướng lên, xuống, trái, phải, và một mảng visited để ghi ô nào đã thăm.",
-   "Với BFS, ta lưu thêm mảng dist: dist của ô kề bằng dist của ô hiện tại cộng 1. Ô nguồn có dist bằng 0, các ô kề nguồn có dist bằng 1.",
+   "Với BFS, ta lưu thêm mảng dist: dist của ô kề bằng dist của ô hiện tại cộng 1. Ô nguồn có dist bằng 0, các ô kề nguồn có dist bằng 1. Đoạn mã trong bài dùng đúng cách này: lưới 3 nhân 3, ô tường là ký tự '1', đi từ (0,0) tới (2,2) thì dist bằng 4.",
    "Vì sao phải có mảng visited? Không có nó, hai ô đất kề nhau sẽ loang qua lại mãi, gây đệ quy vô hạn, chương trình treo luôn.",
    "Lỗi hay gặp thứ hai: quên kiểm tra biên trước khi thăm ô kề. Ô ngoài lưới không tồn tại, truy cập vào đó là lỗi, chương trình có thể crash hoặc cho kết quả sai.",
    "Lỗi hay gặp thứ ba: dùng DFS đệ quy loang trên lưới rất lớn, ví dụ một triệu ô. Đệ quy sâu tới một triệu khung sẽ tràn ngăn xếp; lúc đó nên dùng BFS bằng hàng đợi.",
@@ -4514,20 +4562,19 @@
    "Mẹo nhớ: đếm đảo, gặp đất chưa thăm thì loang hết rồi đếm cộng một; đường ngắn nhất không trọng số thì dùng BFS."
   ],
   "theory": "DFS đệ quy: thăm ô (x,y), đánh dấu, đệ quy sang 4 ô kề là đất và chưa thăm. BFS: dùng queue, bắt đầu từ ô nguồn, mỗi bước mở rộng 4 hướng, lưu khoảng cách dist. Đếm đảo: duyệt mọi ô, gặp đất chưa thăm thì BFS/DFS loang và đếm++. Đường ngắn nhất không trọng số: BFS, dist[kề] = dist[hiện tại] + 1. Luôn kiểm tra biên và visited trước khi thăm.",
-  "example": "Bài toán: lưới 4x5, đếm số đảo (1 là đất, 0 là nước).",
+  "example": "Bài toán: lưới 3x3, ô tường là '1', ô trống là '0'. BFS từ (0,0) tới (2,2), in khoảng cách ngắn nhất (số bước).",
   "handTrace": [
-   "11000",
-   "11000",
-   "00100",
-   "00011",
-   "Ô (0,0) là đất chưa thăm: loang được đảo 1 gồm (0,0),(0,1),(1,0),(1,1)",
-   "Ô (2,2) là đất chưa thăm: loang được đảo 2 chỉ có một ô",
-   "Ô (3,3) là đất chưa thăm: loang được đảo 3 gồm (3,3),(3,4)",
-   "Tổng 3 đảo"
+   "Lưới: 000 / 010 / 000, ô (1,1) là tường",
+   "dist[0][0] = 0, hàng đợi bắt đầu từ (0,0)",
+   "Lớp 1: (0,1) và (1,0), dist = 1",
+   "Lớp 2: (0,2) và (2,0), dist = 2 (ô (1,1) là tường nên bỏ qua)",
+   "Lớp 3: (1,2) và (2,1), dist = 3",
+   "Lớp 4: (2,2), dist = 4",
+   "Kết quả: 4 bước"
   ],
-  "code": "#include <bits/stdc++.h>\nusing namespace std;\nint m, n;\nvector<string> a;\nvector<vector<int>> vis;\nint dx[4] = {-1, 1, 0, 0};\nint dy[4] = {0, 0, -1, 1};\nvoid dfs(int x, int y) {\n    vis[x][y] = 1;\n    for (int d = 0; d < 4; d++) {\n        int nx = x + dx[d], ny = y + dy[d];\n        if (nx < 0 || nx >= m || ny < 0 || ny >= n) continue;\n        if (a[nx][ny] == '1' && !vis[nx][ny]) dfs(nx, ny);\n    }\n}\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    if (!(cin >> m >> n)) return 0;\n    a.resize(m);\n    for (int i = 0; i < m; i++) cin >> a[i];\n    vis.assign(m, vector<int>(n, 0));\n    int dem = 0;\n    for (int i = 0; i < m; i++)\n        for (int j = 0; j < n; j++)\n            if (a[i][j] == '1' && !vis[i][j]) { dfs(i, j); dem++; }\n    cout << dem << '\\n';\n    return 0;\n}\n",
-  "codeInput": "4 5\n11000\n11000\n00100\n00011",
-  "codeOutput": "3",
+  "code": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    int m, n;\n    if (!(cin >> m >> n)) return 0;\n    int sx, sy, tx, ty;\n    cin >> sx >> sy >> tx >> ty;\n    vector<string> a(m);\n    for (int i = 0; i < m; i++) cin >> a[i];\n    vector<vector<int>> dist(m, vector<int>(n, -1));\n    queue<pair<int,int>> q;\n    dist[sx][sy] = 0;\n    q.push({sx, sy});\n    int dx[4] = {-1, 1, 0, 0};\n    int dy[4] = {0, 0, -1, 1};\n    while (!q.empty()) {\n        auto [x, y] = q.front(); q.pop();\n        for (int d = 0; d < 4; d++) {\n            int nx = x + dx[d], ny = y + dy[d];\n            if (nx < 0 || nx >= m || ny < 0 || ny >= n) continue;\n            if (a[nx][ny] == '1' || dist[nx][ny] != -1) continue;\n            dist[nx][ny] = dist[x][y] + 1;\n            q.push({nx, ny});\n        }\n    }\n    cout << dist[tx][ty] << '\\n';\n    return 0;\n}\n",
+  "codeInput": "3 3\n0 0\n2 2\n000\n010\n000",
+  "codeOutput": "4",
   "mistakes": [
    "Quên mảng visited: loang qua lại giữa hai ô kề nhau gây đệ quy vô hạn.",
    "Quên kiểm tra biên: truy cập ngoài lưới gây lỗi.",
@@ -4674,19 +4721,19 @@
   "part": "V",
   "title": "DP nâng cao (Fibonacci, bậc thang, Kadane, LCS, biến đổi xâu)",
   "narration": [
-   "Bài này ta ghép các mẫu DP đã học thành những bài toán lớn hơn: Fibonacci, bậc thang, Kadane, dãy con chung dài nhất và biến đổi xâu.",
+   "Bài này ta ghép các mẫu DP đã học thành những bài toán lớn hơn: Fibonacci, bậc thang, Kadane, dãy con chung dài nhất và biến đổi xâu. Trước hết, hình dung đời thường: Kadane giống như xem lại sổ lãi lỗ của cửa hàng qua từng ngày để tìm đoạn ngày liên tiếp lãi nhiều nhất; LCS và biến đổi xâu giống như so hai bản nháp bài văn để tìm đoạn giống nhau dài nhất, rồi đếm xem phải sửa mấy chỗ cho bản nháp thành bản chính — đúng như khi gõ sai chính tả và máy gợi ý sửa.",
    "Fibonacci: f(0) bằng 0, f(1) bằng 1, f(n) bằng f(n trừ 1) cộng f(n trừ 2). Tính lần lượt: f(2) bằng 1, f(3) bằng 2, f(4) bằng 3, f(5) bằng 5, f(6) bằng 8. Chỉ cần giữ hai số gần nhất, không cần cả bảng.",
-   "Lên cầu thang n bậc, mỗi bước lên 1 hoặc 2 bậc: gọi ways[n] là số cách. Bước cuối cùng là 1 bậc thì còn n trừ 1 bậc, là 2 bậc thì còn n trừ 2 bậc, nên ways[n] bằng ways[n trừ 1] cộng ways[n trừ 2], giống hệt Fibonacci.",
+   "Lên cầu thang n bậc, mỗi bước lên 1 hoặc 2 bậc: gọi ways[n] là số cách. Bước cuối cùng là 1 bậc thì còn n trừ 1 bậc, là 2 bậc thì còn n trừ 2 bậc, nên ways[n] bằng ways[n trừ 1] cộng ways[n trừ 2], cùng công thức truy hồi như Fibonacci, chỉ dịch chỉ số: ways[n] bằng f(n cộng 1), vì ways[0] bằng 1 và ways[1] bằng 1 trong khi f(0) bằng 0 và f(1) bằng 1. Ví dụ ways[5] bằng 8, đúng bằng f(6).",
    "Chạy tay lên 5 bậc: ways[0] bằng 1, ways[1] bằng 1, ways[2] bằng 2, ways[3] bằng 3, ways[4] bằng 5, ways[5] bằng 8. Có 8 cách lên 5 bậc.",
    "Kadane tìm dãy con liên tục có tổng lớn nhất. Duy trì cur là tổng tốt nhất của dãy kết thúc tại vị trí hiện tại: cur bằng số lớn hơn trong hai số a[i] (bắt đầu dãy mới tại đây) và cur cộng a[i] (nối tiếp dãy cũ).",
    "Chạy tay với mảng [-2, 1, -3, 4, -1, 2, 1, -5, 4]: cur lần lượt là -2, 1, -2, 4, 3, 5, 6, 1, 5; đáp án lớn nhất là 6, đạt tại dãy [4, -1, 2, 1].",
    "Chú ý: mảng toàn số âm như [-2, -3, -1] thì đáp án là -1, tức số âm lớn nhất, vì dãy con phải có ít nhất một phần tử. Khởi tạo đáp án bằng 0 sẽ trả lời sai thành 0.",
    "LCS là dãy con chung dài nhất của hai chuỗi, không cần liên tục. Gọi dp[i][j] là LCS của i ký tự đầu chuỗi thứ nhất và j ký tự đầu chuỗi thứ hai.",
    "Nếu hai ký tự cuối giống nhau thì dp[i][j] bằng dp[i trừ 1][j trừ 1] cộng 1; nếu khác nhau thì bỏ một ký tự ở một trong hai chuỗi, lấy số lớn hơn trong hai số dp[i trừ 1][j] và dp[i][j trừ 1].",
-   "Chạy tay LCS của 'abcde' và 'ace': chữ a giống a nên được 1; chữ c giống c nên tăng lên 2; chữ e giống e nên tăng lên 3. LCS là 'ace', dài 3.",
+   "Chạy tay LCS của 'abcde' và 'ace' bằng bảng dp (hàng là tiền tố của 'abcde', cột là tiền tố của 'ace', hàng và cột đầu tiên toàn số 0): hàng a là 0, 1, 1, 1; hàng b là 0, 1, 1, 1; hàng c là 0, 1, 2, 2; hàng d là 0, 1, 2, 2; hàng e là 0, 1, 2, 3. Đọc hai ô mẫu: ô dp[3][2] bằng 2 vì ký tự c giống c nên bằng dp[2][1] cộng 1, tức 1 cộng 1; ô dp[2][2] bằng 1 vì b khác c nên lấy số lớn hơn trong hai số dp[1][2] và dp[2][1], tức max(1, 1). Ô cuối dp[5][3] bằng 3, LCS là 'ace', dài 3.",
    "Biến đổi xâu, hay edit distance, là số phép chèn, xóa hoặc thay ký tự ít nhất để biến xâu này thành xâu kia. Ví dụ biến 'kitten' thành 'sitting' cần đúng 3 phép: thay k thành s, thay e thành i, chèn g ở cuối.",
-   "Công thức edit distance rất giống LCS: dp[i][j] bằng số nhỏ nhất trong ba số dp[i trừ 1][j] cộng 1 (xóa), dp[i][j trừ 1] cộng 1 (chèn), dp[i trừ 1][j trừ 1] cộng chi phí thay (0 nếu hai ký tự giống nhau, 1 nếu khác nhau).",
-   "Vì sao cả năm bài đều dùng DP? Vì đáp án của bài lớn luôn được xây từ đáp án của bài nhỏ hơn, và các bài nhỏ lặp lại rất nhiều lần, nên ghi nhớ đáp án là cách nhanh nhất.",
+   "Công thức edit distance rất giống LCS: dp[i][j] bằng số nhỏ nhất trong ba số dp[i trừ 1][j] cộng 1 (xóa), dp[i][j trừ 1] cộng 1 (chèn), dp[i trừ 1][j trừ 1] cộng chi phí thay (0 nếu hai ký tự giống nhau, 1 nếu khác nhau). Chạy tay một góc nhỏ của bảng dp cho 'kitten' và 'sitting' (hàng là tiền tố của 'kitten', cột là tiền tố của 'sitting'): hàng trống là 0, 1, 2; hàng k là 1, 1, 2; hàng ki là 2, 2, 1. Đọc ô dp[2][2] bằng 1: ký tự i giống i nên bằng dp[1][1] cộng 0; ô dp[1][1] bằng 1: k khác s nên lấy min(2, 2, 1) bằng 1, tức thay k thành s. Điền hết bảng sẽ được dp[6][7] bằng 3, đúng 3 phép biến đổi đã kể.",
+   "Vì sao từng bài đều đúng? Fibonacci và bậc thang: f(n) chỉ phụ thuộc hai số ngay trước, bài lớn xây đúng từ bài nhỏ hơn. Kadane: dãy tốt nhất kết thúc tại i chỉ có hai khả năng: bắt đầu mới tại i, hoặc nối tiếp dãy tốt nhất kết thúc tại i trừ 1 — không có cách thứ ba, nên cur bằng max(a[i], cur cộng a[i]) là đủ. LCS: nếu hai ký tự cuối giống nhau thì chúng cùng nằm trong đáp án tối ưu, cộng 1; nếu khác nhau thì đáp án tối ưu bỏ một trong hai ký tự, lấy max của hai ô trên và trái. Biến đổi xâu: phép cuối cùng chỉ có thể là chèn, xóa hoặc thay, nên đáp án là min của ba ô kề cộng chi phí. DP trên bitmask cũng vậy: trạng thái là tập đã chọn, đáp án của tập lớn xây từ tập nhỏ hơn đúng một phần tử. Bài lớn xây từ bài nhỏ, bài nhỏ lặp lại nhiều lần, nên ghi nhớ đáp án là cách nhanh nhất.",
    "Lỗi hay gặp thứ nhất: tính Fibonacci bằng đệ quy không ghi nhớ. Số lần gọi hàm tăng theo hàm mũ O(2 mũ n), n bằng 40 đã chạy rất lâu.",
    "Lỗi hay gặp thứ hai: LCS nhầm chỉ số. Bảng dp đánh số từ 1, còn chuỗi trong C++ đánh số từ 0, nên dp[i][j] phải dùng s[i trừ 1] và t[j trừ 1].",
    "Mẹo nhớ: bậc thang là Fibonacci; Kadane thì cur bằng max của a[i] và cur cộng a[i]; LCS thì giống nhau cộng 1, khác nhau lấy max của ô trên và ô trái."
@@ -4857,10 +4904,10 @@
    "Với đồ thị vô hướng, mỗi cạnh (u, v) phải thêm cả hai chiều: adj[u] thêm v và adj[v] thêm u. Quên một chiều là mất đường đi.",
    "DFS đi sâu như người tò mò: cứ đi tiếp tới khi hết đường mới quay lại. BFS đi theo lớp như sóng lan: thăm hết hàng xóm rồi mới tới hàng xóm của hàng xóm.",
    "Chạy tay với đồ thị có cạnh 1-2, 1-3, 2-4, xuất phát từ đỉnh 1, duyệt các đỉnh kề theo thứ tự tăng dần: DFS thăm theo thứ tự 1, 2, 4, 3, vì từ 2 đi sâu sang 4 trước khi quay lại thăm 3; BFS thăm theo thứ tự 1, 2, 3, 4, vì 2 và 3 cùng là lớp 1.",
-   "Nhờ thăm theo lớp mà BFS cho khoảng cách ngắn nhất tính theo số cạnh: từ 1 tới 4 đi qua 2 rồi 4, chỉ 2 cạnh, ngắn hơn đường 1, 3 rồi quay lại.",
+   "Nhờ thăm theo lớp mà BFS cho khoảng cách ngắn nhất tính theo số cạnh: từ 1 tới 4 đi qua 2 rồi 4, chỉ 2 cạnh, ngắn hơn mọi đường vòng khác, ví dụ đi 1 → 3 rồi phải quay lại 1 mới sang 2, 4 thì tốn tới 4 cạnh.",
    "Thành phần liên thông là một nhóm đỉnh mà từ đỉnh nào cũng đi tới được đỉnh nào trong nhóm. Đếm bằng cách quét mọi đỉnh, mỗi lần gặp đỉnh chưa thăm thì DFS hoặc BFS loang hết cả nhóm rồi tăng biến đếm lên một.",
    "Chạy tay ví dụ trong bài: đồ thị 5 đỉnh, cạnh 1-2, 2-3, 4-5. Đỉnh 1 chưa thăm, loang được nhóm {1, 2, 3}, đó là thành phần thứ nhất; đỉnh 4 chưa thăm, loang được nhóm {4, 5}, đó là thành phần thứ hai. Tổng cộng 2 thành phần.",
-   "Độ phức tạp của DFS và BFS duyệt toàn bộ đồ thị là O(n cộng m), vì mỗi đỉnh được thăm một lần và mỗi cạnh được xét một lần.",
+   "Độ phức tạp của DFS và BFS duyệt toàn bộ đồ thị là O(n cộng m), vì mỗi đỉnh được thăm một lần và mỗi cạnh được xét tối đa hai lần với đồ thị vô hướng (một lần từ mỗi đầu mút), một lần với đồ thị có hướng, nên tổng vẫn là O(n cộng m).",
    "Lỗi hay gặp thứ nhất: đồ thị vô hướng mà chỉ thêm cạnh một chiều. Khi đó DFS từ 2 không sang được 1, số thành phần liên thông có thể bị đếm thừa.",
    "Lỗi hay gặp thứ hai: trong BFS chỉ đánh dấu visited khi lấy đỉnh ra khỏi hàng đợi, thay vì khi đưa vào. Một đỉnh có thể vào hàng đợi nhiều lần, làm chương trình chậm đi rất nhiều.",
    "Lỗi hay gặp thứ ba: DFS đệ quy trên đồ thị sâu, ví dụ 100000 đỉnh xếp thành một đường thẳng. Đệ quy sâu như vậy sẽ tràn ngăn xếp; lúc đó nên dùng BFS bằng hàng đợi hoặc DFS bằng ngăn xếp tự viết.",
@@ -4961,7 +5008,7 @@
    },
    {
     "answer": 1,
-    "explain": "Đường ngắn nhất là 1 -> 2 -> 4 với 2 cạnh; BFS tìm được đúng khoảng cách này vì nó thăm theo từng lớp. Không có cạnh trực tiếp 1-4 nên đáp án không phải 1, và đường 1 -> 3 rồi quay lại 1 -> 2 -> 4 dài 3 cạnh không phải ngắn nhất.",
+    "explain": "Đường ngắn nhất là 1 -> 2 -> 4 với 2 cạnh; BFS tìm được đúng khoảng cách này vì nó thăm theo từng lớp. Không có cạnh trực tiếp 1-4 nên đáp án không phải 1, và đường 1 -> 3 rồi quay lại 1 -> 2 -> 4 dài 4 cạnh không phải ngắn nhất.",
     "options": [
      "1",
      "2",
@@ -5236,7 +5283,8 @@
     "options": [
      "Đọc đề, viết đầu vào, đầu ra, giới hạn",
      "Viết code ngay",
-     "Đoán đáp án"
+     "Đoán đáp án",
+     "Nộp bài rồi đọc đề sau"
     ],
     "answer": 0,
     "explain": "Đọc đề kỹ, viết ra đầu vào, đầu ra, giới hạn rồi nhận dạng dạng bài, đó là bước đầu tiên chắc chắn nhất."
@@ -5246,7 +5294,8 @@
     "options": [
      "Euclid",
      "Sàng Eratosthenes",
-     "Lũy thừa nhanh"
+     "Lũy thừa nhanh",
+     "Dijkstra"
     ],
     "answer": 0,
     "explain": "Chia hết, ước chung, bội chung là dấu hiệu của Euclid và gcd, lcm."
@@ -5256,37 +5305,41 @@
     "options": [
      "Sàng Eratosthenes",
      "Kiểm tra từng số tới căn n",
-     "Chia thử tới n"
+     "Chia thử tới n",
+     "Lũy thừa nhanh"
     ],
     "answer": 0,
     "explain": "Cần liệt kê mọi số tới 10 mũ 6 thì sàng nhanh nhất, kiểm tra từng số sẽ chậm hơn nhiều."
    },
    {
-    "q": "Chương trình dưới đây in ra gì? Đây là ví dụ đếm nguyên tố tới 10 đã chạy tay ở mục 7.\n\nĐoạn mã:\n#include <bits/stdc++.h>\nusing namespace std;\nint dem_nguyen_to(int n) {\n    vector<bool> la(n + 1, true);\n    la[0] = la[1] = false;\n    for (int i = 2; i * i <= n; i++)\n        if (la[i])\n            for (int j = i * i; j <= n; j += i)\n                la[j] = false;\n    int dem = 0;\n    for (int i = 2; i <= n; i++)\n        if (la[i]) dem++;\n    return dem;\n}\nint main() { cout << dem_nguyen_to(10); }",
+    "q": "Chương trình dưới đây in ra gì? Đếm số nguyên tố tới 10 bằng sàng.\n\nĐoạn mã:\n#include <bits/stdc++.h>\nusing namespace std;\nint dem_nguyen_to(int n) {\n    vector<bool> la(n + 1, true);\n    la[0] = la[1] = false;\n    for (int i = 2; i * i <= n; i++)\n        if (la[i])\n            for (int j = i * i; j <= n; j += i)\n                la[j] = false;\n    int dem = 0;\n    for (int i = 2; i <= n; i++)\n        if (la[i]) dem++;\n    return dem;\n}\nint main() { cout << dem_nguyen_to(10); }",
     "options": [
      "4",
      "5",
-     "10"
+     "10",
+     "6"
     ],
     "answer": 0,
-    "explain": "Các số nguyên tố từ 2 tới 10 là 2, 3, 5, 7, tổng cộng 4 số."
+    "explain": "Các số nguyên tố từ 2 tới 10 là 2, 3, 5, 7, tổng cộng 4 số (4, 6, 8, 9, 10 đều hợp số). Bài học chạy tay ví dụ tương tự với n = 20 ở câu giảng số 7, đếm được 8 số, tổng 77."
    },
    {
-    "q": "Chương trình dưới đây in ra gì? Đây là ví dụ 3 mũ 100 mod 1000 đã chạy tay ở mục 7.\n\nĐoạn mã:\n#include <bits/stdc++.h>\nusing namespace std;\nlong long luy_thua(long long a, long long b, long long mod) {\n    long long kq = 1;\n    a %= mod;\n    while (b > 0) {\n        if (b % 2 == 1) kq = kq * a % mod;\n        a = a * a % mod;\n        b /= 2;\n    }\n    return kq;\n}\nint main() { cout << luy_thua(3, 100, 1000); }",
+    "q": "Chương trình dưới đây in ra gì? Đây là ví dụ 3 mũ 100 mod 1000 đã nhắc ở câu giảng số 5.\n\nĐoạn mã:\n#include <bits/stdc++.h>\nusing namespace std;\nlong long luy_thua(long long a, long long b, long long mod) {\n    long long kq = 1;\n    a %= mod;\n    while (b > 0) {\n        if (b % 2 == 1) kq = kq * a % mod;\n        a = a * a % mod;\n        b /= 2;\n    }\n    return kq;\n}\nint main() { cout << luy_thua(3, 100, 1000); }",
     "options": [
      "1",
      "3",
-     "0"
+     "0",
+     "9"
     ],
     "answer": 0,
-    "explain": "Đã chạy tay ở mục 7: 3 mũ 100 mod 1000 bằng 1, dùng lũy thừa nhanh theo mod."
+    "explain": "Đã nhắc ở câu giảng số 5: 3 mũ 100 mod 1000 bằng 1, tính bằng lũy thừa nhanh theo mod."
    },
    {
     "q": "Chương trình dưới đây in ra gì? Tổng các số nguyên tố tới 10.\n\nĐoạn mã:\n#include <bits/stdc++.h>\nusing namespace std;\nint dem_nguyen_to(int n) {\n    vector<bool> la(n + 1, true);\n    la[0] = la[1] = false;\n    for (int i = 2; i * i <= n; i++)\n        if (la[i])\n            for (int j = i * i; j <= n; j += i)\n                la[j] = false;\n    int dem = 0;\n    for (int i = 2; i <= n; i++)\n        if (la[i]) dem++;\n    return dem;\n}\nint tong_nguyen_to(int n) {\n    vector<bool> la(n + 1, true);\n    la[0] = la[1] = false;\n    for (int i = 2; i * i <= n; i++)\n        if (la[i])\n            for (int j = i * i; j <= n; j += i)\n                la[j] = false;\n    int tong = 0;\n    for (int i = 2; i <= n; i++)\n        if (la[i]) tong += i;\n    return tong;\n}\nint main() { cout << tong_nguyen_to(10); }",
     "options": [
      "17",
      "4",
-     "10"
+     "10",
+     "18"
     ],
     "answer": 0,
     "explain": "Các số nguyên tố tới 10 là 2, 3, 5, 7, tổng bằng 17."

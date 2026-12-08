@@ -374,15 +374,54 @@ function shuffle(arr) {
 function normText(s) {
   return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
 }
-function hasWord(text, words) {
-  const t = ' ' + normText(text) + ' ';
-  return words.some((w) => t.includes(' ' + w + ' ') || t.includes(' ' + w) || t.includes(w + ' '));
+function tokensOf(text) {
+  return normText(text).split(/[^a-z0-9]+/).filter(Boolean);
 }
+// Whole-word/token matching on normalised text: a keyword matches only as a
+// whole token (or a run of consecutive tokens for multi-word phrases).
+// The old substring matcher misfired systematically: bare `hang` matched
+// `hàng` (row), `hàng đợi` (queue) and `hàng trăm` (digit place) instead of
+// `hằng số`; `ham` matched inside `tham lam` / `thăm`; `mang` matched `mạng`
+// (network). Those bare keywords are dropped, and `gia tri` (too generic —
+// it fired on any DP line mentioning a value) is dropped from variable-box.
+// Exception: after diacritic stripping, `mảng` (array) and `mạng` (network)
+// both normalise to `mang`, so that one keyword is checked against the raw
+// (diacritic-preserving) text instead.
+function hasWord(text, words) {
+  const toks = tokensOf(text);
+  const set = new Set(toks);
+  return words.some((w) => {
+    if (w === 'mang') return /(^|[^a-zà-ỹđ])mảng([^a-zà-ỹđ]|$)/i.test(String(text || ''));
+    const parts = w.split(' ');
+    if (parts.length === 1) return set.has(parts[0]);
+    for (let i = 0; i + parts.length <= toks.length; i++) {
+      if (parts.every((p, j) => toks[i + j] === p)) return true;
+    }
+    return false;
+  });
+}
+// Order matters: first match wins, so the specific concept images come
+// before the generic variable-box / loop-array ones.
+// Deliberately NOT used as keywords (too generic — they fire on unrelated
+// lines): `sap xep` (any mention of sorting, e.g. binary search needing a
+// sorted array) and `so lon` (any "số lớn hơn / lớn nhất" comparison).
 const ILLUSTRATIONS = [
-  { words: ['pair', 'cap doi', 'hai gia tri'], src: '/img/illustrations/pair-boxes.jpg', caption: 'Pair là hai giá trị đi cùng nhau trong một cặp.' },
+  { words: ['eratosthenes', 'so nguyen to', 'nguyen to', 'sang so'], src: '/img/illustrations/sieve-primes.jpg', caption: 'Sàng Eratosthenes: giữ lại số nguyên tố, gạch bỏ mọi bội của nó.' },
+  { words: ['euclid', 'gcd', 'ucln', 'bcnn', 'uoc chung', 'boi chung', 'chia het'], src: '/img/illustrations/gcd-euclid.jpg', caption: 'Thuật toán Euclid: lấy số dư rồi chia tiếp cho tới khi dư bằng 0.' },
+  { words: ['modulo', 'dong du', 'dong ho', 'chia du', 'nghiem dao', 'mod m'], src: '/img/illustrations/modulo-clock.jpg', caption: 'Đồng dư giống như đồng hồ: quá 12 giờ lại quay về 1 giờ.' },
+  { words: ['cin', 'cout', 'getline', 'freopen', 'nhap xuat'], src: '/img/illustrations/io-stream.jpg', caption: 'cin hút dữ liệu vào, cout đẩy dữ liệu ra màn hình.' },
+  { words: ['comparator', 'cmp', 'tieu chi sap xep'], src: '/img/illustrations/comparator-scale.jpg', caption: 'Comparator là thước đo riêng: xếp theo tiêu chí mình chọn.' },
+  { words: ['bignum', 'chu so', 'doan tau'], src: '/img/illustrations/bignum-digits.jpg', caption: 'Số lớn như một đoàn tàu dài: so từng chữ số một.' },
+  { words: ['tran so', 'ep kieu', 'long long', 'overflow', 'vuot khoi'], src: '/img/illustrations/overflow-meter.jpg', caption: 'Chọn sai cỡ hộp thì số tràn ra ngoài: ép kiểu trước khi tính.' },
+  { words: ['tan suat', 'tan xuat', 'dem tan', 'mode', 'danh dau', 'mang danh dau'], src: '/img/illustrations/frequency-bars.jpg', caption: 'Đếm tần suất: mỗi giá trị có một ngăn, cứ gặp là bỏ thêm một bi.' },
+  { words: ['tham lam', 'greedy', 'dong xu', 'doi tien'], src: '/img/illustrations/greedy-coins.jpg', caption: 'Tham lam: mỗi bước chọn ngay đồng xu lớn nhất còn lấy được.' },
+  { words: ['de quy', 'quay lui', 'backtracking', 'fibonacci', 'goi lai chinh minh'], src: '/img/illustrations/recursion-tree.jpg', caption: 'Đệ quy: bài toán lớn tách thành các bài toán nhỏ giống hệt nó.' },
+  { words: ['quy hoach', 'knapsack', 'bang dp', 'day con', 'dp'], src: '/img/illustrations/dp-table.jpg', caption: 'Quy hoạch động: điền từng ô của bảng từ các ô đã tính trước.' },
+  { words: ['do thi', 'bfs', 'dfs', 'dijkstra', 'loang', 'thanh phan lien thong'], src: '/img/illustrations/graph-nodes.jpg', caption: 'Đồ thị: BFS lan ra từng lớp, đỉnh gần tới trước, đỉnh xa tới sau.' },
+  { words: ['pair', 'cap doi'], src: '/img/illustrations/pair-boxes.jpg', caption: 'Pair là hai giá trị đi cùng nhau trong một cặp.' },
   { words: ['map', 'tu dien', 'dictionary', 'tra cuu'], src: '/img/illustrations/map-table.jpg', caption: 'Map tra cứu giá trị theo khóa, giống như tra từ điển.' },
-  { words: ['bien', 'hang', 'kieu du lieu', 'gia tri', 'chiec hop'], src: '/img/illustrations/variable-box.jpg', caption: 'Biến là một chiếc hộp có dán nhãn, trong hộp đựng một giá trị.' },
-  { words: ['vong lap', 'mang', 'chi so', 'lap lai', 'duyet', 'sap xep', 'tim kiem', 'for', 'while', 'do thi', 'de quy', 'ham', 'stack', 'queue', 'con tro', 'dijkstra', 'quy hoach'], src: '/img/illustrations/loop-array.jpg', caption: 'Mảng là dãy các ô có chỉ số; vòng lặp duyệt từng ô một.' },
+  { words: ['bien', 'hang so', 'kieu du lieu', 'chiec hop'], src: '/img/illustrations/variable-box.jpg', caption: 'Biến là một chiếc hộp có dán nhãn, trong hộp đựng một giá trị.' },
+  { words: ['vong lap', 'mang', 'chi so', 'lap lai', 'duyet', 'tim kiem', 'for', 'while', 'stack', 'queue', 'con tro'], src: '/img/illustrations/loop-array.jpg', caption: 'Mảng là dãy các ô có chỉ số; vòng lặp duyệt từng ô một.' },
 ];
 function illustrationFor(text) {
   return ILLUSTRATIONS.find((it) => hasWord(text, it.words)) || null;
