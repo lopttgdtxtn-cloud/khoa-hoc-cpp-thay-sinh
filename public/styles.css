@@ -284,8 +284,8 @@ footer .muted { color: #e8b9b9; }
 .contact-bubble { margin-top: 0; }
 .contact-ghibli { position: relative; z-index: 1; display: flex; align-items: flex-end; justify-content: center; }
 .contact-ghibli img {
-  width: min(340px, 60vw); height: 520px; object-fit: cover; object-position: top center;
-  border-radius: 24px 24px 0 0; display: block;
+  width: min(340px, 60vw); height: 520px; object-fit: contain; object-position: bottom center;
+  display: block; filter: drop-shadow(0 10px 18px rgba(0, 0, 0, .35));
 }
 @keyframes teacherWave {
   0% { transform: rotate(-2.5deg); }
