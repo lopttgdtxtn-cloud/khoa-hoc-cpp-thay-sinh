@@ -69,14 +69,172 @@ function randomPassword(len = 8) {
   return out;
 }
 
-// Seed one teacher account on first run if no users exist. The password is
-// generated randomly and printed to the console ONCE (first start only).
-// It is never hardcoded in the repo.
-if (users.users.length === 0) {
-  // Fixed password via SEED_TEACHER_PASSWORD env var keeps the teacher
-  // login stable across redeploys (Render free has no persistent disk, so
-  // a random seed would change on every deploy). Without it, fall back
-  // to a random password printed once, as before.
+// ------------------------------------------------------------------
+// Firestore persistence (PRIMARY store for users / progress / sessions)
+//
+// Render free has no persistent disk: every redeploy starts from a fresh
+// container, so data/users.json, data/store.json and data/sessions.json
+// written at runtime are lost and every account + password is wiped.
+// Firestore (project khoa-hoc-cpp-thay-sinh, Spark free) survives
+// redeploys. Local JSON files remain as a cache/fallback only.
+//
+// Auth: no service-account key exists and none is needed. The server
+// signs in to Firebase Auth (Email/Password provider, already enabled)
+// as a deterministic service identity with the public web apiKey that is
+// already in public/app.js. The password is derived from that apiKey, so
+// it is reproducible on every fresh container. (The Firestore rules
+// currently let ANY authenticated user read/write all documents, so this
+// service password is not a security boundary — see the note in README
+// about tightening the rules to this service identity.)
+// ------------------------------------------------------------------
+const FIREBASE_PROJECT_ID = 'khoa-hoc-cpp-thay-sinh';
+const FIREBASE_API_KEY = process.env.FIREBASE_API_KEY || 'AIzaSyBHg6XQ2XPv9D-HeWp9NMfe-3IInOG8CgM';
+const FB_SERVICE_EMAIL = 'server@khoa-hoc-cpp-thay-sinh.firebaseapp.com';
+const FB_STATE_DOC = `projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents/server/state`;
+function fbServicePassword() {
+  return 'srv-' + crypto.createHash('sha256')
+    .update('khoa-hoc-cpp-thay-sinh-server:' + FIREBASE_API_KEY)
+    .digest('hex').slice(0, 32);
+}
+let fbIdToken = null;
+let fbIdTokenExp = 0;
+let fbRefreshToken = null;
+let fbReady = false;
+let fbAuthFailedAt = 0; // backoff: after a failed sign-in, wait 60s before retrying (avoids TOO_MANY_ATTEMPTS_TRY_LATER)
+
+async function fbFetchJson(url, opts) {
+  const r = await fetch(url, opts);
+  const text = await r.text();
+  let data = null;
+  try { data = JSON.parse(text); } catch (_) { /* leave null */ }
+  if (!r.ok) {
+    const msg = (data && data.error && data.error.message) || ('HTTP ' + r.status);
+    const err = new Error(msg);
+    err.status = r.status;
+    throw err;
+  }
+  return data;
+}
+
+// Sign the service identity in (creating it on first use) and keep a
+// fresh ID token. Returns the ID token or throws.
+async function fbGetIdToken() {
+  if (fbIdToken && Date.now() < fbIdTokenExp - 60000) return fbIdToken;
+  if (Date.now() - fbAuthFailedAt < 60000) throw new Error('firebase auth backoff');
+  const key = FIREBASE_API_KEY;
+  const password = fbServicePassword();
+  const signIn = () => fbFetchJson(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${key}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: FB_SERVICE_EMAIL, password, returnSecureToken: true }),
+  });
+  if (fbRefreshToken) {
+    try {
+      const d = await fbFetchJson(`https://securetoken.googleapis.com/v1/token?key=${key}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: fbRefreshToken }),
+      });
+      fbIdToken = d.id_token;
+      fbRefreshToken = d.refresh_token;
+      fbIdTokenExp = Date.now() + Number(d.expires_in || 3600) * 1000;
+      return fbIdToken;
+    } catch (_) { fbRefreshToken = null; /* fall through to password sign-in */ }
+  }
+  let data;
+  try {
+    data = await signIn();
+  } catch (e) {
+    // signInWithPassword returns INVALID_LOGIN_CREDENTIALS both for a
+    // wrong password and for a not-yet-created user, so on any failure
+    // try creating the service identity first (EMAIL_EXISTS is fine —
+    // it just means the identity already exists), then sign in again.
+    try {
+      await fbFetchJson(`https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${key}`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: FB_SERVICE_EMAIL, password, returnSecureToken: true }),
+      });
+    } catch (e2) {
+      if (!String(e2.message || '').includes('EMAIL_EXISTS')) { fbAuthFailedAt = Date.now(); throw e2; }
+    }
+    try {
+      data = await signIn();
+    } catch (e3) {
+      fbAuthFailedAt = Date.now();
+      throw e3;
+    }
+  }
+  fbIdToken = data.idToken;
+  fbRefreshToken = data.refreshToken;
+  fbIdTokenExp = Date.now() + Number(data.expiresIn || 3600) * 1000;
+  return fbIdToken;
+}
+
+function fbStateFields() {
+  return {
+    usersJson: { stringValue: JSON.stringify(users) },
+    progressJson: { stringValue: JSON.stringify(store) },
+    sessionsJson: { stringValue: JSON.stringify(Object.fromEntries(sessions)) },
+  };
+}
+function fbParseState(doc) {
+  const f = (doc && doc.fields) || {};
+  const out = {};
+  for (const k of ['usersJson', 'progressJson', 'sessionsJson']) {
+    if (f[k] && typeof f[k].stringValue === 'string') {
+      try { out[k] = JSON.parse(f[k].stringValue); } catch (_) { /* ignore corrupt field */ }
+    }
+  }
+  return out;
+}
+
+// Read the persisted state from Firestore. Returns parsed fields or null
+// when the document does not exist yet. Throws on auth/network errors.
+async function fbLoadState() {
+  const token = await fbGetIdToken();
+  const doc = await fbFetchJson(`https://firestore.googleapis.com/v1/${FB_STATE_DOC}`, {
+    headers: { Authorization: 'Bearer ' + token },
+  }).catch((e) => {
+    if (e.status === 404) return null;
+    throw e;
+  });
+  return doc ? fbParseState(doc) : null;
+}
+
+// Write the whole state to Firestore, serialised so concurrent saves do
+// not clobber each other. Throws on failure; callers keep the local
+// cache, which is always written first.
+let fbWriteQueue = Promise.resolve();
+function fbSaveState() {
+  fbWriteQueue = fbWriteQueue.then(async () => {
+    const token = await fbGetIdToken();
+    await fbFetchJson(
+      `https://firestore.googleapis.com/v1/${FB_STATE_DOC}?updateMask.fieldPaths=usersJson&updateMask.fieldPaths=progressJson&updateMask.fieldPaths=sessionsJson`,
+      {
+        method: 'PATCH',
+        headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fields: fbStateFields() }),
+      },
+    );
+    fbReady = true;
+  }).catch((e) => {
+    fbReady = false;
+    console.warn('Firestore save failed (local cache kept, will retry on next save):', String(e.message || e).slice(0, 200));
+  });
+  return fbWriteQueue;
+}
+
+// Save helpers: local JSON cache first (never lose data if Firestore is
+// down), then Firestore. Awaited by the API handlers.
+async function saveUsers() { saveJson(USERS_FILE, users); await fbSaveState(); }
+async function saveStore() { saveJson(STORE_FILE, store); await fbSaveState(); }
+async function saveSessions() { saveJson(SESSIONS_FILE, Object.fromEntries(sessions)); await fbSaveState(); }
+
+// Seed one teacher account on first run if no users exist anywhere.
+// The password is generated randomly and printed to the console ONCE
+// (first start only), unless SEED_TEACHER_PASSWORD is set. It is never
+// hardcoded in the repo.
+function seedTeacherIfNeeded() {
+  if (users.users.length > 0) return null;
   const seedPassword = process.env.SEED_TEACHER_PASSWORD && process.env.SEED_TEACHER_PASSWORD.length >= 6
     ? process.env.SEED_TEACHER_PASSWORD
     : randomPassword(12);
@@ -90,18 +248,50 @@ if (users.users.length === 0) {
   console.log('student accounts from the Teacher panel. This password is');
   console.log('NOT stored in plain text anywhere in the repo.');
   console.log('==============================================================');
+  return seedPassword;
 }
 
-// Session tokens persisted to disk so a redeploy/restart does not log
-// everyone out (previously in-memory only, so every Render deploy made
-// the current login token invalid and APIs returned "unauthorized").
+// Startup sync with Firestore:
+// - Firestore has state -> it wins (survives redeploys); local cache refreshed.
+// - Firestore empty but local files have data -> upload local data.
+// - Both empty -> seed the teacher account.
+// - Firestore unreachable -> keep running on local files only; every later
+//   save retries Firestore.
+async function initPersistence() {
+  let remote = null;
+  try {
+    remote = await fbLoadState();
+    fbReady = true;
+  } catch (e) {
+    console.warn('Firestore unreachable at startup, using local files only:', String(e.message || e).slice(0, 200));
+  }
+  if (remote) {
+    if (remote.usersJson && Array.isArray(remote.usersJson.users)) users = remote.usersJson;
+    if (remote.progressJson && typeof remote.progressJson.progress === 'object') store = remote.progressJson;
+    if (remote.sessionsJson && typeof remote.sessionsJson === 'object') {
+      sessions.clear();
+      for (const [k, v] of Object.entries(remote.sessionsJson)) sessions.set(k, v);
+    }
+    saveJson(USERS_FILE, users);
+    saveJson(STORE_FILE, store);
+    saveJson(SESSIONS_FILE, Object.fromEntries(sessions));
+    console.log('Loaded accounts/progress from Firestore (' + users.users.length + ' users).');
+  } else if (users.users.length > 0 || Object.keys(store.progress || {}).length > 0) {
+    console.log('Uploading local accounts/progress to Firestore for the first time.');
+    await fbSaveState();
+  }
+  const seeded = seedTeacherIfNeeded();
+  if (!remote || seeded) await fbSaveState();
+}
+
+// Session tokens persisted to Firestore (and local cache) so a redeploy /
+// restart does not log everyone out.
 const SESSIONS_FILE = path.join(DATA_DIR, 'sessions.json');
 const sessions = new Map(Object.entries(loadJson(SESSIONS_FILE, {})));
-function saveSessions() { saveJson(SESSIONS_FILE, Object.fromEntries(sessions)); }
-function issueToken(username) {
+async function issueToken(username) {
   const token = crypto.randomBytes(32).toString('hex');
   sessions.set(token, username);
-  saveSessions();
+  await saveSessions();
   return token;
 }
 function authUser(req) {
@@ -131,7 +321,7 @@ app.use(express.json({ limit: '1mb' }));
 app.use(express.static(path.join(ROOT, 'public')));
 
 // ------------------------------------------------------------------ APIs
-app.get('/api/health', (req, res) => res.json({ ok: true, lessons: lessons.length }));
+app.get('/api/health', (req, res) => res.json({ ok: true, lessons: lessons.length, firestore: fbReady }));
 
 app.get('/api/lessons', requireAuth, (req, res) => {
   res.json(lessons.map((l) => ({
@@ -164,7 +354,7 @@ app.get('/api/practice', requireAuth, (req, res) => {
 // Register: creates the FIRST teacher account when no users exist yet.
 // Afterwards, only a logged-in teacher can create accounts (via this
 // endpoint or /api/auth/bulk).
-app.post('/api/auth/register', (req, res) => {
+app.post('/api/auth/register', async (req, res) => {
   const { username, password, displayName, role } = req.body || {};
   if (!username || !password || String(password).length < 6) {
     return res.status(400).json({ error: 'username and password (min 6 chars) required' });
@@ -181,11 +371,11 @@ app.post('/api/auth/register', (req, res) => {
   }
   const newRole = users.users.length === 0 ? 'teacher' : (role === 'teacher' ? 'teacher' : 'student');
   users.users.push(makeUser(username, password, newRole, displayName));
-  saveJson(USERS_FILE, users);
+  await saveUsers();
   res.json({ ok: true, username, role: newRole });
 });
 
-app.post('/api/auth/login', (req, res) => {
+app.post('/api/auth/login', async (req, res) => {
   const { username, password } = req.body || {};
   const user = username && findUser(username);
   if (!user) return res.status(401).json({ error: 'wrong username or password' });
@@ -193,7 +383,7 @@ app.post('/api/auth/login', (req, res) => {
   if (!crypto.timingSafeEqual(Buffer.from(hash, 'hex'), Buffer.from(user.hash, 'hex'))) {
     return res.status(401).json({ error: 'wrong username or password' });
   }
-  const token = issueToken(user.username);
+  const token = await issueToken(user.username);
   res.json({ ok: true, token, username: user.username, role: user.role, displayName: user.displayName });
 });
 
@@ -209,7 +399,7 @@ function slugifyName(name) {
   return last + initials;
 }
 
-app.post('/api/auth/change-password', requireAuth, (req, res) => {
+app.post('/api/auth/change-password', requireAuth, async (req, res) => {
   const { currentPassword, newPassword } = req.body || {};
   if (!newPassword || String(newPassword).length < 6) {
     return res.status(400).json({ error: 'new password must be at least 6 characters' });
@@ -221,7 +411,7 @@ app.post('/api/auth/change-password', requireAuth, (req, res) => {
   const salt = crypto.randomBytes(16).toString('hex');
   req.user.salt = salt;
   req.user.hash = hashPassword(String(newPassword), salt);
-  saveJson(USERS_FILE, users);
+  await saveUsers();
   res.json({ ok: true });
 });
 
@@ -230,7 +420,7 @@ app.get('/api/auth/students', requireAuth, requireTeacher, (req, res) => {
   res.json({ ok: true, students: users.users.filter((u) => u.role === 'student').map((u) => ({ username: u.username, displayName: u.displayName, createdAt: u.createdAt })) });
 });
 
-app.post('/api/auth/reset-password', requireAuth, requireTeacher, (req, res) => {
+app.post('/api/auth/reset-password', requireAuth, requireTeacher, async (req, res) => {
   const { username, newPassword } = req.body || {};
   const target = username && findUser(username);
   if (!target) return res.status(404).json({ error: 'student not found' });
@@ -239,11 +429,11 @@ app.post('/api/auth/reset-password', requireAuth, requireTeacher, (req, res) => 
   const salt = crypto.randomBytes(16).toString('hex');
   target.salt = salt;
   target.hash = hashPassword(password, salt);
-  saveJson(USERS_FILE, users);
+  await saveUsers();
   res.json({ ok: true, username: target.username, displayName: target.displayName, password });
 });
 
-app.post('/api/auth/bulk', requireAuth, requireTeacher, (req, res) => {
+app.post('/api/auth/bulk', requireAuth, requireTeacher, async (req, res) => {
   const { names, sharedPassword } = req.body || {};
   if (!names || typeof names !== 'string') {
     return res.status(400).json({ error: 'names (one per line) required' });
@@ -263,7 +453,7 @@ app.post('/api/auth/bulk', requireAuth, requireTeacher, (req, res) => {
     users.users.push(makeUser(username, password, 'student', name));
     created.push({ displayName: name, username, password });
   }
-  saveJson(USERS_FILE, users);
+  await saveUsers();
   res.json({ ok: true, count: created.length, accounts: created });
 });
 
@@ -271,14 +461,14 @@ app.post('/api/auth/bulk', requireAuth, requireTeacher, (req, res) => {
 app.get('/api/progress', requireAuth, (req, res) => {
   res.json({ progress: store.progress[req.user.username] || {} });
 });
-app.post('/api/progress', requireAuth, (req, res) => {
+app.post('/api/progress', requireAuth, async (req, res) => {
   const incoming = (req.body && req.body.progress) || {};
   if (typeof incoming !== 'object' || Array.isArray(incoming)) {
     return res.status(400).json({ error: 'progress object required' });
   }
   const current = store.progress[req.user.username] || {};
   store.progress[req.user.username] = { ...current, ...incoming };
-  saveJson(STORE_FILE, store);
+  await saveStore();
   res.json({ ok: true, progress: store.progress[req.user.username] });
 });
 
@@ -382,7 +572,13 @@ app.use((req, res, next) => {
 });
 app.get('*', (req, res) => res.sendFile(path.join(ROOT, 'public', 'index.html')));
 
-app.listen(PORT, () => {
-  console.log(`Khoa hoc C++ cung Thay Sinh running at http://localhost:${PORT}`);
-  console.log(`Lessons: ${lessons.length}, practice problems: ${practice.length}`);
+initPersistence().catch((e) => {
+  console.warn('Persistence init failed (local files only):', String(e.message || e).slice(0, 200));
+  seedTeacherIfNeeded();
+}).finally(() => {
+  app.listen(PORT, () => {
+    console.log(`Khoa hoc C++ cung Thay Sinh running at http://localhost:${PORT}`);
+    console.log(`Lessons: ${lessons.length}, practice problems: ${practice.length}`);
+    console.log(`Firestore persistence: ${fbReady ? 'connected' : 'OFFLINE - local files only'}`);
+  });
 });

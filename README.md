@@ -101,6 +101,28 @@ Project `khoa-hoc-cpp-thay-sinh` (Spark miễn phí, Firestore
 `asia-southeast1`). Cấu hình web client đã nhúng trong `public/app.js`
 (đây là cấu hình client công khai, không phải secret). Quy tắc Firestore
 chỉ cho phép đọc/ghi khi đã đăng nhập (`request.auth != null`).
-Tiến trình học được lưu chính trên server và **mirror** sang Firestore khi
-kết nối được; nếu Firebase không truy cập được (offline), app vẫn chạy đầy
-đủ bằng bộ nhớ trên server.
+
+**Firestore là kho chính cho tài khoản, tiến trình và phiên đăng nhập**
+(tài liệu `server/state`). Render gói miễn phí không có ổ đĩa bền nên
+mỗi lần deploy là mất hết file `data/*.json`; nhờ lưu vào Firestore mà
+tài khoản và mật khẩu không còn bị reset sau mỗi lần cập nhật. File JSON
+địa phương chỉ còn là bộ nhớ đệm/phòng hờ khi Firestore không truy cập
+được — mọi lần lưu đều ghi file địa phương trước rồi mới ghi Firestore,
+và lần khởi động sau sẽ đồng bộ lại.
+
+Máy chủ đăng nhập Firebase Auth bằng tài khoản dịch vụ
+`server@khoa-hoc-cpp-thay-sinh.firebaseapp.com` (tự tạo lần đầu, mật
+khẩu suy ra từ apiKey công khai nên tái tạo được trên mọi container
+mới; không cần service-account key). Không cần biến môi trường nào thêm,
+nhưng có thể đặt `FIREBASE_API_KEY` để ghi đè apiKey mặc định.
+
+> ⚠️ **Cần siết quy tắc Firestore khi rảnh:** quy tắc hiện tại cho bất
+> kỳ tài khoản đã đăng nhập nào cũng đọc/ghi toàn bộ dữ liệu, trong đó
+> có cả hash mật khẩu (scrypt) trong `server/state`. Đổi quy tắc thành
+> chỉ tài khoản dịch vụ mới được đọc/ghi `server/*`, ví dụ:
+> `match /server/{doc} { allow read, write: if request.auth.token.email
+> == 'server@khoa-hoc-cpp-thay-sinh.firebaseapp.com'; }`
+> và giữ quy tắc cũ cho các collection còn lại. Cho tới lúc đó, hash
+> mật khẩu đã lưu trong Firestore có thể bị đọc bởi bất kỳ ai tự tạo
+> một tài khoản Firebase — hash scrypt với salt ngẫu nhiên nên vẫn khó
+> bị bẻ, nhưng không nên để lâu.
