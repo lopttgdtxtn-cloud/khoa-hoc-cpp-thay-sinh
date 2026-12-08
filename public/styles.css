@@ -56,7 +56,7 @@ a { color: var(--burgundy); }
 .navbtn.primary:hover { background: var(--red); color: #fff; }
 .userbox { font-size: .95rem; font-weight: 600; }
 
-main { max-width: 1120px; margin: 0 auto; padding: 0 16px 60px; }
+main { max-width: 1440px; margin: 0 auto; padding: 0 24px 60px; }
 .view[hidden] { display: none; }
 h1, h2 { color: var(--burgundy); }
 h2 { font-size: clamp(24px, 3.4vw, 34px); font-weight: 900; margin: .4em 0 .2em; }
@@ -203,7 +203,7 @@ textarea.code-editor { font-family: "JetBrains Mono", ui-monospace, Consolas, mo
 .badge.lock { background: var(--badbg); color: var(--bad); }
 
 /* ---------- Lesson body (theory / code / quiz / practice) ---------- */
-.lesson-body { max-width: 900px; margin: 0 auto; }
+.lesson-body { max-width: 1200px; margin: 0 auto; }
 .trace { background: #fbf6ea; border-left: 4px solid #f2b705; padding: 10px 14px; border-radius: 0 8px 8px 0; }
 .trace li { margin: 4px 0; font-family: "JetBrains Mono", ui-monospace, Consolas, monospace; font-size: .95rem; }
 pre.code-block, .code-block {
