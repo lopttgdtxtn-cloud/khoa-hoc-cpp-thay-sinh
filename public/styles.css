@@ -247,6 +247,9 @@ footer a { color: #fff; }
 footer .muted { color: #e8b9b9; }
 
 /* ---------- Auth / teacher ---------- */
+.admin-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+.admin-grid .card { margin: 0; }
+@media (max-width: 720px) { .admin-grid { grid-template-columns: 1fr; } }
 .pw-wrap { position: relative; }
 .pw-wrap input { padding-right: 44px; }
 .pw-toggle { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; font-size: 1.1rem; padding: 4px 8px; }
