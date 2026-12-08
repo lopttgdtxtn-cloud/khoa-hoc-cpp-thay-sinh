@@ -73,7 +73,13 @@ function randomPassword(len = 8) {
 // generated randomly and printed to the console ONCE (first start only).
 // It is never hardcoded in the repo.
 if (users.users.length === 0) {
-  const seedPassword = randomPassword(12);
+  // Fixed password via SEED_TEACHER_PASSWORD env var keeps the teacher
+  // login stable across redeploys (Render free has no persistent disk, so
+  // a random seed would change on every deploy). Without it, fall back
+  // to a random password printed once, as before.
+  const seedPassword = process.env.SEED_TEACHER_PASSWORD && process.env.SEED_TEACHER_PASSWORD.length >= 6
+    ? process.env.SEED_TEACHER_PASSWORD
+    : randomPassword(12);
   users.users.push(makeUser('thaysinh', seedPassword, 'teacher', 'Thầy Sinh'));
   saveJson(USERS_FILE, users);
   console.log('==============================================================');
