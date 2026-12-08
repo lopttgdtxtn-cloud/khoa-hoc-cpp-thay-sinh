@@ -176,12 +176,12 @@ $('forgotBtn').addEventListener('click', async () => {
       $('forgotMsg').textContent = 'Nếu tài khoản tồn tại, liên kết đặt lại đã được tạo. Xem log của máy chủ hoặc email khôi phục.';
       return;
     }
-    const mailto = 'mailto:' + encodeURIComponent(data.recoveryEmail || 'lopttgdtxtn@gmail.com')
+    const mailto = 'mailto:' + encodeURIComponent(recoveryEmail)
       + '?subject=' + encodeURIComponent('Khôi phục mật khẩu khóa học C++ — ' + username)
       + '&body=' + encodeURIComponent('Liên kết đặt lại mật khẩu cho ' + username + ' (dùng 1 lần, hết hạn sau 30 phút):\n' + data.resetUrl);
     $('forgotMsg').innerHTML = '<p>✅ Liên kết đặt lại đã tạo (dùng 1 lần, hết hạn sau 30 phút):</p>'
       + '<p><a href="' + esc(data.resetUrl) + '">' + esc(data.resetUrl) + '</a></p>'
-      + '<p><a class="btn" href="' + mailto + '">Gửi liên kết này tới email khôi phục ' + esc(data.recoveryEmail || '') + '</a></p>'
+      + '<p><a class="btn" href="' + mailto + '">Gửi liên kết này tới email khôi phục</a></p>'
       + '<p class="muted">Máy chủ không gửi email tự động, nên bạn bấm nút trên để gửi liên kết qua ứng dụng mail của mình, hoặc mở thẳng liên kết và đặt mật khẩu mới ngay.</p>';
   } catch (e) {
     $('forgotMsg').textContent = 'Thất bại: ' + e.message;
