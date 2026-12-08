@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Khóa học C++ cùng Thầy Sinh</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
@@ -23,20 +26,33 @@
 <main id="app">
   <!-- HOME -->
   <section id="view-home" class="view">
-    <div class="hero">
-      <div class="teacher-wrap">
-        <img id="teacherImg" src="/img/teacher-smile.png" alt="Thầy Sinh" class="teacher-img">
-        <div class="speech" id="speechBubble">Chào bạn! Mình là thầy Sinh. Cùng học C++ nhé!</div>
-      </div>
-      <div class="hero-text">
-        <h1>Khóa học C++ cùng Thầy Sinh</h1>
-        <p class="subtitle">31 bài học — từ cấu trúc cơ bản tới đồ thị và Dijkstra, theo phong cách dẫn chuyện: ví dụ đời thường trước, chạy tay từng bước, rồi mới tới mã C++.</p>
-        <ul class="hero-points">
-          <li>📖 Mỗi bài: Thầy Sinh dẫn chuyện, chạy tay, mã mẫu có nút copy</li>
-          <li>✅ Trắc nghiệm mỗi bài — đạt 2/3 số câu mới mở bài tiếp theo</li>
-          <li>💻 Thực hành 62 bài, chấm bằng g++ thật với test mẫu và test ẩn</li>
-          <li>👨‍🏫 Giáo viên tạo tài khoản học sinh theo lô, theo dõi tiến trình</li>
-        </ul>
+    <div class="stage">
+      <div class="stage-inner">
+        <div class="title-banner">
+          <h1>Học C++<br><span class="hl">cùng Thầy Sinh</span></h1>
+          <p class="stage-sub">Tự học cho học sinh ôn thi HSG • Chuyên Tin</p>
+        </div>
+        <div class="stage-mid">
+          <div class="visual-card">
+            <div class="visual-title">Khóa học có gì?</div>
+            <ul>
+              <li><b>31 bài học</b> — từ cấu trúc cơ bản tới đồ thị và Dijkstra</li>
+              <li><b>Trắc nghiệm mỗi bài</b> — đạt 2/3 số câu mới mở bài tiếp theo</li>
+              <li><b>66 bài thực hành</b> — chấm bằng g++ thật, test mẫu và test ẩn</li>
+              <li><b>Giáo viên</b> tạo tài khoản học sinh theo lô, theo dõi tiến trình</li>
+            </ul>
+          </div>
+          <div class="teacher-wrap">
+            <img id="teacherImg" src="/img/teacher-smile.png" alt="Thầy Sinh" class="teacher-img">
+          </div>
+        </div>
+        <div class="dialogue">
+          <span class="namebox">Thầy Sinh</span>
+          <p class="dialogue-text" id="speechBubble">Chào bạn! Mình là thầy Sinh. Cùng học C++ nhé!</p>
+          <div class="dialogue-footer">
+            <span class="step-label">Thầy Sinh đang giảng bài — ví dụ đời thường trước, chạy tay từng bước, rồi mới tới mã C++.</span>
+          </div>
+        </div>
         <div class="hero-actions">
           <button class="btn primary big" id="startBtn">Bắt đầu học</button>
           <button class="btn big" data-view="course">Xem danh mục 31 bài</button>
@@ -49,7 +65,7 @@
 
   <!-- COURSE -->
   <section id="view-course" class="view" hidden>
-    <h2>Danh mục khóa học — 31 bài, 5 phần</h2>
+    <h2><span class="num">Danh mục</span> khóa học — 31 bài, 5 phần</h2>
     <p class="muted">Hoàn thành trắc nghiệm đạt từ 2/3 số câu mới mở bài tiếp theo. Làm lại sẽ tráo thứ tự câu hỏi và đáp án.</p>
     <div id="courseList"></div>
   </section>

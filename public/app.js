@@ -272,37 +272,63 @@ function renderLesson() {
   const box = $('lessonBox');
   const n = l.narration;
   const idx = state.narrationIdx;
+  const last = idx >= n.length - 1;
+  const pct = Math.round(((idx + 1) / n.length) * 100);
+  const boardCode = l.code ? l.code.split('\n').slice(0, 6).join('\n') : '';
   box.innerHTML = `
-    <h2>Bài ${l.id}. ${esc(l.title)}</h2>
-    <p class="muted">Phần ${l.part} · ${n.length} câu dẫn chuyện · ${l.quiz.length} câu trắc nghiệm</p>
-    <div class="narration-box">
-      <img src="/img/teacher-smile.png" alt="Thầy Sinh">
-      <div class="narration-text">
-        <p><b>Thầy Sinh:</b> ${esc(n[idx])}</p>
-        <p class="muted small">Câu ${idx + 1}/${n.length}</p>
-        <div class="row">
-          <button class="btn primary" id="narrNext">${idx < n.length - 1 ? 'Câu tiếp theo →' : 'Vào lý thuyết ↓'}</button>
-          ${idx > 0 ? '<button class="btn" id="narrPrev">← Câu trước</button>' : ''}
+    <div class="stage">
+      <div class="stage-inner">
+        <div class="title-banner">
+          <h2>Bài ${l.id}. ${esc(l.title)}</h2>
+          <p class="stage-sub">Phần ${l.part} · ${n.length} câu dẫn chuyện · ${l.quiz.length} câu trắc nghiệm</p>
         </div>
+        <div class="stage-mid">
+          <div class="visual-card">
+            <div class="visual-title">💻 Mã mẫu trên bảng</div>
+            <pre class="board-code">${highlightCpp(boardCode)}</pre>
+          </div>
+          <div class="teacher-wrap">
+            <img src="/img/teacher-smile.png" alt="Thầy Sinh" class="teacher-img">
+          </div>
+        </div>
+        <div class="dialogue">
+          <span class="namebox">Thầy Sinh</span>
+          <p class="dialogue-text">${esc(n[idx])}</p>
+          <div class="dialogue-footer">
+            ${idx > 0 ? '<button class="btn" id="narrPrev">← Câu trước</button>' : ''}
+            <button class="btn primary" id="narrNext">${last ? 'Vào lý thuyết ↓' : 'Câu tiếp theo →'}</button>
+            <span class="step-label">Câu ${idx + 1}/${n.length}</span>
+            <div class="progress"><div class="progress-fill" style="width:${pct}%"></div></div>
+          </div>
+        </div>
+        ${last ? `
+        <div class="pill-row">
+          <a class="pill" href="#sec-theory">📖 Lý thuyết</a>
+          <a class="pill" href="#sec-code">💻 Mã C++</a>
+          <a class="pill" href="#sec-quiz">📝 Trắc nghiệm</a>
+          <a class="pill" href="#sec-practice">💻 Thực hành</a>
+        </div>` : ''}
       </div>
     </div>
-    ${idx >= n.length - 1 ? `
-    <div class="card"><h3>📖 Lý thuyết</h3><p>${esc(l.theory)}</p>
+    ${last ? `
+    <div class="lesson-body">
+    <div class="card" id="sec-theory"><h3>📖 Lý thuyết</h3><p>${esc(l.theory)}</p>
       <h3>🔍 Ví dụ</h3><p>${esc(l.example)}</p>
       <h3>✏️ Chạy tay từng bước</h3>
       <ol class="trace">${l.handTrace.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
     </div>
-    <div class="card">
+    <div class="card" id="sec-code">
       <div class="code-head"><h3>💻 Mã C++ mẫu</h3>
       <button class="btn copy-btn" id="copyCodeBtn">📋 Copy mã</button></div>
       <pre class="code-block"><code>${highlightCpp(l.code)}</code></pre>
-      <p><b>Input mẫu:</b></p><pre>${esc(l.codeInput)}</pre>
-      <p><b>Output:</b></p><pre>${esc(l.codeOutput)}</pre>
+      <p><b>Input mẫu:</b></p><pre class="io-block">${esc(l.codeInput)}</pre>
+      <p><b>Output:</b></p><pre class="io-block">${esc(l.codeOutput)}</pre>
     </div>
-    <div class="card"><h3>⚠️ Lỗi hay gặp</h3><ul>${l.mistakes.map((m) => `<li>${esc(m)}</li>`).join('')}</ul>
+    <div class="card" id="sec-mistakes"><h3>⚠️ Lỗi hay gặp</h3><ul>${l.mistakes.map((m) => `<li>${esc(m)}</li>`).join('')}</ul>
       <h3>💡 Mẹo ghi nhớ</h3><p>${esc(l.tip)}</p></div>
-    <div class="card" id="quizBox"></div>
-    <div class="card" id="practiceBox"><h3>💻 Thực hành — Bài ${l.id}</h3><p class="muted">Đang tải bài tập…</p></div>
+    <div class="card" id="sec-quiz"><div id="quizBox"></div></div>
+    <div class="card" id="sec-practice"><div id="practiceBox"><h3>💻 Thực hành — Bài ${l.id}</h3><p class="muted">Đang tải bài tập…</p></div></div>
+    </div>
     ` : ''}`;
   $('narrNext').addEventListener('click', () => {
     if (state.narrationIdx < n.length - 1) state.narrationIdx++;
@@ -322,7 +348,12 @@ function renderLesson() {
       setTimeout(() => { copyBtn.textContent = '📋 Copy mã'; }, 2000);
     });
   }
-  if (idx >= n.length - 1) renderQuiz();
+  if (last) {
+    renderQuiz();
+    // practiceBox only exists from the last narration line onward, so
+    // (re)load practice here — openLesson's earlier call found no box.
+    loadPracticeFor(l.id);
+  }
 }
 $('backToCourse').addEventListener('click', () => showView('course'));
 
@@ -528,7 +559,7 @@ $('singleCreateBtn').addEventListener('click', async () => {
   $('homeStats').innerHTML = `
     <div class="stat"><b>31</b> bài học</div>
     <div class="stat"><b>5</b> phần</div>
-    <div class="stat"><b>62</b> bài thực hành</div>
+    <div class="stat"><b>66</b> bài thực hành</div>
     <div class="stat"><b>2/3</b> số câu để qua bài</div>`;
   if (state.token) {
     loadProgress().then(loadLessons).catch(() => {});
