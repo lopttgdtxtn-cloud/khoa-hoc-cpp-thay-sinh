@@ -164,15 +164,20 @@
 
   <!-- AUTH -->
   <section id="view-auth" class="view" hidden>
-    <div class="card auth-card">
-      <div class="auth-hero">
-        <img src="/img/teacher-ghibli.jpg" alt="Thầy Sinh" class="auth-avatar">
-        <h2>Đăng nhập</h2>
-        <p class="muted">Chào em, đăng nhập để vào lớp học C++ cùng Thầy Sinh nhé.</p>
+    <div class="auth-stage">
+      <div class="auth-bubble" id="authBubble">Chào em! Đăng nhập để vào lớp học C++ nhé!</div>
+      <div class="auth-teacher-wrap" id="authTeacherWrap">
+        <img src="/img/teacher-waving.png" alt="Thầy Sinh đang vẫy tay chào" class="auth-teacher teacher-wave">
       </div>
-      <input id="authUser" placeholder="Tên đăng nhập" autocomplete="username">
-      <div class="pw-wrap"><input id="authPass" type="password" placeholder="Mật khẩu" autocomplete="current-password"><button type="button" class="pw-toggle" data-target="authPass" aria-label="Hiện mật khẩu">👁</button></div>
-      <button class="btn primary" id="doLoginBtn">Đăng nhập</button>
+    </div>
+    <div class="card auth-card">
+      <h2>Đăng nhập lớp học</h2>
+      <p class="muted auth-sub">Học sinh dùng tên đăng nhập và mật khẩu Thầy đã cấp.</p>
+      <label class="auth-label" for="authUser">Tên đăng nhập</label>
+      <input id="authUser" autocomplete="username">
+      <label class="auth-label" for="authPass">Mật khẩu</label>
+      <div class="pw-wrap"><input id="authPass" type="password" autocomplete="current-password"><button type="button" class="pw-toggle" data-target="authPass" aria-label="Hiện mật khẩu">👁</button></div>
+      <button class="btn primary auth-login-btn" id="doLoginBtn">Đăng nhập</button>
       <p><button type="button" class="btn" id="forgotToggleBtn">Quên mật khẩu?</button></p>
       <div id="forgotBox" hidden>
         <input id="forgotUser" placeholder="Tên đăng nhập cần đặt lại mật khẩu" autocomplete="username">
@@ -186,7 +191,7 @@
         <button class="btn primary" id="resetBtn">Đặt lại mật khẩu</button>
         <div id="resetMsg"></div>
       </div>
-      <p class="muted">Tài khoản học sinh do giáo viên cấp.</p>
+      <p class="auth-footer">Chưa có tài khoản? Liên hệ Thầy Sinh: <a href="tel:0968194228"><b>0968 194 228</b></a></p>
       <div id="authMsg"></div>
     </div>
   </section>

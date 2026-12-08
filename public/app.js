@@ -142,13 +142,44 @@ $('doLoginBtn').addEventListener('click', async () => {
     localStorage.setItem('cpp_role', data.role);
     localStorage.setItem('cpp_display', data.displayName);
     refreshAuthUI();
+    setAuthTeacher('wave', 'Chào mừng em trở lại lớp học!');
     await loadProgress();
     await loadLessons();
     showView('course');
   } catch (e) {
     $('authMsg').textContent = 'Đăng nhập thất bại: ' + e.message;
+    setAuthTeacher('shake', 'Hình như sai rồi, em kiểm tra lại tên đăng nhập và mật khẩu nhé!');
   }
 });
+
+/* ---------------------------------------------------------------- Interactive login teacher */
+const AUTH_BUBBLES = {
+  idle: 'Chào em! Đăng nhập để vào lớp học C++ nhé!',
+  user: 'Nhập tên đăng nhập Thầy đã cấp nhé!',
+  pass: 'Nhập mật khẩu nào, Thầy không nhìn đâu!',
+  wave: 'Chào mừng em trở lại lớp học!',
+  shake: 'Hình như sai rồi, em kiểm tra lại tên đăng nhập và mật khẩu nhé!',
+};
+function setAuthTeacher(state, bubble) {
+  const wrap = $('authTeacherWrap');
+  const img = document.querySelector('.auth-teacher');
+  const bub = $('authBubble');
+  if (!wrap || !img || !bub) return;
+  wrap.classList.remove('lean-user', 'lean-pass', 'shake');
+  img.classList.remove('typing');
+  void wrap.offsetWidth; // restart the shake animation if it runs again
+  if (state === 'user') wrap.classList.add('lean-user');
+  if (state === 'pass') wrap.classList.add('lean-pass');
+  if (state === 'shake') wrap.classList.add('shake');
+  // 'wave' needs no extra class: the image already waves gently by default.
+  bub.textContent = bubble || AUTH_BUBBLES[state] || AUTH_BUBBLES.idle;
+}
+$('authUser').addEventListener('focus', () => setAuthTeacher('user'));
+$('authPass').addEventListener('focus', () => setAuthTeacher('pass'));
+$('authUser').addEventListener('blur', () => { if (document.activeElement !== $('authPass')) setAuthTeacher('idle'); });
+$('authPass').addEventListener('blur', () => { if (document.activeElement !== $('authUser')) setAuthTeacher('idle'); });
+$('authUser').addEventListener('input', () => { document.querySelector('.auth-teacher').classList.add('typing'); });
+$('authPass').addEventListener('input', () => { document.querySelector('.auth-teacher').classList.add('typing'); });
 
 /* ---------------------------------------------------------------- Password recovery */
 let resetToken = null;
