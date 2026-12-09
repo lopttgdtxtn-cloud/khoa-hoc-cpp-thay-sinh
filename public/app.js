@@ -471,7 +471,11 @@ async function openLesson(id) {
   if (!isUnlocked(id)) return;
   const lesson = await api('/api/lessons/' + id);
   state.currentLesson = lesson;
-  state.narrationIdx = 0;
+  // Lesson already passed: show the full lesson at once, no need to
+  // click through Teacher Sinh's narration again. The student can still
+  // press "Câu trước" to re-read the narration if they want.
+  const done = state.progress[id] && state.progress[id].passed;
+  state.narrationIdx = done ? lesson.narration.length - 1 : 0;
   state.quiz = null;
   renderLesson();
   showView('lesson');
