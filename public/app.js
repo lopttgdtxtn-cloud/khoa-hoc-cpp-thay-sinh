@@ -686,14 +686,14 @@ async function loadPracticeFor(lessonId) {
         <p><b>Ví dụ input:</b></p><pre>${esc(p.sampleInput)}</pre>
         <p><b>Ví dụ output:</b></p><pre>${esc(p.sampleOutput)}</pre>
         <p class="muted small">Chấm với test mẫu + ${p.hiddenCount} test ẩn, giới hạn 2 giây/test.</p>
-        <textarea class="code-editor" id="code-${p.id}" spellcheck="false">#include &lt;bits/stdc++.h&gt;
+        <div class="code-edit-wrap"><pre class="code-highlight" id="hl-${p.id}" aria-hidden="true"></pre><textarea class="code-editor" id="code-${p.id}" spellcheck="false">#include &lt;bits/stdc++.h&gt;
 using namespace std;
 int main() {
     ios::sync_with_stdio(false);
     cin.tie(nullptr);
     // Viet code cua ban o day
     return 0;
-}</textarea>
+}</textarea></div>
         <div class="row">
           <button class="btn primary" data-judge="${p.id}">Chấm bài</button>
           <button class="btn" data-run="${p.id}">Chạy thử với input mẫu</button>
@@ -705,6 +705,20 @@ int main() {
     });
     box.querySelectorAll('[data-run]').forEach((b) => {
       b.addEventListener('click', () => judgeProblem(b.dataset.run, true));
+    });
+    // Syntax-highlighted editor: a highlighted <pre> sits behind the
+    // transparent textarea; both share font/padding so they line up.
+    box.querySelectorAll('.code-editor').forEach((ta) => {
+      const hl = $('hl-' + ta.id.slice(5));
+      if (!hl) return;
+      const sync = () => {
+        hl.innerHTML = highlightCpp(ta.value) + '\n';
+        hl.scrollTop = ta.scrollTop;
+        hl.scrollLeft = ta.scrollLeft;
+      };
+      ta.addEventListener('input', sync);
+      ta.addEventListener('scroll', sync);
+      sync();
     });
   } catch (e) {
     box.innerHTML = `<h3>💻 Thực hành — Bài ${lessonId}</h3><p>Không tải được bài tập: ${esc(e.message)}</p>`;

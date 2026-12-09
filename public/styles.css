@@ -88,7 +88,25 @@ input, textarea, select {
   border: 1.5px solid var(--line); border-radius: 10px; font-size: 1rem;
   font-family: inherit; background: var(--bg); color: var(--ink); min-height: 44px;
 }
-textarea.code-editor { font-family: "JetBrains Mono", ui-monospace, Consolas, monospace; font-size: .95rem; min-height: 220px; white-space: pre; }
+textarea.code-editor { font-family: "JetBrains Mono", ui-monospace, Consolas, monospace; font-size: .95rem; line-height: 1.55; min-height: 220px; white-space: pre; tab-size: 4; }
+/* Syntax-highlighted code editor: highlighted layer behind transparent textarea */
+.code-edit-wrap { position: relative; margin: 8px 0; }
+.code-edit-wrap .code-highlight,
+.code-edit-wrap .code-editor {
+  font-family: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  font-size: .95rem; line-height: 1.55; white-space: pre; tab-size: 4;
+  padding: 10px 12px; margin: 0; border-radius: 10px; min-height: 220px;
+  box-sizing: border-box; overflow: auto;
+}
+.code-edit-wrap .code-highlight {
+  position: absolute; inset: 0; z-index: 0; background: #1a4c59; color: #ffeed9;
+  border: 1.5px solid var(--line); pointer-events: none;
+}
+.code-edit-wrap .code-editor {
+  position: relative; z-index: 1; background: transparent; color: transparent;
+  caret-color: #fff; border-color: transparent; resize: vertical;
+}
+.code-edit-wrap .code-editor::selection { background: rgba(255, 238, 217, .25); }
 .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 
 /* ---------- Classroom stage ---------- */
