@@ -49,7 +49,8 @@ function saveJson(file, obj) {
 }
 
 let users = loadJson(USERS_FILE, { users: [] });
-let store = loadJson(STORE_FILE, { progress: {} });
+let store = loadJson(STORE_FILE, { progress: {}, practice: {} });
+if (!store.practice) store.practice = {};
 // One-time password-reset tokens: { sha256(token): { username, expiresAt } }.
 // Persisted in Firestore state + local cache like users/sessions, so a
 // reset link survives a server restart/redeploy within its 30-min life.
@@ -567,6 +568,32 @@ app.post('/api/auth/bulk', requireAuth, requireTeacher, async (req, res) => {
 });
 
 // Progress: per-user, stored server-side in data/store.json.
+// Teacher: learning progress of every student (quiz + practice).
+app.get('/api/teacher/progress', requireAuth, requireTeacher, (req, res) => {
+  const totalLessons = lessons.length;
+  const totalPractice = practice.length;
+  const students = users.users.filter((u) => u.role === 'student').map((u) => {
+    const p = store.progress[u.username] || {};
+    const passedIds = Object.keys(p).filter((id) => p[id] && p[id].passed);
+    const quizDone = Object.values(p).filter((x) => x && typeof x.quizScore === 'number');
+    const quizAvg = quizDone.length ? Math.round(quizDone.reduce((s, x) => s + x.quizScore / (x.quizTotal || 1), 0) / quizDone.length * 100) : null;
+    const pr = store.practice[u.username] || {};
+    const practiceSolved = Object.values(pr).filter((x) => x.total > 0 && x.best >= x.total).length;
+    const practiceAttempts = Object.values(pr).reduce((s, x) => s + (x.attempts || 0), 0);
+    const lastTimes = [
+      ...Object.values(p).map((x) => x.doneAt).filter(Boolean),
+      ...Object.values(pr).map((x) => x.lastAt).filter(Boolean),
+    ].sort();
+    return {
+      username: u.username, displayName: u.displayName, createdAt: u.createdAt,
+      passed: passedIds.length, totalLessons, quizAvg, practiceSolved, totalPractice,
+      practiceAttempts, lastAt: lastTimes[lastTimes.length - 1] || null,
+      lessons: p,
+    };
+  });
+  res.json({ ok: true, totalLessons, totalPractice, students });
+});
+
 app.get('/api/progress', requireAuth, (req, res) => {
   res.json({ progress: store.progress[req.user.username] || {} });
 });
@@ -670,6 +697,14 @@ app.post('/api/judge', requireAuth, async (req, res) => {
     }
     const scored = results.filter((r) => r.verdict !== 'Ran');
     const accepted = scored.filter((r) => r.verdict === 'Accepted').length;
+    // Record the attempt so the teacher can see practice progress.
+    const up = store.practice[req.user.username] || (store.practice[req.user.username] = {});
+    const prev = up[problemId] || { attempts: 0, best: 0, total: scored.length };
+    up[problemId] = {
+      attempts: prev.attempts + 1, best: Math.max(prev.best, accepted),
+      total: scored.length, lastAccepted: accepted, lastAt: new Date().toISOString(),
+    };
+    await saveStore();
     res.json({ ok: true, compileError: null, results, accepted, total: scored.length });
   } catch (err) {
     res.status(500).json({ error: 'judge error: ' + String(err.message || err).slice(0, 500) });

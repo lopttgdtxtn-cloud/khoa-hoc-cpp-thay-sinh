@@ -911,6 +911,48 @@ $('refreshStudentsBtn').addEventListener('click', loadStudents);
 $('studentSearch').addEventListener('input', renderStudents);
 document.querySelector('[data-view="teacher"]').addEventListener('click', loadStudents);
 
+/* ---- Teacher: student learning progress ---- */
+function fmtDate(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  return isNaN(d) ? '—' : d.toLocaleDateString('vi-VN') + ' ' + d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+}
+async function loadTeacherProgress() {
+  const box = $('progressList');
+  box.innerHTML = '<p class="muted">Đang tải…</p>';
+  try {
+    if (!state.lessons.length) await loadLessons();
+    const data = await api('/api/teacher/progress');
+    const students = data.students || [];
+    if (!students.length) { box.innerHTML = '<p class="muted">Chưa có học sinh nào.</p>'; return; }
+    const total = data.totalLessons || 31;
+    box.innerHTML = students.map((s, i) => {
+      const pct = Math.round((s.passed / total) * 100);
+      const chips = state.lessons.map((l) => {
+        const p = s.lessons[String(l.id)] || s.lessons[l.id];
+        const mark = p && p.passed ? '✅' : (p ? '📝' : '⬜');
+        const score = p && typeof p.quizScore === 'number' ? ` ${p.quizScore}/${p.quizTotal}` : '';
+        return `<span title="Bài ${l.id}. ${esc(l.title)}${score}">${mark} ${l.id}${score}</span>`;
+      }).join(' ');
+      return `<div class="card" style="margin:10px 0">
+        <div class="row" style="justify-content:space-between;align-items:center">
+          <b style="cursor:pointer" data-progress-toggle="${i}">${esc(s.displayName)} <span class="muted small">(${esc(s.username)})</span></b>
+          <span class="small">Qua <b>${s.passed}/${total}</b> bài · Trắc nghiệm TB <b>${s.quizAvg === null ? '—' : s.quizAvg + '%'}</b> · Thực hành <b>${s.practiceSolved}/${data.totalPractice}</b> bài (${s.practiceAttempts} lượt chấm)</span>
+        </div>
+        <div class="progress"><div class="progress-fill" style="width:${pct}%"></div></div>
+        <p class="small muted">Học gần nhất: ${fmtDate(s.lastAt)}</p>
+        <div class="small" id="progress-detail-${i}" hidden>${chips}</div>
+      </div>`;
+    }).join('');
+    box.querySelectorAll('[data-progress-toggle]').forEach((el) => el.addEventListener('click', () => {
+      const d = $('progress-detail-' + el.dataset.progressToggle);
+      if (d) d.hidden = !d.hidden;
+    }));
+  } catch (e) { box.innerHTML = '<p>Thất bại: ' + esc(e.message) + '</p>'; }
+}
+$('refreshProgressBtn').addEventListener('click', loadTeacherProgress);
+document.querySelector('[data-view="teacher"]').addEventListener('click', loadTeacherProgress);
+
 /* ---------------------------------------------------------------- Init */
 (function init() {
   refreshAuthUI();
