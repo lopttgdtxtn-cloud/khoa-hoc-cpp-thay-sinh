@@ -718,6 +718,9 @@ int main() {
       };
       ta.addEventListener('input', sync);
       ta.addEventListener('scroll', sync);
+      // Also re-attach after any re-render: guard against double binding.
+      if (ta.dataset.keysBound) return;
+      ta.dataset.keysBound = '1';
       // Tab inserts 4 spaces instead of moving focus; Enter keeps the
       // indent of the current line (one level deeper after '{', and a
       // closing '}' is placed on its own line at the outer level).
