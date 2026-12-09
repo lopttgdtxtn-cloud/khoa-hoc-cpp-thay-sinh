@@ -283,7 +283,13 @@ async function initPersistence() {
   }
   if (remote) {
     if (remote.usersJson && Array.isArray(remote.usersJson.users)) users = remote.usersJson;
-    if (remote.progressJson && typeof remote.progressJson.progress === 'object') store = remote.progressJson;
+    if (remote.progressJson && typeof remote.progressJson.progress === 'object') {
+      store = remote.progressJson;
+      // Old Firestore state predates the practice field; ensure it exists
+      // or judging crashes with "Cannot read properties of undefined".
+      if (!store.progress) store.progress = {};
+      if (!store.practice) store.practice = {};
+    }
     if (remote.sessionsJson && typeof remote.sessionsJson === 'object') {
       sessions.clear();
       for (const [k, v] of Object.entries(remote.sessionsJson)) sessions.set(k, v);
@@ -577,7 +583,7 @@ app.get('/api/teacher/progress', requireAuth, requireTeacher, (req, res) => {
     const passedIds = Object.keys(p).filter((id) => p[id] && p[id].passed);
     const quizDone = Object.values(p).filter((x) => x && typeof x.quizScore === 'number');
     const quizAvg = quizDone.length ? Math.round(quizDone.reduce((s, x) => s + x.quizScore / (x.quizTotal || 1), 0) / quizDone.length * 100) : null;
-    const pr = store.practice[u.username] || {};
+    const pr = (store.practice || {})[u.username] || {};
     const practiceSolved = Object.values(pr).filter((x) => x.total > 0 && x.best >= x.total).length;
     const practiceAttempts = Object.values(pr).reduce((s, x) => s + (x.attempts || 0), 0);
     const lastTimes = [
@@ -698,6 +704,7 @@ app.post('/api/judge', requireAuth, async (req, res) => {
     const scored = results.filter((r) => r.verdict !== 'Ran');
     const accepted = scored.filter((r) => r.verdict === 'Accepted').length;
     // Record the attempt so the teacher can see practice progress.
+    if (!store.practice) store.practice = {};
     const up = store.practice[req.user.username] || (store.practice[req.user.username] = {});
     const prev = up[problemId] || { attempts: 0, best: 0, total: scored.length };
     up[problemId] = {
