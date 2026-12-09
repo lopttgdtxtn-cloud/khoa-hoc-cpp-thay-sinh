@@ -343,3 +343,8 @@ footer .muted { color: #e8b9b9; }
   .topbar { padding: 8px 12px; }
   .lesson-row { flex-wrap: wrap; }
 }
+
+/* Judge result box: always visible, never wiped silently */
+.judge-box { border: 2px solid var(--line); border-radius: 12px; padding: 12px 14px; margin: 10px 0; background: #fff; }
+.judge-box h4 { margin: 4px 0 8px; }
+.judge-box pre { background: #f6f1e7; padding: 8px; border-radius: 6px; overflow-x: auto; white-space: pre-wrap; }

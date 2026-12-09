@@ -715,7 +715,11 @@ async function judgeProblem(problemId, runOnly) {
   const codeEl = $('code-' + problemId);
   const resEl = $('result-' + problemId);
   if (!codeEl || !resEl) return;
-  resEl.innerHTML = '<p class="muted">Đang chấm bằng g++…</p>';
+  // Keep the status visible until a result is really shown, and show the
+  // result inside its own persistent box so nothing can wipe it silently.
+  resEl.innerHTML = '<div class="judge-box"><p class="muted">⏳ Đang chấm bằng g++…</p></div>';
+  const box = resEl.querySelector('.judge-box');
+  const show = (html) => { box.innerHTML = html; };
   let prob = null;
   try {
     const list = await api('/api/practice?lessonId=' + state.currentLesson.id);
@@ -726,21 +730,41 @@ async function judgeProblem(problemId, runOnly) {
     if (runOnly && prob) body.stdin = prob.sampleInput;
     const data = await api('/api/judge', { method: 'POST', body: JSON.stringify(body) });
     if (data.compileError) {
-      resEl.innerHTML = `<div class="test-result"><b class="verdict CompileError">Compile Error</b><pre>${esc(data.compileError)}</pre></div>`;
+      show('<h4>❌ Compile Error — mã chưa biên dịch được</h4>'
+        + '<p><b>Vì sao:</b> g++ báo lỗi khi biên dịch mã của em. Thường là thiếu dấu <code>;</code>, sai tên biến/hàm, thiếu <code>#include</code>, hoặc sai dấu ngoặc.</p>'
+        + '<pre>' + esc(data.compileError) + '</pre>'
+        + '<p class="muted">Em sửa theo dòng lỗi g++ báo (tên file solution.cpp, số dòng) rồi bấm Chấm bài lại nhé.</p>');
       return;
     }
+    if (!data || !Array.isArray(data.results)) {
+      show('<h4>⚠️ Chấm bài thất bại</h4><p>Máy chủ trả về kết quả không đúng định dạng, em bấm Chấm bài lại giúp Thầy. Nếu vẫn vậy, em báo lại cho Thầy nhé.</p>');
+      return;
+    }
+    const total = data.total !== undefined ? data.total : data.results.length;
+    const accepted = data.accepted !== undefined ? data.accepted : data.results.filter((r) => r.verdict === 'Accepted').length;
     let html = '';
-    if (!runOnly && data.total !== undefined) {
-      html += `<p><b>Kết quả: ${data.accepted}/${data.total} test Accepted</b></p>`;
+    if (!runOnly) {
+      html += accepted === total
+        ? '<h4>🎉 Đúng hết ' + accepted + '/' + total + ' test — giỏi lắm!</h4><p>Bài này em đã làm đúng. Sang bài tiếp theo nhé!</p>'
+        : '<h4>📊 Kết quả: ' + accepted + '/' + total + ' test Accepted</h4><p>Chưa đúng hết — xem từng test bên dưới để biết mình sai ở đâu nhé.</p>';
+    } else {
+      html += '<h4>▶️ Kết quả chạy thử</h4>';
     }
     for (const r of data.results) {
-      html += `<div class="test-result"><b>${esc(r.test)}:</b> <span class="verdict ${r.verdict.replace(/ /g, '')}">${esc(r.verdict)}</span>`;
-      if (r.expected !== undefined) html += `<br>Expected:<pre>${esc(r.expected)}</pre>`;
-      html += `Output:<pre>${esc(r.output || '(trống)')}</pre></div>`;
+      const v = r.verdict || '';
+      let why = '';
+      if (v === 'Accepted') why = 'Đúng rồi — output khớp với đáp án.';
+      else if (v === 'Wrong Answer') why = 'Sai rồi — chương trình chạy xong nhưng in ra khác đáp án. Em kiểm tra lại công thức, thứ tự in, và xem có in thừa/thiếu khoảng trắng hay xuống dòng không.';
+      else if (v === 'Time Limit Exceeded') why = 'Quá chậm — chương trình chạy quá 2 giây, có thể do vòng lặp vô hạn hoặc thuật toán quá chậm với dữ liệu lớn. Em kiểm tra điều kiện dừng của vòng lặp và độ phức tạp nhé.';
+      else if (v === 'Runtime Error') why = 'Lỗi khi chạy — chương trình bị dừng giữa chừng, thường do chia cho 0, truy cập ngoài mảng, hoặc tràn bộ nhớ. Em kiểm tra lại chỉ số mảng và phép chia nhé.';
+      else if (v === 'Ran') why = 'Chương trình đã chạy xong với input mẫu.';
+      html += '<div class="test-result"><b>' + esc(r.test) + ':</b> <span class="verdict ' + v.replace(/ /g, '') + '">' + esc(v) + '</span><br>' + why;
+      if (r.expected !== undefined) html += '<br>Đáp án đúng:<pre>' + esc(r.expected) + '</pre>';
+      html += 'Output của em:<pre>' + esc(r.output || '(trống)') + '</pre></div>';
     }
-    resEl.innerHTML = html;
+    show(html);
   } catch (e) {
-    resEl.innerHTML = `<p>Chấm bài thất bại: ${esc(e.message)}</p>`;
+    show('<h4>⚠️ Chấm bài thất bại</h4><p>' + esc(e.message || 'Không rõ nguyên nhân') + '</p><p>Em kiểm tra lại mạng rồi bấm Chấm bài lại nhé. Nếu vẫn vậy, em báo lại cho Thầy.</p>');
   }
 }
 
