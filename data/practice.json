@@ -42,26 +42,26 @@
  {
   "id": "p2a",
   "lessonId": 2,
-  "title": "Tổng n số",
-  "statement": "Cho n và n số nguyên. Tính tổng của chúng.",
-  "inputFormat": "Dòng 1: n (1 <= n <= 10^5). Dòng 2: n số nguyên, mỗi số có |x| <= 10^9.",
-  "outputFormat": "In ra tổng.",
-  "sampleInput": "5\n1 2 3 4 5",
+  "title": "Tổng năm số",
+  "statement": "Cho năm số nguyên, mỗi số viết trên một dòng. Tính tổng của chúng.",
+  "inputFormat": "5 dòng, mỗi dòng một số nguyên, mỗi số có |x| <= 10^9.",
+  "outputFormat": "In ra tổng của năm số.",
+  "sampleInput": "1\n2\n3\n4\n5",
   "sampleOutput": "15",
   "hiddenTests": [
    {
-    "input": "3\n-1 -2 -3",
-    "expected": "-6"
+    "input": "10\n-20\n30\n-40\n50",
+    "expected": "30"
    },
    {
-    "input": "1\n1000000000",
-    "expected": "1000000000"
+    "input": "1000000000\n1000000000\n1000000000\n1000000000\n1000000000",
+    "expected": "5000000000"
    }
   ]
  },
  {
   "id": "p2b",
-  "lessonId": 2,
+  "lessonId": 4,
   "title": "Số lớn nhất",
   "statement": "Cho n và n số nguyên. Tìm số lớn nhất.",
   "inputFormat": "Dòng 1: n (1 <= n <= 10^5). Dòng 2: n số nguyên.",
@@ -70,12 +70,12 @@
   "sampleOutput": "5",
   "hiddenTests": [
    {
-    "input": "4\n-5 -1 -9 -3",
-    "expected": "-1"
+    "expected": "-1",
+    "input": "4\n-5 -1 -9 -3"
    },
    {
-    "input": "1\n-7",
-    "expected": "-7"
+    "expected": "-7",
+    "input": "1\n-7"
    }
   ]
  },
@@ -202,20 +202,24 @@
  {
   "id": "p5c",
   "lessonId": 5,
-  "title": "Đếm số nguyên tố trong dãy",
-  "statement": "Cho n và n số nguyên. Đếm có bao nhiêu số trong dãy là số nguyên tố. Gợi ý: viết một hàm bool laNguyenTo(long long x) rồi gọi lại hàm đó cho từng số trong dãy, thay vì viết lại phép kiểm tra nhiều lần.",
-  "inputFormat": "Dòng 1: n (1 <= n <= 1000). Dòng 2: n số nguyên, mỗi số từ 1 đến 10^9.",
-  "outputFormat": "In ra số lượng số nguyên tố trong dãy.",
-  "sampleInput": "5\n2 3 4 5 6",
-  "sampleOutput": "3",
+  "title": "Đếm số chia hết cho k trong dãy",
+  "statement": "Cho n, k và n số nguyên. Đếm có bao nhiêu số trong dãy chia hết cho k. Gợi ý: viết một hàm bool chiaHet(long long x, long long k) rồi gọi lại hàm đó cho từng số trong dãy, thay vì viết lại phép kiểm tra nhiều lần.",
+  "inputFormat": "Dòng 1: n và k (1 <= n <= 1000, 1 <= k <= 10^9). Dòng 2: n số nguyên, mỗi số có |x| <= 10^9.",
+  "outputFormat": "In ra số lượng số trong dãy chia hết cho k.",
+  "sampleInput": "5 3\n2 3 4 5 6",
+  "sampleOutput": "2",
   "hiddenTests": [
    {
-    "input": "1\n1",
-    "expected": "0"
+    "expected": "1",
+    "input": "1 7\n7"
    },
    {
-    "input": "4\n999999937 1000000007 1000000000 2",
-    "expected": "3"
+    "expected": "2",
+    "input": "4 5\n10 3 15 7"
+   },
+   {
+    "expected": "2",
+    "input": "3 2\n-4 -3 -2"
    }
   ]
  },
@@ -224,18 +228,18 @@
   "lessonId": 6,
   "title": "Lớn nhất và nhỏ nhất",
   "statement": "Cho n và n số nguyên. In ra số lớn nhất và nhỏ nhất.",
-  "inputFormat": "Dòng 1: n. Dòng 2: n số nguyên.",
+  "inputFormat": "Dòng 1: n (1 <= n <= 10^5). Dòng 2: n số nguyên, mỗi số có |x| <= 10^9.",
   "outputFormat": "Dòng 1: số lớn nhất, dòng 2: số nhỏ nhất.",
   "sampleInput": "5\n3 1 4 1 5",
   "sampleOutput": "5\n1",
   "hiddenTests": [
    {
-    "input": "3\n-2 -8 -1",
-    "expected": "-1\n-8"
+    "expected": "-1\n-8",
+    "input": "3\n-2 -8 -1"
    },
    {
-    "input": "1\n42",
-    "expected": "42\n42"
+    "expected": "42\n42",
+    "input": "1\n42"
    }
   ]
  },
@@ -591,7 +595,7 @@
   "id": "p13c",
   "lessonId": 13,
   "title": "Tổng 1 tới n với n rất lớn",
-  "statement": "Cho n tới 10^18. Tính tổng 1 + 2 + ... + n. Chú ý: chạy vòng lặp n lần sẽ quá chậm (với n = 10^18 thì máy phải chạy hàng chục năm), hãy ước lượng độ phức tạp rồi dùng công thức O(1). Tổng có thể vượt 64-bit nên cần dùng __int128 để lưu kết quả.",
+  "statement": "Cho n tới 10^18. Tính tổng 1 + 2 + ... + n. Chú ý: chạy vòng lặp n lần sẽ quá chậm (với n = 10^18 thì máy phải chạy hàng chục năm), hãy ước lượng độ phức tạp rồi dùng công thức O(1). Tổng có thể vượt 64-bit nên cần dùng __int128 để lưu kết quả. Vì cout không in trực tiếp được __int128, hãy viết hàm chuyển __int128 thành chuỗi (lặp chia 10 lấy dư rồi đảo ngược chuỗi) rồi in chuỗi đó.",
   "inputFormat": "Một số nguyên n (1 <= n <= 10^18).",
   "outputFormat": "In ra tổng 1 + 2 + ... + n.",
   "sampleInput": "5",
@@ -612,7 +616,7 @@
   "lessonId": 14,
   "title": "Sắp xếp mảng",
   "statement": "Cho n và n số nguyên. In ra mảng đã sắp xếp tăng dần.",
-  "inputFormat": "Dòng 1: n. Dòng 2: n số nguyên.",
+  "inputFormat": "Dòng 1: n (1 <= n <= 10^5). Dòng 2: n số nguyên, mỗi số có |a_i| <= 10^9.",
   "outputFormat": "In ra n số đã sắp xếp, cách nhau bởi dấu cách.",
   "sampleInput": "5\n4 2 5 1 3",
   "sampleOutput": "1 2 3 4 5",
@@ -652,7 +656,7 @@
   "lessonId": 15,
   "title": "Số xuất hiện nhiều nhất",
   "statement": "Cho n và n số nguyên. Tìm số lần xuất hiện nhiều nhất của một giá trị.",
-  "inputFormat": "Dòng 1: n. Dòng 2: n số nguyên.",
+  "inputFormat": "Dòng 1: n (1 <= n <= 10^5). Dòng 2: n số nguyên, mỗi số có |a_i| <= 10^9.",
   "outputFormat": "In ra số lần xuất hiện nhiều nhất.",
   "sampleInput": "8\n1 2 2 3 3 3 4 4",
   "sampleOutput": "3",
@@ -671,8 +675,8 @@
   "id": "p15b",
   "lessonId": 15,
   "title": "Đếm cặp tổng K",
-  "statement": "Cho n, K và n số nguyên. Đếm số cặp (i, j), i < j, sao cho a[i] + a[j] = K.",
-  "inputFormat": "Dòng 1: n, K (|K| <= 10^9). Dòng 2: n số nguyên.",
+  "statement": "Cho n, K và n số nguyên. Đếm số cặp (i, j), i < j, sao cho a[i] + a[j] = K. Số cặp có thể vượt 32-bit nên dùng long long để lưu đáp án.",
+  "inputFormat": "Dòng 1: n, K (1 <= n <= 10^5, |K| <= 10^9). Dòng 2: n số nguyên, mỗi số có |a_i| <= 10^9.",
   "outputFormat": "In ra số cặp.",
   "sampleInput": "5 7\n1 2 3 4 5",
   "sampleOutput": "2",
@@ -692,7 +696,7 @@
   "lessonId": 16,
   "title": "Tổng đoạn",
   "statement": "Cho mảng n số và q truy vấn. Mỗi truy vấn hỏi tổng đoạn [l, r] (1-based).",
-  "inputFormat": "Dòng 1: n, q. Dòng 2: n số. q dòng tiếp: l, r.",
+  "inputFormat": "Dòng 1: n, q (1 <= n, q <= 10^5). Dòng 2: n số, mỗi số có |a_i| <= 10^9. q dòng tiếp: l, r (1 <= l <= r <= n).",
   "outputFormat": "Mỗi dòng in ra tổng của một truy vấn.",
   "sampleInput": "5 2\n1 2 3 4 5\n1 3\n2 5",
   "sampleOutput": "6\n14",
@@ -732,7 +736,7 @@
   "lessonId": 17,
   "title": "Tìm kiếm nhị phân",
   "statement": "Cho mảng đã sắp xếp tăng dần và số x. Tìm vị trí đầu tiên có giá trị >= x (0-based), hoặc -1 nếu không có.",
-  "inputFormat": "Dòng 1: n, x. Dòng 2: n số đã sắp xếp tăng dần.",
+  "inputFormat": "Dòng 1: n, x (1 <= n <= 10^5, |x| <= 10^9). Dòng 2: n số đã sắp xếp tăng dần, mỗi số có |a_i| <= 10^9.",
   "outputFormat": "In ra vị trí tìm được hoặc -1.",
   "sampleInput": "5 3\n1 3 5 7 9",
   "sampleOutput": "1",
@@ -752,7 +756,7 @@
   "lessonId": 17,
   "title": "Đếm số nhỏ hơn x",
   "statement": "Cho mảng đã sắp xếp tăng dần và số x. Đếm có bao nhiêu số < x.",
-  "inputFormat": "Dòng 1: n, x. Dòng 2: n số đã sắp xếp tăng dần.",
+  "inputFormat": "Dòng 1: n, x (1 <= n <= 10^5, |x| <= 10^9). Dòng 2: n số đã sắp xếp tăng dần, mỗi số có |a_i| <= 10^9.",
   "outputFormat": "In ra số lượng.",
   "sampleInput": "5 6\n1 3 5 7 9",
   "sampleOutput": "3",
@@ -772,7 +776,7 @@
   "lessonId": 18,
   "title": "Cặp tổng K (mảng đã sắp xếp)",
   "statement": "Cho mảng đã sắp xếp tăng dần và K. Đếm số cặp i < j có tổng bằng K.",
-  "inputFormat": "Dòng 1: n, K. Dòng 2: n số đã sắp xếp tăng dần, phân biệt.",
+  "inputFormat": "Dòng 1: n, K (1 <= n <= 10^5, |K| <= 2*10^9). Dòng 2: n số đã sắp xếp tăng dần, phân biệt, mỗi số có |a_i| <= 10^9.",
   "outputFormat": "In ra số cặp.",
   "sampleInput": "5 7\n1 2 3 4 5",
   "sampleOutput": "2",
@@ -792,7 +796,7 @@
   "lessonId": 18,
   "title": "Đoạn dài nhất tổng không vượt S",
   "statement": "Cho mảng n số dương và S. Tìm độ dài đoạn con liên tục dài nhất có tổng <= S.",
-  "inputFormat": "Dòng 1: n, S. Dòng 2: n số nguyên dương.",
+  "inputFormat": "Dòng 1: n, S (1 <= n <= 10^5, 0 <= S <= 10^14). Dòng 2: n số nguyên dương, mỗi số <= 10^9.",
   "outputFormat": "In ra độ dài lớn nhất.",
   "sampleInput": "5 7\n2 1 3 2 1",
   "sampleOutput": "4",
@@ -832,7 +836,7 @@
   "lessonId": 19,
   "title": "Xếp lịch hoạt động",
   "statement": "Cho n hoạt động, mỗi hoạt động có thời gian bắt đầu s và kết thúc e. Chọn nhiều hoạt động nhất sao cho không trùng nhau. Hoạt động kết thúc lúc e thì hoạt động bắt đầu lúc e được chọn tiếp (hai hoạt động chỉ chạm nhau ở đầu mút vẫn tính là không trùng nhau).",
-  "inputFormat": "Dòng 1: n. n dòng tiếp: s, e (0 <= s < e <= 10^9).",
+  "inputFormat": "Dòng 1: n (1 <= n <= 2*10^5). n dòng tiếp: s, e (0 <= s < e <= 10^9).",
   "outputFormat": "In ra số hoạt động tối đa.",
   "sampleInput": "4\n1 3\n2 5\n4 7\n6 8",
   "sampleOutput": "2",
@@ -892,7 +896,7 @@
   "lessonId": 21,
   "title": "Số xuất hiện nhiều nhất (mode)",
   "statement": "Cho n số nguyên trong khoảng 0..100. Tìm số xuất hiện nhiều nhất; nếu có nhiều số cùng tần suất thì lấy số nhỏ nhất.",
-  "inputFormat": "Dòng 1: n. Dòng 2: n số.",
+  "inputFormat": "Dòng 1: n (1 <= n <= 10^5). Dòng 2: n số.",
   "outputFormat": "In ra số đó và số lần xuất hiện, cách nhau bởi dấu cách.",
   "sampleInput": "7\n1 2 2 3 3 3 2",
   "sampleOutput": "2 3",
@@ -912,7 +916,7 @@
   "lessonId": 21,
   "title": "Số còn thiếu",
   "statement": "Cho n số phân biệt trong khoảng 1..n+1. Tìm số còn thiếu.",
-  "inputFormat": "Dòng 1: n. Dòng 2: n số.",
+  "inputFormat": "Dòng 1: n (1 <= n <= 10^5). Dòng 2: n số.",
   "outputFormat": "In ra số còn thiếu.",
   "sampleInput": "4\n1 2 4 5",
   "sampleOutput": "3",
@@ -932,7 +936,7 @@
   "lessonId": 22,
   "title": "Xếp học sinh theo điểm",
   "statement": "Cho n học sinh (tên không dấu, điểm). Xếp theo điểm giảm dần, điểm bằng thì tên tăng dần.",
-  "inputFormat": "Dòng 1: n. n dòng tiếp: tên và điểm.",
+  "inputFormat": "Dòng 1: n (1 <= n <= 10^5). n dòng tiếp: tên (không dấu, không có khoảng trắng, dài tối đa 20 ký tự) và điểm (số nguyên, 0 <= điểm <= 100).",
   "outputFormat": "Mỗi dòng in tên và điểm theo thứ tự đã xếp.",
   "sampleInput": "3\nAn 8\nBinh 9\nChi 7",
   "sampleOutput": "Binh 9\nAn 8\nChi 7",
@@ -952,7 +956,7 @@
   "lessonId": 22,
   "title": "Xếp chuỗi theo độ dài",
   "statement": "Cho n chuỗi (không có khoảng trắng). Xếp theo độ dài tăng dần, dài bằng nhau thì theo thứ tự từ điển.",
-  "inputFormat": "Dòng 1: n. n dòng tiếp: một chuỗi.",
+  "inputFormat": "Dòng 1: n (1 <= n <= 10^5). n dòng tiếp: một chuỗi (không có khoảng trắng, độ dài tối đa 100 ký tự).",
   "outputFormat": "Mỗi dòng in một chuỗi theo thứ tự đã xếp.",
   "sampleInput": "4\nbanana\napple\nkiwi\nfig",
   "sampleOutput": "fig\nkiwi\napple\nbanana",
@@ -1012,7 +1016,7 @@
   "lessonId": 24,
   "title": "Ba lô 0/1",
   "statement": "Cho n món đồ (trọng lượng w, giá trị v) và ba lô sức chứa W. Mỗi món lấy tối đa một lần. Tìm giá trị lớn nhất.",
-  "inputFormat": "Dòng 1: n, W. n dòng tiếp: w, v (1 <= n <= 100, 1 <= W <= 1000).",
+  "inputFormat": "Dòng 1: n, W. n dòng tiếp: w, v (1 <= n <= 100, 1 <= W <= 1000, 1 <= w <= 1000, 1 <= v <= 1000).",
   "outputFormat": "In ra giá trị lớn nhất.",
   "sampleInput": "3 5\n2 3\n3 4\n4 5",
   "sampleOutput": "7",
@@ -1030,20 +1034,20 @@
  {
   "id": "p24b",
   "lessonId": 24,
-  "title": "Đổi tiền đếm cách",
-  "statement": "Cho các mệnh giá xu phân biệt và số tiền S. Đếm số cách đổi S dùng không giới hạn mỗi loại xu (thứ tự các xu không quan trọng). Có đúng 1 cách đổi số tiền 0 (không lấy xu nào).",
-  "inputFormat": "Dòng 1: n, S (số loại xu, số tiền; 1 <= n <= 100, 0 <= S <= 100). Dòng 2: n mệnh giá phân biệt, mỗi mệnh giá 1 <= c <= 100. Đáp án vừa trong 64-bit (số cách tối đa là số phân hoạch của 100, bằng 190569292 < 2^31) nên dùng long long là đủ, không cần lấy modulo.",
-  "outputFormat": "In ra số cách.",
-  "sampleInput": "3 5\n1 2 5",
-  "sampleOutput": "4",
+  "title": "Ví tiền và xu sưu tầm",
+  "statement": "Có n đồng xu sưu tầm, mỗi đồng có mệnh giá c và giá trị sưu tầm v. Ví chỉ chứa tối đa S tiền. Mỗi đồng lấy tối đa một lần. Tìm tổng giá trị sưu tầm lớn nhất có thể bỏ vào ví.",
+  "inputFormat": "Dòng 1: n, S (1 <= n <= 100, 0 <= S <= 1000). n dòng tiếp: c, v (1 <= c <= 1000, 1 <= v <= 1000).",
+  "outputFormat": "In ra tổng giá trị sưu tầm lớn nhất.",
+  "sampleInput": "3 8\n3 5\n4 6\n5 7",
+  "sampleOutput": "12",
   "hiddenTests": [
    {
-    "input": "1 0\n1",
-    "expected": "1"
+    "input": "1 5\n3 10",
+    "expected": "10"
    },
    {
-    "input": "2 4\n1 3",
-    "expected": "2"
+    "input": "4 10\n2 3\n3 4\n4 5\n5 8",
+    "expected": "15"
    }
   ]
  },
@@ -1132,7 +1136,7 @@
   "lessonId": 27,
   "title": "Đếm đảo",
   "statement": "Cho lưới m x n gồm 0 (nước) và 1 (đất). Đếm số đảo (đất kề nhau theo 4 hướng).",
-  "inputFormat": "Dòng 1: m, n. m dòng tiếp: chuỗi n ký tự 0/1.",
+  "inputFormat": "Dòng 1: m, n (1 <= m, n <= 1000). m dòng tiếp: chuỗi n ký tự 0/1.",
   "outputFormat": "In ra số đảo.",
   "sampleInput": "4 5\n11000\n11000\n00100\n00011",
   "sampleOutput": "3",
@@ -1212,7 +1216,7 @@
   "lessonId": 28,
   "title": "Dãy con liên tục có tổng lớn nhất",
   "statement": "Cho dãy n số nguyên (có thể âm). Tìm dãy con liên tục có tổng lớn nhất (dãy con phải có ít nhất một phần tử). Dùng thuật toán Kadane đã học: cur = max(a[i], cur + a[i]).",
-  "inputFormat": "Dòng 1: n (1 <= n <= 200000). Dòng 2: n số nguyên, mỗi số có trị tuyệt đối <= 10^9.",
+  "inputFormat": "Dòng 1: n (1 <= n <= 200000). Dòng 2: n số nguyên, mỗi số có trị tuyệt đối <= 10^9. Tổng của dãy con có thể tới 2*10^14 nên phải dùng long long.",
   "outputFormat": "In ra tổng lớn nhất của một dãy con liên tục.",
   "sampleInput": "8\n-2 1 -3 4 -1 2 1 -5",
   "sampleOutput": "6",
@@ -1224,6 +1228,10 @@
    {
     "input": "1\n1000000000",
     "expected": "1000000000"
+   },
+   {
+    "input": "3\n1000000000 1000000000 1000000000",
+    "expected": "3000000000"
    }
   ]
  },
@@ -1312,7 +1320,7 @@
   "lessonId": 31,
   "title": "Tổng hợp: nguyên tố và tổng",
   "statement": "Cho n. Đếm số nguyên tố <= n, tính tổng của chúng và ƯCLN(n, tổng).",
-  "inputFormat": "Một số nguyên n (1 <= n <= 10^6).",
+  "inputFormat": "Một số nguyên n (1 <= n <= 10^6). Tổng các số nguyên tố tới 10^6 vượt quá 2^31 nên phải dùng long long để lưu tổng.",
   "outputFormat": "In ra ba số: số lượng, tổng, ƯCLN.",
   "sampleInput": "20",
   "sampleOutput": "8 77 1",
@@ -1324,6 +1332,10 @@
    {
     "input": "100",
     "expected": "25 1060 20"
+   },
+   {
+    "input": "1000000",
+    "expected": "78498 37550402023 1"
    }
   ]
  },
@@ -1332,7 +1344,7 @@
   "lessonId": 31,
   "title": "Tổng hợp: ƯCLN của mảng và số nguyên tố",
   "statement": "Cho n và n số nguyên dương. Tính ƯCLN của cả mảng và đếm có bao nhiêu số trong mảng là số nguyên tố.",
-  "inputFormat": "Dòng 1: n. Dòng 2: n số nguyên dương (mỗi số <= 10^6).",
+  "inputFormat": "Dòng 1: n (1 <= n <= 100000). Dòng 2: n số nguyên dương (mỗi số <= 10^6).",
   "outputFormat": "In ra ƯCLN và số lượng số nguyên tố, cách nhau bởi dấu cách.",
   "sampleInput": "4\n6 10 15 30",
   "sampleOutput": "1 0",
@@ -1351,7 +1363,7 @@
   "id": "p15c",
   "lessonId": 15,
   "title": "Tìm cặp tổng K bằng map",
-  "statement": "Cho n, K và n số nguyên. Dùng map (bảng băm) tra cứu để tìm một cặp chỉ số i < j sao cho a[i] + a[j] = K. In ra cặp có i nhỏ nhất; nếu có nhiều j với cùng i thì lấy j nhỏ nhất. Nếu không có cặp nào, in ra -1 -1.",
+  "statement": "Cho n, K và n số nguyên. Dùng map tra cứu để tìm một cặp chỉ số i < j sao cho a[i] + a[j] = K. In ra cặp có i nhỏ nhất; nếu có nhiều j với cùng i thì lấy j nhỏ nhất. Nếu không có cặp nào, in ra -1 -1. Gợi ý: quét mảng từ cuối lên đầu, lưu vào map mỗi giá trị với chỉ số nhỏ nhất đã gặp; sau đó duyệt i từ 1 tới n, tra map để tìm j > i nhỏ nhất có a[j] = K - a[i]; i đầu tiên tìm được cặp là đáp án. Chú ý: nếu duyệt j từ đầu tới cuối rồi tra map các số đã thấy thì sẽ tìm được cặp có j nhỏ nhất, không phải cặp có i nhỏ nhất (với ví dụ mẫu, cách đó cho (3, 4) thay vì (2, 5)).",
   "inputFormat": "Dòng 1: n, K (1 <= n <= 10^5, |K| <= 10^9). Dòng 2: n số nguyên, mỗi số có |a_i| <= 10^9.",
   "outputFormat": "In ra i j (đánh số từ 1) hoặc -1 -1 nếu không có cặp nào.",
   "sampleInput": "5 7\n1 2 3 4 5",
@@ -1364,6 +1376,10 @@
    {
     "input": "3 10\n1 2 3",
     "expected": "-1 -1"
+   },
+   {
+    "input": "4 5\n3 1 4 2",
+    "expected": "1 4"
    }
   ]
  },
@@ -1371,8 +1387,8 @@
   "id": "p15d",
   "lessonId": 15,
   "title": "Đoạn con tổng K (có số âm)",
-  "statement": "Cho mảng n số nguyên (có thể âm) và số K. Đếm số đoạn con liên tục có tổng bằng K.",
-  "inputFormat": "Dòng 1: n, K. Dòng 2: n số nguyên.",
+  "statement": "Cho mảng n số nguyên (có thể âm) và số K. Đếm số đoạn con liên tục có tổng bằng K. Tổng tiền tố có thể vượt 32-bit nên dùng long long cho tổng tiền tố, khóa map và đáp án.",
+  "inputFormat": "Dòng 1: n, K (1 <= n <= 10^5, |K| <= 10^9). Dòng 2: n số nguyên, mỗi số có |a_i| <= 10^9.",
   "outputFormat": "In ra số đoạn con.",
   "sampleInput": "5 3\n1 2 -1 3 0",
   "sampleOutput": "3",
@@ -1392,7 +1408,7 @@
   "lessonId": 19,
   "title": "Số phòng họp ít nhất",
   "statement": "Cho n cuộc họp [bắt đầu, kết thúc). Tìm số phòng ít nhất để xếp tất cả, biết họp kết thúc lúc t và họp bắt đầu lúc t dùng chung phòng được.",
-  "inputFormat": "Dòng 1: n. n dòng tiếp theo, mỗi dòng: bắt đầu kết thúc.",
+  "inputFormat": "Dòng 1: n (1 <= n <= 2*10^5). n dòng tiếp theo, mỗi dòng: bắt đầu kết thúc (0 <= bắt đầu < kết thúc <= 10^9).",
   "outputFormat": "In ra số phòng ít nhất.",
   "sampleInput": "3\n1 4\n2 5\n4 6",
   "sampleOutput": "2",
@@ -1412,7 +1428,7 @@
   "lessonId": 15,
   "title": "Tra cứu giá theo ngày",
   "statement": "Giá sản phẩm thay đổi tại các ngày cho trước. Với mỗi truy vấn ngày d, in giá đang áp dụng (mốc thay đổi gần nhất không vượt quá d), hoặc -1 nếu chưa có mốc nào. Các ngày có thể lặp lại và không nhất thiết tăng dần; nếu một ngày xuất hiện nhiều lần thì mốc sau (dòng sau) ghi đè mốc trước.",
-  "inputFormat": "Dòng 1: m (số mốc thay đổi, 1 <= m <= 10^5). m dòng tiếp theo, mỗi dòng: ngày giá (1 <= ngày <= 10^9, 0 <= giá <= 10^9). Dòng tiếp theo: q (số truy vấn, 1 <= q <= 10^5). q dòng tiếp theo, mỗi dòng: ngày d (1 <= d <= 10^9).",
+  "inputFormat": "Dòng 1: m (số mốc thay đổi, 1 <= m <= 10^5). m dòng tiếp theo, mỗi dòng: ngày giá (1 <= ngày <= 10^9, 0 <= giá <= 10^9). Dòng tiếp theo: q (số truy vấn, 1 <= q <= 10^5). q dòng tiếp theo, mỗi dòng: ngày d (0 <= d <= 10^9).",
   "outputFormat": "Mỗi dòng in giá áp dụng hoặc -1.",
   "sampleInput": "3\n1 100\n5 200\n10 150\n4\n0\n1\n7\n10",
   "sampleOutput": "-1\n100\n200\n150",
