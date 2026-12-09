@@ -718,6 +718,35 @@ int main() {
       };
       ta.addEventListener('input', sync);
       ta.addEventListener('scroll', sync);
+      // Tab inserts 4 spaces instead of moving focus; Enter keeps the
+      // indent of the current line (one level deeper after '{', and a
+      // closing '}' is placed on its own line at the outer level).
+      ta.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Tab') {
+          ev.preventDefault();
+          const s = ta.selectionStart, e = ta.selectionEnd;
+          ta.setRangeText('    ', s, e, 'end');
+          sync();
+          return;
+        }
+        if (ev.key !== 'Enter') return;
+        ev.preventDefault();
+        const s = ta.selectionStart, e = ta.selectionEnd;
+        const before = ta.value.slice(0, s);
+        const after = ta.value.slice(e);
+        const lineStart = before.lastIndexOf('\n') + 1;
+        const line = before.slice(lineStart);
+        const base = (line.match(/^[ \t]*/) || [''])[0].replace(/\t/g, '    ');
+        const open = line.trimEnd().endsWith('{');
+        const indent = base + (open ? '    ' : '');
+        if (open) {
+          ta.setRangeText('\n' + indent + '\n' + base + '}', s, e, 'end');
+          ta.selectionStart = ta.selectionEnd = s + 1 + indent.length;
+        } else {
+          ta.setRangeText('\n' + indent, s, e, 'end');
+        }
+        sync();
+      });
       sync();
     });
   } catch (e) {
