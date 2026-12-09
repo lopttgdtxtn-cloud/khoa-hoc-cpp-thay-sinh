@@ -710,9 +710,13 @@ int main() {
 async function judgeProblem(problemId, runOnly) {
   const codeEl = $('code-' + problemId);
   const resEl = $('result-' + problemId);
-  const prob = await api('/api/practice?lessonId=' + state.currentLesson.id)
-    .then((list) => list.find((p) => p.id === problemId)).catch(() => null);
+  if (!codeEl || !resEl) return;
   resEl.innerHTML = '<p class="muted">Đang chấm bằng g++…</p>';
+  let prob = null;
+  try {
+    const list = await api('/api/practice?lessonId=' + state.currentLesson.id);
+    prob = list.find((p) => p.id === problemId) || null;
+  } catch (_) { /* khong lay duoc de bai: van cham bang code hien co */ }
   try {
     const body = { problemId, code: codeEl.value };
     if (runOnly && prob) body.stdin = prob.sampleInput;
