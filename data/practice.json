@@ -240,6 +240,30 @@
   ]
  },
  {
+  "id": "p6c",
+  "lessonId": 6,
+  "title": "Tổng và lớn nhất trên mảng 2 chiều",
+  "statement": "Cho mảng hai chiều gồm m hàng, n cột. Tính tổng tất cả các phần tử và tìm phần tử lớn nhất trong mảng.",
+  "inputFormat": "Dòng 1: hai số nguyên m n (1 <= m, n <= 100). m dòng tiếp theo, mỗi dòng n số nguyên (|a| <= 10^9).",
+  "outputFormat": "Dòng 1: tổng các phần tử. Dòng 2: phần tử lớn nhất.",
+  "sampleInput": "2 3\n1 2 3\n4 5 6",
+  "sampleOutput": "21\n6",
+  "hiddenTests": [
+   {
+    "input": "1 1\n-7",
+    "expected": "-7\n-7"
+   },
+   {
+    "input": "3 3\n-5 -1 -3\n-2 -9 -4\n-8 -6 -7",
+    "expected": "-45\n-1"
+   },
+   {
+    "input": "2 2\n1000000000 1000000000\n1000000000 1000000000",
+    "expected": "4000000000\n1000000000"
+   }
+  ]
+ },
+ {
   "id": "p7a",
   "lessonId": 7,
   "title": "Đếm nguyên âm",
@@ -356,6 +380,30 @@
    {
     "input": "1000000",
     "expected": "78498"
+   }
+  ]
+ },
+ {
+  "id": "p9c",
+  "lessonId": 9,
+  "title": "Đếm số nguyên tố trong đoạn [L,R]",
+  "statement": "Cho đoạn [L, R]. Đếm số lượng số nguyên tố trong đoạn. Vì R có thể tới 10^12 nên không thể sàng tới R; hãy dùng sàng đoạn (segmented sieve): sàng các số nguyên tố tới sqrt(R) rồi dùng chúng để gạch bỏ hợp số trong đoạn [L, R].",
+  "inputFormat": "Một dòng gồm hai số nguyên L R (1 <= L <= R <= 10^12, R - L <= 10^6).",
+  "outputFormat": "In ra số lượng số nguyên tố trong đoạn [L, R].",
+  "sampleInput": "10 20",
+  "sampleOutput": "4",
+  "hiddenTests": [
+   {
+    "input": "1 10",
+    "expected": "4"
+   },
+   {
+    "input": "999999999000 1000000000000",
+    "expected": "38"
+   },
+   {
+    "input": "14 16",
+    "expected": "0"
    }
   ]
  },

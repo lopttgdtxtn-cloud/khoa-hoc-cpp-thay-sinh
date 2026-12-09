@@ -420,6 +420,9 @@ const ILLUSTRATIONS = [
   { words: ['do thi', 'bfs', 'dfs', 'dijkstra', 'loang', 'thanh phan lien thong'], src: '/img/illustrations/graph-nodes.jpg', caption: 'Đồ thị: BFS lan ra từng lớp, đỉnh gần tới trước, đỉnh xa tới sau.' },
   { words: ['pair', 'cap doi'], src: '/img/illustrations/pair-boxes.jpg', caption: 'Pair là hai giá trị đi cùng nhau trong một cặp.' },
   { words: ['map', 'tu dien', 'dictionary', 'tra cuu'], src: '/img/illustrations/map-table.jpg', caption: 'Map tra cứu giá trị theo khóa, giống như tra từ điển.' },
+  { words: ['nga ba', 're nhanh', 'if else', 'switch', 'toan tu 3 ngoi', '3 ngoi', 'case', 'nhanh else', 'nguong', 'loai gioi', 'in ra gioi', 'in ra kha', 'if'], src: '/img/illustrations/branching-flowchart.jpg', caption: 'Rẽ nhánh: máy hỏi từng điều kiện rồi chọn đúng một đường đi.' },
+  { words: ['nguyen am', 'hat cuom', 'chuoi con', 'substr', 'toupper', 'tolower', 'isalpha', 'isdigit', 'banana', 'npos', 'string'], src: '/img/illustrations/string-beads.jpg', caption: 'Chuỗi là dãy hạt cườm xâu trên sợi dây: mỗi hạt là một ký tự, có vị trí riêng.' },
+  { words: ['luy thua', 'binh phuong lien tiep', 'so mu', 'binh phuong co so', '2 mu 10', '3 mu', 'log b'], src: '/img/illustrations/binary-power.jpg', caption: 'Lũy thừa nhị phân: leo 10 bậc bằng các bước nhảy 1, 2, 4, 8 — bình phương liên tiếp rồi nhân các mảnh cần thiết.' },
   { words: ['bien', 'hang so', 'kieu du lieu', 'chiec hop'], src: '/img/illustrations/variable-box.jpg', caption: 'Biến là một chiếc hộp có dán nhãn, trong hộp đựng một giá trị.' },
   { words: ['vong lap', 'mang', 'chi so', 'lap lai', 'duyet', 'tim kiem', 'for', 'while', 'stack', 'queue', 'con tro'], src: '/img/illustrations/loop-array.jpg', caption: 'Mảng là dãy các ô có chỉ số; vòng lặp duyệt từng ô một.' },
 ];
