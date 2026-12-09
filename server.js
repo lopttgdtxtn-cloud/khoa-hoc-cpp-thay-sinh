@@ -651,9 +651,13 @@ app.post('/api/judge', requireAuth, async (req, res) => {
       return res.json({ ok: true, compileError: compiled.stderr.slice(0, 3000), results: [] });
     }
     const results = [];
-    for (const t of tests) {
+    // Run tests in parallel: each test is a separate process, so the
+    // total wait is the slowest test, not the sum of all tests.
+    const runs = await Promise.all(tests.map((t) => runWithTimeout(exe, t.input, 2000)));
+    for (let i = 0; i < tests.length; i++) {
+      const t = tests[i];
+      const run = runs[i];
       // 2s limit per test, enforced by runWithTimeout.
-      const run = await runWithTimeout(exe, t.input, 2000);
       let verdict;
       let got = (run.stdout || '').trim();
       if (run.timedOut) verdict = 'Time Limit Exceeded';
