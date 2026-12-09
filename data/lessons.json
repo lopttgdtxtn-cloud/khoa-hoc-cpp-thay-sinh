@@ -3891,7 +3891,7 @@
     "q": "Nhân số lớn (string) với số nhỏ thì nhân theo thứ tự nào?",
     "options": [
      "Từ trái sang phải",
-     "Từ phải sang trái, nhớ phần dư",
+     "Từ phải sang trái, mang theo số nhớ",
      "Nhân chữ số đầu với chữ số cuối",
      "Không có thứ tự"
     ],
