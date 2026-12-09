@@ -959,7 +959,7 @@ document.querySelector('[data-view="teacher"]').addEventListener('click', loadTe
   $('homeStats').innerHTML = `
     <div class="stat"><b>31</b> bài học</div>
     <div class="stat"><b>5</b> phần</div>
-    <div class="stat"><b>66</b> bài thực hành</div>
+    <div class="stat"><b>68</b> bài thực hành</div>
     <div class="stat"><b>2/3</b> số câu để qua bài</div>`;
   if (state.token) {
     loadProgress().then(loadLessons).catch(() => {});
