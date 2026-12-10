@@ -67,6 +67,10 @@ const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 function termHtml(sentence) {
   const i = sentence.indexOf(':');
   if (i > 0 && i <= 45) return '<code>' + esc(sentence.slice(0, i)) + '</code>' + esc(sentence.slice(i));
+  // Không có dấu ":" thì vẫn tô dạng mã cho thuật ngữ đầu câu nếu nó là mã,
+  // ví dụ "find(key) trả iterator..." -> find(key) hiện dạng mã.
+  const first = sentence.split(/\s+/, 1)[0] || '';
+  if (/[(\[<]/.test(first) || first.includes('::')) return '<code>' + esc(first) + '</code>' + esc(sentence.slice(first.length));
   return esc(sentence);
 }
 function renderTheory(theory) {
