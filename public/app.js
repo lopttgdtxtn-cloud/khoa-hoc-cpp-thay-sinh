@@ -54,6 +54,7 @@ const state = {
   autoplayTimer: null,   // lesson narration auto-advance timer
   autoplayOn: false,
   homeAutoplay: true,    // home welcome-line rotation
+  practiceById: {},      // {problemId: problem incl. solution}
 };
 
 const $ = (id) => document.getElementById(id);
@@ -668,18 +669,26 @@ function renderQuiz() {
 }
 
 /* ---------------------------------------------------------------- Practice */
+function diffBadge(p) {
+  const map = { 'de': ['diff-de', 'Dễ'], 'trung-binh': ['diff-tb', 'Trung bình'], 'kho': ['diff-kho', 'Khó'] };
+  const m = map[p.difficulty];
+  if (!m) return '';
+  return ` <span class="badge ${m[0]}">${m[1]}</span>`;
+}
+
 async function loadPracticeFor(lessonId) {
   const box = $('practiceBox');
   if (!box) return;
   try {
     const problems = await api('/api/practice?lessonId=' + lessonId);
+    problems.forEach((p) => { state.practiceById[p.id] = p; });
     if (!problems.length) {
       box.innerHTML = `<h3>💻 Thực hành — Bài ${lessonId}</h3><p class="muted">Chưa có bài tập cho bài này.</p>`;
       return;
     }
     box.innerHTML = `<h3>💻 Thực hành — Bài ${lessonId} (${problems.length} bài)</h3>` + problems.map((p) => `
       <div class="card" id="prob-${p.id}">
-        <h4>${esc(p.id)} — ${esc(p.title)}</h4>
+        <h4>${esc(p.id)} — ${esc(p.title)}${diffBadge(p)}</h4>
         <p>${esc(p.statement)}</p>
         <p><b>Input:</b> ${esc(p.inputFormat)}</p>
         <p><b>Output:</b> ${esc(p.outputFormat)}</p>
@@ -697,14 +706,19 @@ int main() {
         <div class="row">
           <button class="btn primary" data-judge="${p.id}">Chấm bài</button>
           <button class="btn" data-run="${p.id}">Chạy thử với input mẫu</button>
+          <button class="btn" data-solution="${p.id}">📖 Xem lời giải${isSolved(p.id) ? ' ✅' : ''}</button>
         </div>
         <div id="result-${p.id}"></div>
+        <div id="solution-${p.id}"></div>
       </div>`).join('');
     box.querySelectorAll('[data-judge]').forEach((b) => {
       b.addEventListener('click', () => judgeProblem(b.dataset.judge, false));
     });
     box.querySelectorAll('[data-run]').forEach((b) => {
       b.addEventListener('click', () => judgeProblem(b.dataset.run, true));
+    });
+    box.querySelectorAll('[data-solution]').forEach((b) => {
+      b.addEventListener('click', () => showSolution(b.dataset.solution));
     });
     // Syntax-highlighted editor: a highlighted <pre> sits behind the
     // transparent textarea; both share font/padding so they line up.
@@ -757,6 +771,39 @@ int main() {
   }
 }
 
+/* Lời giải: chỉ mở sau khi học sinh đã làm đúng hết các test của bài đó
+   ít nhất một lần. Trạng thái đã qua lưu ở localStorage để mở lại trang vẫn
+   xem được (server có lưu tiến trình thực hành nhưng chưa có endpoint lấy
+   tiến trình của chính học sinh nên chưa dùng được). */
+function isSolved(problemId) {
+  try { return localStorage.getItem('cpp_solved_' + problemId) === '1'; } catch (_) { return false; }
+}
+function markSolved(problemId) {
+  try { localStorage.setItem('cpp_solved_' + problemId, '1'); } catch (_) { /* bo qua */ }
+  const btn = document.querySelector('[data-solution="' + problemId + '"]');
+  if (btn && !btn.textContent.includes('✅')) btn.textContent += ' ✅';
+}
+function showSolution(problemId) {
+  const solEl = $('solution-' + problemId);
+  if (!solEl) return;
+  const prob = state.practiceById[problemId];
+  if (!prob || !prob.solution) {
+    solEl.innerHTML = '<div class="solution-box"><p>Chưa có lời giải cho bài này.</p></div>';
+    return;
+  }
+  if (!isSolved(problemId)) {
+    solEl.innerHTML = '<div class="solution-box"><p>🔒 Em hãy tự làm bài này đúng hết các test rồi hãy xem lời giải nhé — xem trước sẽ mất hay! Bấm <b>Chấm bài</b> và làm đúng ' + (prob.hiddenCount + 1) + ' test (1 test mẫu + ' + prob.hiddenCount + ' test ẩn) để mở lời giải.</p></div>';
+    return;
+  }
+  const s = prob.solution;
+  const nl = (t) => esc(t || '').replace(/\n/g, '<br>');
+  solEl.innerHTML = '<div class="solution-box"><h4>📖 Lời giải — ' + esc(prob.id) + ' ' + esc(prob.title) + '</h4>'
+    + '<p><b>Hướng làm:</b></p><p>' + nl(s.approach) + '</p>'
+    + '<p><b>Mã C++ mẫu:</b></p><pre class="solution-code">' + highlightCpp(s.code || '') + '</pre>'
+    + '<p><b>Độ phức tạp:</b> ' + nl(s.complexity) + '</p>'
+    + '<p><b>Lỗi hay gặp:</b></p><p>' + nl(s.pitfalls) + '</p></div>';
+}
+
 async function judgeProblem(problemId, runOnly) {
   const codeEl = $('code-' + problemId);
   const resEl = $('result-' + problemId);
@@ -788,6 +835,7 @@ async function judgeProblem(problemId, runOnly) {
     }
     const total = data.total !== undefined ? data.total : data.results.length;
     const accepted = data.accepted !== undefined ? data.accepted : data.results.filter((r) => r.verdict === 'Accepted').length;
+    if (!runOnly && accepted === total) markSolved(problemId);
     let html = '';
     if (!runOnly) {
       html += accepted === total
@@ -959,7 +1007,7 @@ document.querySelector('[data-view="teacher"]').addEventListener('click', loadTe
   $('homeStats').innerHTML = `
     <div class="stat"><b>31</b> bài học</div>
     <div class="stat"><b>5</b> phần</div>
-    <div class="stat"><b>71</b> bài thực hành</div>
+    <div class="stat"><b>155</b> bài thực hành</div>
     <div class="stat"><b>2/3</b> số câu để qua bài</div>`;
   if (state.token) {
     loadProgress().then(loadLessons).catch(() => {});

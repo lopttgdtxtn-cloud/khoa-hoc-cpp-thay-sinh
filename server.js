@@ -370,7 +370,7 @@ app.get('/api/practice', requireAuth, (req, res) => {
     id: p.id, lessonId: p.lessonId, title: p.title,
     statement: p.statement, inputFormat: p.inputFormat,
     outputFormat: p.outputFormat, sampleInput: p.sampleInput,
-    sampleOutput: p.sampleOutput,
+    sampleOutput: p.sampleOutput, difficulty: p.difficulty, solution: p.solution,
     hiddenCount: p.hiddenTests.length,
   })));
 });

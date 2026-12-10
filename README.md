@@ -1,7 +1,7 @@
 # Khóa học C++ cùng Thầy Sinh
 
 Web app học lập trình C++ cho học sinh: **31 bài học** trong 5 phần, Thầy Sinh
-dẫn chuyện, trắc nghiệm qua bài đạt 2/3 số câu, **62 bài thực hành** chấm bằng g++ thật
+dẫn chuyện, trắc nghiệm qua bài đạt 2/3 số câu, **155 bài thực hành** chấm bằng g++ thật
 (test mẫu + test ẩn, giới hạn 2 giây/test), giáo viên tạo tài khoản học sinh
 theo lô.
 
@@ -75,7 +75,7 @@ public/
   img/               Ảnh Thầy Sinh (nền trong suốt)
 data/
   lessons.json       31 bài học (dẫn chuyện, lý thuyết, chạy tay, mã mẫu, quiz)
-  practice.json      62 bài thực hành (test mẫu + test ẩn đã chạy bằng g++)
+  practice.json      155 bài thực hành (test mẫu + test ẩn đã chạy bằng g++)
   users.json         Runtime — tài khoản (hash scrypt), không commit
   store.json         Runtime — tiến trình học, không commit
 scripts/
