@@ -60,6 +60,42 @@ const state = {
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
+// Lý thuyết trong data là một đoạn dài; tách thành từng ý riêng cho dễ đọc:
+// mỗi câu một dòng, thuật ngữ đầu câu in đậm dạng mã, phần "N mẫu ứng dụng:
+// (1)... (2)..." tách thành danh sách có số thứ tự thật thay vì ghi (1) (2)
+// inline trong đoạn văn.
+function termHtml(sentence) {
+  const i = sentence.indexOf(':');
+  if (i > 0 && i <= 45) return '<code>' + esc(sentence.slice(0, i)) + '</code>' + esc(sentence.slice(i));
+  return esc(sentence);
+}
+function renderTheory(theory) {
+  if (!theory) return '';
+  const sentences = String(theory).split(/(?<=\.)\s+(?=[A-ZÀ-Ỹa-z0-9\(\[])/).map((s) => s.trim()).filter(Boolean);
+  const items = [];
+  for (let i = 0; i < sentences.length; i++) {
+    const s = sentences[i];
+    // "(N)" chỉ tính là số thứ tự mẫu khi đứng đầu câu hoặc sau khoảng trắng/dấu ":"
+    // — "O(1)" trong "trung bình O(1)" không phải số thứ tự.
+    const m = s.match(/(?:^|[\s:])\(\d+\)/);
+    if (m) {
+      const at = m.index + m[0].indexOf('(');
+      // Khối "N mẫu ứng dụng: (1)... (2)...": phần trước "(1)" là lời dẫn,
+      // mỗi "(N)" tiếp theo là một mẫu, kể cả khi nó nằm ở câu sau.
+      const intro = s.slice(0, at).trim();
+      const pats = [s.slice(at).replace(/^\(\d+\)\s*/, '').trim()];
+      while (i + 1 < sentences.length && /^\(\d+\)\s*/.test(sentences[i + 1])) {
+        i++;
+        pats.push(sentences[i].replace(/^\(\d+\)\s*/, '').trim());
+      }
+      items.push('<li>' + termHtml(intro) + '<ol class="patterns">' + pats.map((p) => '<li>' + termHtml(p) + '</li>').join('') + '</ol></li>');
+    } else {
+      items.push('<li>' + termHtml(s) + '</li>');
+    }
+  }
+  return '<ul class="theory-list">' + items.join('') + '</ul>';
+}
+
 function api(path, opts = {}) {
   const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
   if (state.token) headers.Authorization = 'Bearer ' + state.token;
@@ -448,13 +484,13 @@ function stopAutoplay() {
   if (state.autoplayTimer) { clearInterval(state.autoplayTimer); state.autoplayTimer = null; }
   state.autoplayOn = false;
   const b = $('autoPlayBtn');
-  if (b) b.textContent = '▶ Tự chạy';
+  if (b) b.textContent = 'Tự chạy';
 }
 function startAutoplay() {
   stopAutoplay();
   state.autoplayOn = true;
   const b = $('autoPlayBtn');
-  if (b) b.textContent = '⏸ Dừng';
+  if (b) b.textContent = 'Dừng';
   state.autoplayTimer = setInterval(() => {
     const l = state.currentLesson;
     if (!l || document.querySelector('#view-lesson').hidden) { stopAutoplay(); return; }
@@ -494,17 +530,17 @@ function renderLesson() {
   const boardCode = l.code ? l.code.split('\n').slice(0, 6).join('\n') : '';
   const ill = illustrationFor(n[idx]);
   const visualHtml = ill
-    ? `<div class="visual-title">🖼 Minh họa lời Thầy</div>
+    ? `<div class="visual-title">Minh họa lời Thầy</div>
        <img class="visual-illustration" src="${ill.src}" alt="Minh họa: ${esc(ill.caption)}">
        <p class="visual-caption">${esc(ill.caption)}</p>`
-    : `<div class="visual-title">💻 Mã mẫu trên bảng</div>
+    : `<div class="visual-title">Mã mẫu trên bảng</div>
        <pre class="board-code">${highlightCpp(boardCode)}</pre>`;
   box.innerHTML = `
     <div class="stage" style="background-image: url('${backgroundFor(l)}')">
       <div class="stage-inner">
         <div class="title-banner">
           <h2>Bài ${l.id}. ${esc(l.title)}</h2>
-          <p class="stage-sub">Phần ${l.part} · ${n.length} câu dẫn chuyện · ${l.quiz.length} câu trắc nghiệm</p>
+          <p class="stage-sub">Phần ${l.part}<br>${n.length} câu giảng và ${l.quiz.length} câu trắc nghiệm</p>
         </div>
         <div class="stage-mid">
           <div class="visual-card">
@@ -518,40 +554,40 @@ function renderLesson() {
           <span class="namebox">Thầy Sinh</span>
           <p class="dialogue-text">${esc(n[idx])}</p>
           <div class="dialogue-footer">
-            ${idx > 0 ? '<button class="btn" id="narrPrev">← Câu trước</button>' : ''}
-            <button class="btn primary" id="narrNext">${last ? 'Vào lý thuyết ↓' : 'Câu tiếp theo →'}</button>
-            <button class="btn" id="autoPlayBtn">${state.autoplayOn ? '⏸ Dừng' : '▶ Tự chạy'}</button>
+            ${idx > 0 ? '<button class="btn" id="narrPrev">Câu trước</button>' : ''}
+            <button class="btn primary" id="narrNext">${last ? 'Vào lý thuyết' : 'Câu tiếp theo'}</button>
+            <button class="btn" id="autoPlayBtn">${state.autoplayOn ? 'Dừng' : 'Tự chạy'}</button>
             <span class="step-label">Câu ${idx + 1}/${n.length}</span>
             <div class="progress"><div class="progress-fill" style="width:${pct}%"></div></div>
           </div>
         </div>
         ${last ? `
         <div class="pill-row">
-          <a class="pill" href="#sec-theory">📖 Lý thuyết</a>
-          <a class="pill" href="#sec-code">💻 Mã C++</a>
-          <a class="pill" href="#sec-quiz">📝 Trắc nghiệm</a>
-          <a class="pill" href="#sec-practice">💻 Thực hành</a>
+          <a class="pill" href="#sec-theory">1. Lý thuyết</a>
+          <a class="pill" href="#sec-code">2. Mã C++</a>
+          <a class="pill" href="#sec-quiz">3. Trắc nghiệm</a>
+          <a class="pill" href="#sec-practice">4. Thực hành</a>
         </div>` : ''}
       </div>
     </div>
     ${last ? `
     <div class="lesson-body">
-    <div class="card" id="sec-theory"><h3>📖 Lý thuyết</h3><p>${esc(l.theory)}</p>
-      <h3>🔍 Ví dụ</h3><p>${esc(l.example)}</p>
-      <h3>✏️ Chạy tay từng bước</h3>
+    <div class="card" id="sec-theory"><h3>1. Lý thuyết</h3>${renderTheory(l.theory)}
+      <h3>Ví dụ</h3><p>${esc(l.example)}</p>
+      <h3>Chạy tay từng bước</h3>
       <ol class="trace">${l.handTrace.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
     </div>
     <div class="card" id="sec-code">
-      <div class="code-head"><h3>💻 Mã C++ mẫu</h3>
-      <button class="btn copy-btn" id="copyCodeBtn">📋 Copy mã</button></div>
+      <div class="code-head"><h3>2. Mã C++ mẫu</h3>
+      <button class="btn copy-btn" id="copyCodeBtn">Copy mã</button></div>
       <pre class="code-block"><code>${highlightCpp(l.code)}</code></pre>
       <p><b>Input mẫu:</b></p><pre class="io-block">${esc(l.codeInput)}</pre>
       <p><b>Output:</b></p><pre class="io-block">${esc(l.codeOutput)}</pre>
     </div>
-    <div class="card" id="sec-mistakes"><h3>⚠️ Lỗi hay gặp</h3><ul>${l.mistakes.map((m) => `<li>${esc(m)}</li>`).join('')}</ul>
-      <h3>💡 Mẹo ghi nhớ</h3><p>${esc(l.tip)}</p></div>
+    <div class="card" id="sec-mistakes"><h3>Lỗi hay gặp</h3><ul>${l.mistakes.map((m) => `<li>${esc(m)}</li>`).join('')}</ul>
+      <h3>Mẹo ghi nhớ</h3><p>${esc(l.tip)}</p></div>
     <div class="card" id="sec-quiz"><div id="quizBox"></div></div>
-    <div class="card" id="sec-practice"><div id="practiceBox"><h3>💻 Thực hành — Bài ${l.id}</h3><p class="muted">Đang tải bài tập…</p></div></div>
+    <div class="card" id="sec-practice"><div id="practiceBox"><h3>4. Thực hành — Bài ${l.id}</h3><p class="muted">Đang tải bài tập…</p></div></div>
     </div>
     ` : ''}`;
   $('narrNext').addEventListener('click', () => {
@@ -575,7 +611,7 @@ function renderLesson() {
       } catch (e) {
         copyBtn.textContent = 'Copy thất bại — bôi đen mã để copy tay';
       }
-      setTimeout(() => { copyBtn.textContent = '📋 Copy mã'; }, 2000);
+      setTimeout(() => { copyBtn.textContent = 'Copy mã'; }, 2000);
     });
   }
   if (last) {
@@ -611,7 +647,7 @@ function renderQuiz() {
   }
   const quiz = state.quiz;
   const need = Math.ceil((2 / 3) * quiz.questions.length); // pass = 2/3 số câu
-  let html = `<h3>📝 Trắc nghiệm — cần đạt 2/3 số câu để qua bài</h3>`;
+  let html = `<h3>3. Trắc nghiệm — cần đạt 2/3 số câu để qua bài</h3>`;
   quiz.questions.forEach((item, qi) => {
     html += `<div class="quiz-q"><p><b>Câu ${qi + 1}.</b> ${esc(item.q).replace(/\n/g, '<br>')}</p>`;
     item.options.forEach((opt, oi) => {
@@ -623,7 +659,7 @@ function renderQuiz() {
       }
       html += `<button class="${cls}" data-q="${qi}" data-o="${oi}" ${quiz.done ? 'disabled' : ''}>${esc(opt)}</button>`;
     });
-    if (quiz.done) html += `<p class="explain">${quiz.picked[qi] === item.answer ? '✅ Đúng. ' : '❌ Chưa đúng. '}${esc(item.explain)}</p>`;
+    if (quiz.done) html += `<p class="explain">${quiz.picked[qi] === item.answer ? '<span class="explain-ok">Đúng.</span> ' : '<span class="explain-bad">Chưa đúng.</span> '}${esc(item.explain)}</p>`;
     html += '</div>';
   });
   if (!quiz.done) {
@@ -631,10 +667,10 @@ function renderQuiz() {
       <button class="btn" id="quizRetry">Tráo lại câu hỏi</button>`;
   } else {
     const passed = quiz.score >= need;
-    html += `<p><b>Kết quả: ${quiz.score}/${quiz.questions.length}</b> — ${passed ? '🎉 Đạt! Bài tiếp theo đã mở.' : 'Chưa đạt. Hãy ôn lại lý thuyết rồi làm lại (câu hỏi sẽ tráo lại).'}</p>`;
+    html += `<p><b>Kết quả: ${quiz.score}/${quiz.questions.length}</b> — ${passed ? 'Đạt! Bài tiếp theo đã mở.' : 'Chưa đạt. Hãy ôn lại lý thuyết rồi làm lại (câu hỏi sẽ tráo lại).'}</p>`;
     html += '<button class="btn" id="quizRetry">Làm lại (tráo câu hỏi và đáp án)</button>';
     if (passed && state.currentLesson.id < 31) {
-      html += ' <button class="btn primary" id="quizNextLesson">Sang bài tiếp theo →</button>';
+      html += ' <button class="btn primary" id="quizNextLesson">Sang bài tiếp theo</button>';
     }
   }
   box.innerHTML = html;
@@ -683,17 +719,17 @@ async function loadPracticeFor(lessonId) {
     const problems = await api('/api/practice?lessonId=' + lessonId);
     problems.forEach((p) => { state.practiceById[p.id] = p; });
     if (!problems.length) {
-      box.innerHTML = `<h3>💻 Thực hành — Bài ${lessonId}</h3><p class="muted">Chưa có bài tập cho bài này.</p>`;
+      box.innerHTML = `<h3>4. Thực hành — Bài ${lessonId}</h3><p class="muted">Chưa có bài tập cho bài này.</p>`;
       return;
     }
-    box.innerHTML = `<h3>💻 Thực hành — Bài ${lessonId} (${problems.length} bài)</h3>` + problems.map((p) => `
+    box.innerHTML = `<h3>4. Thực hành — Bài ${lessonId} (${problems.length} bài)</h3>` + problems.map((p) => `
       <div class="card" id="prob-${p.id}">
         <h4>${esc(p.id)} — ${esc(p.title)}${diffBadge(p)}</h4>
         <p>${esc(p.statement)}</p>
         <p><b>Input:</b> ${esc(p.inputFormat)}</p>
         <p><b>Output:</b> ${esc(p.outputFormat)}</p>
-        <p><b>Ví dụ input:</b></p><pre>${esc(p.sampleInput)}</pre>
-        <p><b>Ví dụ output:</b></p><pre>${esc(p.sampleOutput)}</pre>
+        <p><b>Ví dụ input:</b></p><pre class="sample-io">${esc(p.sampleInput)}</pre>
+        <p><b>Ví dụ output:</b></p><pre class="sample-io">${esc(p.sampleOutput)}</pre>
         <p class="muted small">Chấm với test mẫu + ${p.hiddenCount} test ẩn, giới hạn 2 giây/test.</p>
         <div class="code-edit-wrap"><pre class="code-highlight" id="hl-${p.id}" aria-hidden="true"></pre><textarea class="code-editor" id="code-${p.id}" spellcheck="false">#include &lt;bits/stdc++.h&gt;
 using namespace std;
@@ -706,7 +742,7 @@ int main() {
         <div class="row">
           <button class="btn primary" data-judge="${p.id}">Chấm bài</button>
           <button class="btn" data-run="${p.id}">Chạy thử với input mẫu</button>
-          <button class="btn" data-solution="${p.id}">📖 Xem lời giải${isSolved(p.id) ? ' ✅' : ''}</button>
+          <button class="btn" data-solution="${p.id}">Xem lời giải${isSolved(p.id) ? ' (đã làm đúng)' : ''}</button>
         </div>
         <div id="result-${p.id}"></div>
         <div id="solution-${p.id}"></div>
@@ -767,7 +803,7 @@ int main() {
       sync();
     });
   } catch (e) {
-    box.innerHTML = `<h3>💻 Thực hành — Bài ${lessonId}</h3><p>Không tải được bài tập: ${esc(e.message)}</p>`;
+    box.innerHTML = `<h3>4. Thực hành — Bài ${lessonId}</h3><p>Không tải được bài tập: ${esc(e.message)}</p>`;
   }
 }
 
@@ -781,7 +817,7 @@ function isSolved(problemId) {
 function markSolved(problemId) {
   try { localStorage.setItem('cpp_solved_' + problemId, '1'); } catch (_) { /* bo qua */ }
   const btn = document.querySelector('[data-solution="' + problemId + '"]');
-  if (btn && !btn.textContent.includes('✅')) btn.textContent += ' ✅';
+  if (btn && !btn.textContent.includes('đã làm đúng')) btn.textContent += ' (đã làm đúng)';
 }
 function showSolution(problemId) {
   const solEl = $('solution-' + problemId);
@@ -792,12 +828,12 @@ function showSolution(problemId) {
     return;
   }
   if (!isSolved(problemId)) {
-    solEl.innerHTML = '<div class="solution-box"><p>🔒 Em hãy tự làm bài này đúng hết các test rồi hãy xem lời giải nhé — xem trước sẽ mất hay! Bấm <b>Chấm bài</b> và làm đúng ' + (prob.hiddenCount + 1) + ' test (1 test mẫu + ' + prob.hiddenCount + ' test ẩn) để mở lời giải.</p></div>';
+    solEl.innerHTML = '<div class="solution-box"><p>Em hãy tự làm bài này đúng hết các test rồi hãy xem lời giải nhé — xem trước sẽ mất hay! Bấm <b>Chấm bài</b> và làm đúng ' + (prob.hiddenCount + 1) + ' test (1 test mẫu + ' + prob.hiddenCount + ' test ẩn) để mở lời giải.</p></div>';
     return;
   }
   const s = prob.solution;
   const nl = (t) => esc(t || '').replace(/\n/g, '<br>');
-  solEl.innerHTML = '<div class="solution-box"><h4>📖 Lời giải — ' + esc(prob.id) + ' ' + esc(prob.title) + '</h4>'
+  solEl.innerHTML = '<div class="solution-box"><h4>Lời giải — ' + esc(prob.id) + ' ' + esc(prob.title) + '</h4>'
     + '<p><b>Hướng làm:</b></p><p>' + nl(s.approach) + '</p>'
     + '<p><b>Mã C++ mẫu:</b></p><pre class="solution-code">' + highlightCpp(s.code || '') + '</pre>'
     + '<p><b>Độ phức tạp:</b> ' + nl(s.complexity) + '</p>'
@@ -810,7 +846,7 @@ async function judgeProblem(problemId, runOnly) {
   if (!codeEl || !resEl) return;
   // Keep the status visible until a result is really shown, and show the
   // result inside its own persistent box so nothing can wipe it silently.
-  resEl.innerHTML = '<div class="judge-box"><p class="muted">⏳ Đang chấm bằng g++…</p></div>';
+  resEl.innerHTML = '<div class="judge-box"><p class="muted">Đang chấm bằng g++…</p></div>';
   const box = resEl.querySelector('.judge-box');
   const show = (html) => { box.innerHTML = html; };
   let prob = null;
@@ -823,14 +859,14 @@ async function judgeProblem(problemId, runOnly) {
     if (runOnly && prob) body.stdin = prob.sampleInput;
     const data = await api('/api/judge', { method: 'POST', body: JSON.stringify(body) });
     if (data.compileError) {
-      show('<h4>❌ Compile Error — mã chưa biên dịch được</h4>'
+      show('<h4>Compile Error — mã chưa biên dịch được</h4>'
         + '<p><b>Vì sao:</b> g++ báo lỗi khi biên dịch mã của em. Thường là thiếu dấu <code>;</code>, sai tên biến/hàm, thiếu <code>#include</code>, hoặc sai dấu ngoặc.</p>'
         + '<pre>' + esc(data.compileError) + '</pre>'
         + '<p class="muted">Em sửa theo dòng lỗi g++ báo (tên file solution.cpp, số dòng) rồi bấm Chấm bài lại nhé.</p>');
       return;
     }
     if (!data || !Array.isArray(data.results)) {
-      show('<h4>⚠️ Chấm bài thất bại</h4><p>Máy chủ trả về kết quả không đúng định dạng, em bấm Chấm bài lại giúp Thầy. Nếu vẫn vậy, em báo lại cho Thầy nhé.</p>');
+      show('<h4>Chấm bài thất bại</h4><p>Máy chủ trả về kết quả không đúng định dạng, em bấm Chấm bài lại giúp Thầy. Nếu vẫn vậy, em báo lại cho Thầy nhé.</p>');
       return;
     }
     const total = data.total !== undefined ? data.total : data.results.length;
@@ -839,10 +875,10 @@ async function judgeProblem(problemId, runOnly) {
     let html = '';
     if (!runOnly) {
       html += accepted === total
-        ? '<h4>🎉 Đúng hết ' + accepted + '/' + total + ' test — giỏi lắm!</h4><p>Bài này em đã làm đúng. Sang bài tiếp theo nhé!</p>'
-        : '<h4>📊 Kết quả: ' + accepted + '/' + total + ' test Accepted</h4><p>Chưa đúng hết — xem từng test bên dưới để biết mình sai ở đâu nhé.</p>';
+        ? '<h4>Đúng hết ' + accepted + '/' + total + ' test — giỏi lắm!</h4><p>Bài này em đã làm đúng. Sang bài tiếp theo nhé!</p>'
+        : '<h4>Kết quả: ' + accepted + '/' + total + ' test Accepted</h4><p>Chưa đúng hết — xem từng test bên dưới để biết mình sai ở đâu nhé.</p>';
     } else {
-      html += '<h4>▶️ Kết quả chạy thử</h4>';
+      html += '<h4>Kết quả chạy thử</h4>';
     }
     for (const r of data.results) {
       const v = r.verdict || '';
@@ -852,13 +888,13 @@ async function judgeProblem(problemId, runOnly) {
       else if (v === 'Time Limit Exceeded') why = 'Quá chậm — chương trình chạy quá 2 giây, có thể do vòng lặp vô hạn hoặc thuật toán quá chậm với dữ liệu lớn. Em kiểm tra điều kiện dừng của vòng lặp và độ phức tạp nhé.';
       else if (v === 'Runtime Error') why = 'Lỗi khi chạy — chương trình bị dừng giữa chừng, thường do chia cho 0, truy cập ngoài mảng, hoặc tràn bộ nhớ. Em kiểm tra lại chỉ số mảng và phép chia nhé.';
       else if (v === 'Ran') why = 'Chương trình đã chạy xong với input mẫu.';
-      html += '<div class="test-result"><b>' + esc(r.test) + ':</b> <span class="verdict ' + v.replace(/ /g, '') + '">' + esc(v) + '</span><br>' + why;
+      html += '<div class="test-result ' + (v === 'Accepted' || v === 'Ran' ? 'test-ok' : 'test-bad') + '"><b>' + esc(r.test) + ':</b> <span class="verdict ' + v.replace(/ /g, '') + '">' + esc(v) + '</span><br>' + why;
       if (r.expected !== undefined) html += '<br>Đáp án đúng:<pre>' + esc(r.expected) + '</pre>';
       html += 'Output của em:<pre>' + esc(r.output || '(trống)') + '</pre></div>';
     }
     show(html);
   } catch (e) {
-    show('<h4>⚠️ Chấm bài thất bại</h4><p>' + esc(e.message || 'Không rõ nguyên nhân') + '</p><p>Em kiểm tra lại mạng rồi bấm Chấm bài lại nhé. Nếu vẫn vậy, em báo lại cho Thầy.</p>');
+    show('<h4>Chấm bài thất bại</h4><p>' + esc(e.message || 'Không rõ nguyên nhân') + '</p><p>Em kiểm tra lại mạng rồi bấm Chấm bài lại nhé. Nếu vẫn vậy, em báo lại cho Thầy.</p>');
   }
 }
 
