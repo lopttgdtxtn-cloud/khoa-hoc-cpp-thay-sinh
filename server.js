@@ -360,19 +360,56 @@ app.get('/api/lessons/:id', requireAuth, (req, res) => {
   res.json(lesson);
 });
 
+// A student has really solved a problem only when the SERVER recorded a
+// full pass (all tests Accepted) for that account. The client-side
+// localStorage flag is only a convenience for the same browser; it is never
+// trusted here. Teachers may always see solutions (they teach with them).
+// `solved` is stored on the record so a later "Chạy thử" custom run (which
+// has no scored tests) can never clear it; the best/total comparison is a
+// fallback for records written before that flag existed.
+function practiceSolvedFor(user, problem) {
+  if (!user || !problem) return false;
+  if (user.role === 'teacher') return true;
+  const rec = (store.practice || {})[user.username] && store.practice[user.username][problem.id];
+  if (!rec) return false;
+  if (rec.solved === true) return true;
+  const totalTests = 1 + (problem.hiddenTests || []).length;
+  if (typeof rec.best === 'number' && rec.best >= totalTests) return true;
+  return typeof rec.total === 'number' && rec.total > 0 && rec.best >= rec.total;
+}
+
 app.get('/api/practice', requireAuth, (req, res) => {
   const lessonId = Number(req.query.lessonId);
   const list = Number.isFinite(lessonId)
     ? practice.filter((p) => p.lessonId === lessonId)
     : practice;
-  // Never send hidden-test expected outputs to the client.
-  res.json(list.map((p) => ({
-    id: p.id, lessonId: p.lessonId, title: p.title,
-    statement: p.statement, inputFormat: p.inputFormat,
-    outputFormat: p.outputFormat, sampleInput: p.sampleInput,
-    sampleOutput: p.sampleOutput, difficulty: p.difficulty, solution: p.solution,
-    hiddenCount: p.hiddenTests.length,
-  })));
+  // Never send hidden-test expected outputs to the client, and never send
+  // a solution to a student who has not solved that problem yet — the
+  // solution must not travel in the /api/practice response at all, or any
+  // student opening DevTools can read it before doing the exercise.
+  res.json(list.map((p) => {
+    const solved = practiceSolvedFor(req.user, p);
+    const out = {
+      id: p.id, lessonId: p.lessonId, title: p.title,
+      statement: p.statement, inputFormat: p.inputFormat,
+      outputFormat: p.outputFormat, sampleInput: p.sampleInput,
+      sampleOutput: p.sampleOutput, difficulty: p.difficulty,
+      hiddenCount: p.hiddenTests.length, solved,
+    };
+    if (solved) out.solution = p.solution;
+    return out;
+  }));
+});
+
+// Fetch one solution, only after the server recorded a full pass (or for a
+// teacher). The client asks here when the list response carried no solution.
+app.get('/api/practice/:id/solution', requireAuth, (req, res) => {
+  const problem = practice.find((p) => p.id === req.params.id);
+  if (!problem) return res.status(404).json({ error: 'problem not found' });
+  if (!practiceSolvedFor(req.user, problem)) {
+    return res.status(403).json({ error: 'Chưa làm đúng hết các test của bài này nên chưa xem được lời giải' });
+  }
+  res.json({ id: problem.id, solution: problem.solution });
 });
 
 // Register: creates the FIRST teacher account when no users exist yet.
@@ -703,15 +740,21 @@ app.post('/api/judge', requireAuth, async (req, res) => {
     }
     const scored = results.filter((r) => r.verdict !== 'Ran');
     const accepted = scored.filter((r) => r.verdict === 'Accepted').length;
-    // Record the attempt so the teacher can see practice progress.
-    if (!store.practice) store.practice = {};
-    const up = store.practice[req.user.username] || (store.practice[req.user.username] = {});
-    const prev = up[problemId] || { attempts: 0, best: 0, total: scored.length };
-    up[problemId] = {
-      attempts: prev.attempts + 1, best: Math.max(prev.best, accepted),
-      total: scored.length, lastAccepted: accepted, lastAt: new Date().toISOString(),
-    };
-    await saveStore();
+    // Record the attempt so the teacher can see practice progress — but
+    // only for a real judged run. A "Chạy thử" custom run has no scored
+    // tests (total 0) and must not overwrite the stored best/total, or a
+    // student who already solved the problem would lose the solved state.
+    if (scored.length > 0) {
+      if (!store.practice) store.practice = {};
+      const up = store.practice[req.user.username] || (store.practice[req.user.username] = {});
+      const prev = up[problemId] || { attempts: 0, best: 0, total: scored.length };
+      up[problemId] = {
+        attempts: prev.attempts + 1, best: Math.max(prev.best, accepted),
+        total: scored.length, lastAccepted: accepted, lastAt: new Date().toISOString(),
+        solved: prev.solved === true || accepted === scored.length,
+      };
+      await saveStore();
+    }
     res.json({ ok: true, compileError: null, results, accepted, total: scored.length });
   } catch (err) {
     res.status(500).json({ error: 'judge error: ' + String(err.message || err).slice(0, 500) });

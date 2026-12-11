@@ -812,36 +812,58 @@ int main() {
 }
 
 /* Lời giải: chỉ mở sau khi học sinh đã làm đúng hết các test của bài đó
-   ít nhất một lần. Trạng thái đã qua lưu ở localStorage để mở lại trang vẫn
-   xem được (server có lưu tiến trình thực hành nhưng chưa có endpoint lấy
-   tiến trình của chính học sinh nên chưa dùng được). */
+   ít nhất một lần. Máy chủ là nơi quyết định: /api/practice chỉ gửi kèm
+   lời giải khi bài đã qua (kèm cờ `solved`), còn chưa qua thì trình duyệt
+   phải xin riêng ở /api/practice/:id/solution và máy chủ sẽ từ chối nếu
+   chưa qua. Cờ localStorage chỉ để nút hiện "(đã làm đúng)" ngay sau khi
+   chấm xong trong cùng trình duyệt, không phải bằng chứng mở lời giải. */
 function isSolved(problemId) {
+  const prob = state.practiceById[problemId];
+  if (prob && prob.solved === true) return true;
   try { return localStorage.getItem('cpp_solved_' + problemId) === '1'; } catch (_) { return false; }
 }
 function markSolved(problemId) {
   try { localStorage.setItem('cpp_solved_' + problemId, '1'); } catch (_) { /* bo qua */ }
+  const prob = state.practiceById[problemId];
+  if (prob) prob.solved = true;
   const btn = document.querySelector('[data-solution="' + problemId + '"]');
   if (btn && !btn.textContent.includes('đã làm đúng')) btn.textContent += ' (đã làm đúng)';
 }
-function showSolution(problemId) {
-  const solEl = $('solution-' + problemId);
-  if (!solEl) return;
-  const prob = state.practiceById[problemId];
-  if (!prob || !prob.solution) {
-    solEl.innerHTML = '<div class="solution-box"><p>Chưa có lời giải cho bài này.</p></div>';
-    return;
-  }
-  if (!isSolved(problemId)) {
-    solEl.innerHTML = '<div class="solution-box"><p>Em hãy tự làm bài này đúng hết các test rồi hãy xem lời giải nhé — xem trước sẽ mất hay! Bấm <b>Chấm bài</b> và làm đúng ' + (prob.hiddenCount + 1) + ' test (1 test mẫu + ' + prob.hiddenCount + ' test ẩn) để mở lời giải.</p></div>';
-    return;
-  }
-  const s = prob.solution;
+function renderSolution(prob, solEl, s) {
   const nl = (t) => esc(t || '').replace(/\n/g, '<br>');
   solEl.innerHTML = '<div class="solution-box"><h4>Lời giải — ' + esc(prob.id) + ' ' + esc(prob.title) + '</h4>'
     + '<p><b>Hướng làm:</b></p><p>' + nl(s.approach) + '</p>'
     + '<p><b>Mã C++ mẫu:</b></p><pre class="solution-code">' + highlightCpp(s.code || '') + '</pre>'
     + '<p><b>Độ phức tạp:</b> ' + nl(s.complexity) + '</p>'
     + '<p><b>Lỗi hay gặp:</b></p><p>' + nl(s.pitfalls) + '</p></div>';
+}
+function solutionLockedHtml(prob) {
+  return '<div class="solution-box"><p>Em hãy tự làm bài này đúng hết các test rồi hãy xem lời giải nhé — xem trước sẽ mất hay! Bấm <b>Chấm bài</b> và làm đúng ' + (prob.hiddenCount + 1) + ' test (1 test mẫu + ' + prob.hiddenCount + ' test ẩn) để mở lời giải.</p></div>';
+}
+async function showSolution(problemId) {
+  const solEl = $('solution-' + problemId);
+  if (!solEl) return;
+  const prob = state.practiceById[problemId];
+  if (!prob) {
+    solEl.innerHTML = '<div class="solution-box"><p>Chưa có lời giải cho bài này.</p></div>';
+    return;
+  }
+  if (!isSolved(problemId)) {
+    solEl.innerHTML = solutionLockedHtml(prob);
+    return;
+  }
+  // Đã qua: lời giải có thể đã kèm trong dữ liệu bài tập, nếu chưa có thì
+  // xin riêng từ máy chủ (máy chủ kiểm tra lại trạng thái đã qua).
+  if (prob.solution) { renderSolution(prob, solEl, prob.solution); return; }
+  solEl.innerHTML = '<div class="solution-box"><p class="muted">Đang tải lời giải…</p></div>';
+  try {
+    const data = await api('/api/practice/' + encodeURIComponent(problemId) + '/solution');
+    if (!data || !data.solution) throw new Error('no solution');
+    prob.solution = data.solution;
+    renderSolution(prob, solEl, data.solution);
+  } catch (e) {
+    solEl.innerHTML = solutionLockedHtml(prob);
+  }
 }
 
 async function judgeProblem(problemId, runOnly) {
