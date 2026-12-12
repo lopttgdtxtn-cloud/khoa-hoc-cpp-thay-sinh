@@ -1,8 +1,10 @@
 // Khóa học C++ cùng Thầy Sinh — Node.js + Express server.
 // - Serves public/ (single-page app, no build step).
 // - JSON APIs for lessons / practice / auth / progress / judging.
-// - Server-side JSON store (data/users.json, data/store.json) is the primary
-//   store; Firebase (client-side) is only a best-effort mirror.
+// - Accounts/progress/sessions live in Firestore (server/state document)
+//   so they survive redeploys; data/*.json files are a local cache only.
+//   Anti-overwrite guard: Firestore is never written before this process
+//   has read the remote state successfully (see initPersistence).
 // - Judging compiles with g++ via argument arrays only (no shell, no string
 //   interpolation of user code), 2s timeout per test enforced by a Node
 //   timer + SIGKILL (spawn with explicit stdin pipe), temp dir under /tmp
@@ -114,6 +116,15 @@ let fbIdToken = null;
 let fbIdTokenExp = 0;
 let fbRefreshToken = null;
 let fbReady = false;
+// ANTI-OVERWRITE GUARD (incident 2026-12-12): true only after this process
+// has successfully READ the Firestore state document, or confirmed via a
+// 404 that the document truly does not exist yet (genuine first run).
+// Until then fbSaveState() must never write to Firestore: after a redeploy
+// the local cache is empty, so writing it would erase every account,
+// progress record and session stored remotely. A failed read at startup
+// therefore means degraded safe mode (local cache only), never seeding.
+let fbStateLoaded = false;
+let fbSaveSkippedWarned = false;
 let fbAuthFailedAt = 0; // backoff: after a failed sign-in, wait 60s before retrying (avoids TOO_MANY_ATTEMPTS_TRY_LATER)
 
 async function fbFetchJson(url, opts) {
@@ -216,10 +227,21 @@ async function fbLoadState() {
 }
 
 // Write the whole state to Firestore, serialised so concurrent saves do
-// not clobber each other. Throws on failure; callers keep the local
-// cache, which is always written first.
+// not clobber each other. Callers keep the local cache, which is always
+// written first. ANTI-OVERWRITE GUARD: if this process has not yet read
+// the remote state successfully (or confirmed it does not exist), the
+// in-memory state may be an empty post-redeploy cache — writing it would
+// erase the real accounts/progress/sessions in Firestore, so the write
+// is skipped entirely and only the local cache is kept.
 let fbWriteQueue = Promise.resolve();
 function fbSaveState() {
+  if (!fbStateLoaded) {
+    if (!fbSaveSkippedWarned) {
+      fbSaveSkippedWarned = true;
+      console.warn('WARNING: Firestore write skipped — remote state has not been read successfully in this process (degraded safe mode, local cache only). Refusing to overwrite remote accounts/progress with possibly-empty local state.');
+    }
+    return Promise.resolve();
+  }
   fbWriteQueue = fbWriteQueue.then(async () => {
     const token = await fbGetIdToken();
     await fbFetchJson(
@@ -267,22 +289,73 @@ function seedTeacherIfNeeded() {
   return seedPassword;
 }
 
-// Startup sync with Firestore:
-// - Firestore has state -> it wins (survives redeploys); local cache refreshed.
-// - Firestore empty but local files have data -> upload local data.
-// - Both empty -> seed the teacher account.
-// - Firestore unreachable -> keep running on local files only; every later
-//   save retries Firestore.
+// Startup sync with Firestore. Three cases, kept strictly apart after
+// the 2026-12-12 incident (a failed read was mistaken for a first run,
+// a fresh teacher account was seeded, and the empty state overwrote
+// Firestore, locking the real teacher out):
+//  (a) Read succeeds and the document exists -> remote state wins
+//      (survives redeploys); local cache refreshed; writes allowed.
+//  (b) Read succeeds and the document truly does not exist (404) ->
+//      genuine first run: upload local data if any, otherwise seed the
+//      teacher account; only now are Firestore writes allowed.
+//  (c) Read fails (network/auth) even after retries -> degraded safe
+//      mode: NO seeding, NO Firestore writes for the whole process
+//      (fbSaveState guard), local cache only, loud warning. The remote
+//      data stays untouched until a restart reads it successfully.
+function sleepMs(ms) { return new Promise((r) => setTimeout(r, ms)); }
+
 async function initPersistence() {
+  // Retry the startup read a few times so a brief network hiccup right
+  // after a redeploy does not drop every session into degraded mode.
+  const attempts = Math.max(1, Number(process.env.FB_LOAD_ATTEMPTS) || 4);
+  const baseDelay = Math.max(0, Number(process.env.FB_LOAD_RETRY_DELAY_MS) || 1000);
   let remote = null;
-  try {
-    remote = await fbLoadState();
-    fbReady = true;
-  } catch (e) {
-    console.warn('Firestore unreachable at startup, using local files only:', String(e.message || e).slice(0, 200));
+  let loadOk = false;
+  let lastErr = null;
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    try {
+      remote = await fbLoadState(); // null only on a genuine 404
+      loadOk = true;
+      break;
+    } catch (e) {
+      lastErr = e;
+      if (attempt < attempts) {
+        console.warn(`Firestore read at startup failed (attempt ${attempt}/${attempts}): ${String(e.message || e).slice(0, 200)} — retrying...`);
+        await sleepMs(baseDelay * attempt);
+      }
+    }
   }
+
+  if (!loadOk) {
+    // Case (c): never seed, never overwrite. Local cache only.
+    fbReady = false;
+    console.warn('==============================================================');
+    console.warn('WARNING: could not read Firestore state at startup after ' + attempts + ' attempt(s): ' + String((lastErr && lastErr.message) || lastErr).slice(0, 200));
+    console.warn('DEGRADED SAFE MODE: using local cache only (' + users.users.length + ' users).');
+    console.warn('No teacher account will be seeded and NO state will be written');
+    console.warn('to Firestore by this process, so remote accounts/progress/');
+    console.warn('sessions cannot be overwritten. Restart once Firestore is');
+    console.warn('reachable to return to normal mode.');
+    console.warn('==============================================================');
+    return;
+  }
+
   if (remote) {
-    if (remote.usersJson && Array.isArray(remote.usersJson.users)) users = remote.usersJson;
+    // Case (a): document exists. If its accounts field is missing or
+    // corrupt, treat it like a failed read — seeding or saving here
+    // could erase whatever else the document still holds.
+    if (!remote.usersJson || !Array.isArray(remote.usersJson.users)) {
+      fbReady = false;
+      console.warn('==============================================================');
+      console.warn('WARNING: Firestore state document exists but usersJson is missing/corrupt.');
+      console.warn('DEGRADED SAFE MODE: no seeding, no Firestore writes, local cache only.');
+      console.warn('Inspect the server/state document in Firestore before restarting.');
+      console.warn('==============================================================');
+      return;
+    }
+    fbStateLoaded = true;
+    fbReady = true;
+    users = remote.usersJson;
     if (remote.progressJson && typeof remote.progressJson.progress === 'object') {
       store = remote.progressJson;
       // Old Firestore state predates the practice field; ensure it exists
@@ -300,12 +373,22 @@ async function initPersistence() {
     saveJson(SESSIONS_FILE, Object.fromEntries(sessions));
     saveJson(RESET_TOKENS_FILE, resetTokens);
     console.log('Loaded accounts/progress from Firestore (' + users.users.length + ' users).');
-  } else if (users.users.length > 0 || Object.keys(store.progress || {}).length > 0) {
-    console.log('Uploading local accounts/progress to Firestore for the first time.');
-    await fbSaveState();
+    if (users.users.length === 0) {
+      console.warn('WARNING: Firestore state loaded but contains 0 users; not seeding over an existing document. Use registration to create the first teacher account.');
+    }
+    return;
   }
-  const seeded = seedTeacherIfNeeded();
-  if (!remote || seeded) await fbSaveState();
+
+  // Case (b): genuine first run — the document does not exist yet.
+  fbStateLoaded = true;
+  fbReady = true;
+  if (users.users.length > 0 || Object.keys(store.progress || {}).length > 0) {
+    console.log('Firestore state document does not exist yet; uploading local accounts/progress for the first time.');
+    await fbSaveState();
+  } else {
+    const seeded = seedTeacherIfNeeded();
+    if (seeded) await fbSaveState();
+  }
 }
 
 // Session tokens persisted to Firestore (and local cache) so a redeploy /
@@ -771,8 +854,10 @@ app.use((req, res, next) => {
 app.get('*', (req, res) => res.sendFile(path.join(ROOT, 'public', 'index.html')));
 
 initPersistence().catch((e) => {
-  console.warn('Persistence init failed (local files only):', String(e.message || e).slice(0, 200));
-  seedTeacherIfNeeded();
+  // Never seed here: a failed init must not create accounts or overwrite
+  // Firestore (see the anti-overwrite guard in initPersistence).
+  fbReady = false;
+  console.warn('Persistence init failed (degraded safe mode, local files only, no seeding):', String(e.message || e).slice(0, 200));
 }).finally(() => {
   app.listen(PORT, () => {
     console.log(`Khoa hoc C++ cung Thay Sinh running at http://localhost:${PORT}`);
