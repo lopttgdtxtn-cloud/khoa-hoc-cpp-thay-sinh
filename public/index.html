@@ -135,19 +135,49 @@
 
   <!-- CONTACT -->
   <section id="view-contact" class="view" hidden>
-    <div class="contact-hero">
-      <div class="contact-bubble-wrap">
-        <div class="dialogue contact-bubble">
-          <span class="namebox">Thầy Sinh</span>
-          <p class="dialogue-text">Chào em! Có gì chưa hiểu về bài học, bài tập hay tài khoản thì cứ nhắn cho Thầy nhé. Thầy luôn sẵn sàng giúp em!</p>
-          <p class="muted small" style="margin:0">Thầy thường trả lời trong giờ hành chính, chậm nhất trong 24 giờ.</p>
-        </div>
-        <div class="hero-actions">
-          <button class="btn primary big" id="contactStartBtn">Bắt đầu học</button>
-          <button class="btn big" data-view="course">Xem danh mục 31 bài</button>
-        </div>
+    <div class="contact-scene css-anim" id="contactScene" tabindex="0" title="Chạm để xem lại từ đầu" aria-label="Hoạt cảnh Thầy Sinh giới thiệu cách liên hệ: email sinhnt@sigmaschool.edu.vn, điện thoại 0968 194 228, Trường Sigma. Chạm vào để xem lại từ đầu.">
+      <div class="ds-hint" id="ctHint" aria-hidden="true">Chạm để xem lại từ đầu</div>
+      <button class="ds-play-btn" id="ctPlayBtn" type="button">▶ Xem hoạt cảnh</button>
+      <div class="ds-bg" aria-hidden="true"></div>
+      <div class="ds-rail" aria-hidden="true">
+        <div class="ds-r"><span class="ds-r-dot"></span>Bài 12</div>
+        <div class="ds-r"><span class="ds-r-dot"></span>Bài 13</div>
+        <div class="ds-r"><span class="ds-r-dot"></span>Bài 14</div>
+        <div class="ds-r ds-on"><span class="ds-r-dot"></span>Bài 15 · Map và Pair</div>
       </div>
-      <div class="contact-ghibli"><img class="teacher-wave" src="/img/teacher-waving.png" alt="Thầy Sinh phong cách hoạt hình Ghibli đang vẫy tay chào, áo polo đỏ đô trường Sigma"></div>
+
+      <header class="ds-banner" id="ctBanner">
+        <h1>Liên hệ <span class="ds-cpp">Thầy Sinh</span></h1>
+        <span class="ds-lesson-pill"><span class="ds-dot"></span>SIGMA SCHOOL · C++</span>
+      </header>
+
+      <div class="ds-teacher-wrap" id="ctTeacher">
+        <img class="ds-teacher-img" src="/img/teacher-smile.png" alt="Thầy Sinh mỉm cười đứng lớp">
+        <img class="ds-teacher-img ds-teacher-blink" id="ctTeacherBlink" src="/img/teacher-blink.png" alt="" aria-hidden="true">
+      </div>
+
+      <div class="ds-chip ct-chip-school" data-ct-chip>SIGMA SCHOOL</div>
+      <div class="ds-chip ct-chip-cpp" data-ct-chip>C++</div>
+      <div class="ds-chip ct-chip-exam" data-ct-chip>Ôn thi HSG · Chuyên Tin</div>
+
+      <div class="ds-bubble" id="ctBubble" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.5l-5.9 3.1 1.2-6.5L2.5 9.5l6.6-.9z"/></svg>
+      </div>
+
+      <section class="ds-dialogue ct-dialogue" id="ctDialogue">
+        <span class="ds-namebox">Thầy Sinh</span>
+        <div class="ct-lines" id="ctLines">
+          <p class="ct-line ct-on">Chào em! Có gì chưa hiểu về bài học, bài tập hay tài khoản thì cứ nhắn cho Thầy nhé. Thầy luôn sẵn sàng giúp em!</p>
+          <p class="ct-line">Em gửi email tới <b>sinhnt@sigmaschool.edu.vn</b> nhé. Thầy thường trả lời trong giờ hành chính, chậm nhất trong 24 giờ.</p>
+          <p class="ct-line">Cần trả lời nhanh trong giờ học, em gọi cho Thầy theo số <b>0968 194 228</b>.</p>
+          <p class="ct-line">Hoặc gặp trực tiếp Thầy ở <b>Trường Sigma</b> trong giờ hành chính, thứ 2 đến thứ 7. Hẹn gặp em ở lớp!</p>
+        </div>
+        <div class="ds-progress" aria-hidden="true"><i id="ctProgressFill"></i></div>
+      </section>
+    </div>
+    <div class="hero-actions contact-actions">
+      <button class="btn primary big" id="contactStartBtn">Bắt đầu học</button>
+      <button class="btn big" data-view="course">Xem danh mục 31 bài</button>
     </div>
 
     <h2>Liên hệ Thầy Sinh</h2>
@@ -221,6 +251,16 @@
       <p class="muted">Xem từng học sinh đã qua bao nhiêu bài, điểm trắc nghiệm trung bình, đã làm được bao nhiêu bài thực hành và lần học gần nhất là khi nào. Bấm vào tên học sinh để xem chi tiết từng bài.</p>
       <div class="row"><button class="btn primary" id="refreshProgressBtn">Tải lại tiến độ</button></div>
       <div id="progressList"><p class="muted">Đang tải…</p></div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h3>🛡️ Sao lưu dữ liệu</h3>
+      <p class="muted">Tài khoản và tiến độ học tập được tự sao lưu mỗi ngày, giữ 14 bản gần nhất. Thầy có thể sao lưu ngay, hoặc khôi phục một bản cũ khi cần. Trước khi khôi phục, dữ liệu hiện tại sẽ được tự sao lưu lại để Thầy quay về được nếu đổi ý.</p>
+      <div class="row">
+        <button class="btn primary" id="backupNowBtn">Sao lưu ngay</button>
+        <button class="btn" id="refreshBackupsBtn">Tải lại danh sách</button>
+      </div>
+      <div id="backupMsg"></div>
+      <div id="backupList"><p class="muted">Đang tải…</p></div>
     </div>
   </section>
 

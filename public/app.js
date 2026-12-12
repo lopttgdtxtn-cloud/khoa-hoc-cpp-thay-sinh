@@ -133,6 +133,11 @@ function showView(name) {
     if (name === 'home') window.__demoSceneCtl.start();
     else window.__demoSceneCtl.stop();
   }
+  // Hoạt cảnh Liên hệ: chỉ chạy khi đang ở trang Liên hệ.
+  if (window.__contactSceneCtl) {
+    if (name === 'contact') window.__contactSceneCtl.start();
+    else window.__contactSceneCtl.stop();
+  }
   window.scrollTo(0, 0);
 }
 document.querySelectorAll('[data-view]').forEach((b) => {
@@ -750,6 +755,228 @@ function isUnlocked(lessonId) {
       measure();
       if(!playing&&reduced) poster();
     },180);
+  });
+})();
+
+/* ---------------------------------------------------------------- Contact scene
+   Hoạt cảnh Liên hệ cùng ngôn ngữ cảnh demo trang chủ: nền lớp học mờ,
+   Thầy Sinh lớn bên phải chớp mắt thật (hai ảnh chồng khít đổi opacity,
+   nhịp 2,8–4,2 giây, nhắm 150–220ms, thỉnh thoảng chớp đôi), nhấp nhô
+   nhẹ không xoay lộn, hộp thoại kem lời thoại giới thiệu liên hệ chạy
+   theo nhịp 4 câu, thẻ vệ tinh SIGMA SCHOOL/C++/ôn thi HSG-Chuyên Tin,
+   cột thẻ bài học bên trái. Chạy bằng requestAnimationFrame nội bộ +
+   dự phòng CSS (.contact-scene.css-anim), không thư viện CDN. Chạm để
+   xem lại; giảm chuyển động thì khung tĩnh kèm nút "Xem hoạt cảnh". */
+(function(){
+  "use strict";
+  var scene=document.getElementById("contactScene");
+  if(!scene) return;
+  var teacher=document.getElementById("ctTeacher"),
+      teacherBlink=document.getElementById("ctTeacherBlink"),
+      banner=document.getElementById("ctBanner"),
+      bubble=document.getElementById("ctBubble"),
+      dialogue=document.getElementById("ctDialogue"),
+      progressFill=document.getElementById("ctProgressFill"),
+      hint=document.getElementById("ctHint"),
+      playBtn=document.getElementById("ctPlayBtn"),
+      lines=Array.prototype.slice.call(scene.querySelectorAll(".ct-line")),
+      chips=Array.prototype.slice.call(scene.querySelectorAll("[data-ct-chip]"))
+        .map(function(el,i){
+          return {el:el, rot:[-4,3,-3][i]||0, delay:1.25+i*.15, period:2*(1.9+i*.35)};
+        });
+
+  var LINE_SECONDS=4;                 /* mỗi câu thoại 4 giây */
+  var LOOP=LINE_SECONDS*lines.length; /* vòng 16 giây, 4 câu */
+  var reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var playing=false, startAt=0, entranceAt=0, rafId=null, pausedAt=null;
+  var userOptIn=false, currentLine=-1;
+
+  function clamp01(v){return v<0?0:v>1?1:v;}
+  function seg(t,a,b){return clamp01((t-a)/(b-a));}
+  function easeOut(k){return 1-Math.pow(1-k,3);}
+  function backOut(k,s){var u=k-1;return 1+(s+1)*u*u*u+s*u*u;}
+
+  function showLine(idx){
+    if(idx===currentLine) return;
+    currentLine=idx;
+    lines.forEach(function(el,i){ el.classList.toggle("ct-on", i===idx); });
+  }
+
+  /* Vẽ một khung tại thời điểm t trong vòng lặp: câu thoại theo nhịp,
+     thanh tiến trình chạy trong câu, Thầy nhấp nhô + nghiêng đầu rất
+     nhẹ (±0,7 độ), chip trôi, bong bóng sao nhún khi đổi câu. */
+  function renderLoop(t){
+    var idx=Math.min(lines.length-1, Math.floor(t/LINE_SECONDS));
+    showLine(idx);
+    var inLine=(t-idx*LINE_SECONDS)/LINE_SECONDS;
+    if(progressFill) progressFill.style.width=(inLine*100)+"%";
+    var floatY=-4*(1-Math.cos(2*Math.PI*t/4.4));
+    var tilt=0.7*Math.sin(2*Math.PI*t/5.6);
+    teacher.style.transform="translateY("+floatY+"px) rotate("+tilt+"deg)";
+    chips.forEach(function(ch){
+      var yFloat=-4.5*(1-Math.cos(2*Math.PI*(t+ch.delay)/ch.period));
+      ch.el.style.transform="translateY("+yFloat+"px) rotate("+ch.rot+"deg)";
+    });
+    if(bubble){
+      var sinceChange=t-idx*LINE_SECONDS;
+      var pop=sinceChange<0.6 ? 1+0.18*Math.sin(Math.PI*sinceChange/0.6) : 1;
+      bubble.style.transform="scale("+pop+")";
+    }
+  }
+
+  /* Vào cảnh: banner/panel trượt nhẹ, Thầy bước lên, chip bật vào. */
+  function renderEntrance(elapsed){
+    var k=easeOut(seg(elapsed,0,.9));
+    banner.style.opacity=String(clamp01(seg(elapsed,0,.6)));
+    banner.style.transform="translateX("+(-26*(1-k))+"px)";
+    dialogue.style.opacity=String(clamp01(seg(elapsed,.25,.95)));
+    dialogue.style.transform="translateY("+(22*(1-easeOut(seg(elapsed,.25,1.05))))+"px)";
+    if(bubble) bubble.style.opacity=String(clamp01(seg(elapsed,.6,1.2)));
+    chips.forEach(function(ch){
+      ch.el.style.opacity=String(clamp01(seg(elapsed,ch.delay-.95,ch.delay-.4)*1.6));
+    });
+    if(elapsed<1.05){
+      teacher.style.transform="translateY("+(26*(1-k))+"px)";
+    }
+  }
+
+  /* Chớp mắt thật như trang chủ/bài học: chỉ bật/tắt opacity ảnh trên. */
+  var blinkReady=false, blinkTimers=[];
+  (function preloadBlink(){
+    if(!teacherBlink) return;
+    function ready(){ if(teacherBlink.naturalWidth>0) blinkReady=true; }
+    if(teacherBlink.complete) ready();
+    teacherBlink.addEventListener("load",ready);
+    teacherBlink.addEventListener("error",function(){ blinkReady=false; });
+    if(teacherBlink.decode) teacherBlink.decode().then(ready).catch(function(){});
+  })();
+  function setEyesClosed(closed){
+    teacher.classList.toggle("ds-eyes-closed", !!closed);
+  }
+  function blinkLater(fn,ms){ blinkTimers.push(setTimeout(fn,ms)); }
+  function stopBlink(){
+    blinkTimers.forEach(clearTimeout); blinkTimers=[];
+    setEyesClosed(false);
+  }
+  function scheduleBlink(){
+    stopBlink();
+    if(!playing || reduced) return;
+    blinkLater(function doBlink(){
+      if(!playing) return;
+      if(blinkReady && !document.hidden){
+        var closed=150+Math.random()*70;
+        setEyesClosed(true);
+        blinkLater(function(){
+          setEyesClosed(false);
+          if(Math.random()<0.18){
+            blinkLater(function(){
+              if(!playing) return;
+              setEyesClosed(true);
+              blinkLater(function(){ setEyesClosed(false); },150+Math.random()*40);
+            },140);
+          }
+        },closed);
+      }
+      blinkLater(doBlink,2800+Math.random()*1400);
+    },2800+Math.random()*1400);
+  }
+
+  function frame(now){
+    if(!playing) return;
+    var t=((now-startAt)/1000)%LOOP;
+    renderLoop(t);
+    renderEntrance((now-entranceAt)/1000);
+    rafId=requestAnimationFrame(frame);
+  }
+  function play(fromStart){
+    var now=performance.now();
+    if(fromStart||!playing) entranceAt=now;
+    startAt=now;
+    currentLine=-1;
+    if(!playing){
+      playing=true;
+      playBtn.classList.remove("ds-show");
+      hint.classList.add("ds-dim");
+      rafId=requestAnimationFrame(frame);
+      scheduleBlink();
+    }
+  }
+  function poster(){ /* khung tĩnh: câu chào đầu tiên + thông tin đủ đọc */
+    stopBlink();
+    showLine(0);
+    if(progressFill) progressFill.style.width="100%";
+    teacher.style.transform="";
+    banner.style.opacity=""; banner.style.transform="";
+    dialogue.style.opacity=""; dialogue.style.transform="";
+    if(bubble){ bubble.style.opacity=""; bubble.style.transform=""; }
+    chips.forEach(function(ch){ ch.el.style.opacity=""; ch.el.style.transform=""; });
+  }
+
+  scene.classList.remove("css-anim");
+
+  function contactVisible(){
+    var view=document.getElementById("view-contact");
+    return !!view && !view.hidden;
+  }
+  /* showView() gọi hai hàm này: vào Liên hệ chạy, rời đi dừng hẳn. */
+  window.__contactSceneCtl={
+    start:function(){
+      if(playing) return;
+      if(reduced && !userOptIn){ poster(); playBtn.classList.add("ds-show"); return; }
+      if(pausedAt!=null && startAt){
+        var delta=performance.now()-pausedAt;
+        startAt+=delta; entranceAt+=delta; pausedAt=null;
+        playing=true;
+        rafId=requestAnimationFrame(frame);
+        scheduleBlink();
+      }else{
+        play(true);
+      }
+    },
+    stop:function(){
+      if(!playing) return;
+      pausedAt=performance.now();
+      playing=false;
+      if(rafId) cancelAnimationFrame(rafId);
+      stopBlink();
+    }
+  };
+
+  if(contactVisible() && !reduced){
+    play(true);
+    setTimeout(function(){hint.classList.add("ds-dim");},6000);
+  }else{
+    poster();
+    if(reduced) playBtn.classList.add("ds-show");
+  }
+
+  scene.addEventListener("click",function(){
+    userOptIn=true;
+    play(false);
+    startAt=performance.now();
+  });
+  playBtn.addEventListener("click",function(ev){
+    ev.stopPropagation();
+    userOptIn=true;
+    play(true);
+  });
+  scene.addEventListener("keydown",function(ev){
+    if(ev.target===scene && (ev.key==="Enter" || ev.key===" ")){
+      ev.preventDefault(); scene.click();
+    }
+  });
+  document.addEventListener("visibilitychange",function(){
+    if(!playing) return;
+    if(document.hidden){
+      pausedAt=performance.now();
+      if(rafId) cancelAnimationFrame(rafId);
+      stopBlink();
+    }else if(pausedAt!=null){
+      var delta=performance.now()-pausedAt;
+      startAt+=delta; entranceAt+=delta; pausedAt=null;
+      rafId=requestAnimationFrame(frame);
+      scheduleBlink();
+    }
   });
 })();
 
@@ -2163,6 +2390,104 @@ async function loadTeacherProgress() {
 }
 $('refreshProgressBtn').addEventListener('click', loadTeacherProgress);
 document.querySelector('[data-view="teacher"]').addEventListener('click', loadTeacherProgress);
+
+/* ---- Teacher: data backups (list / back up now / restore) ---- */
+const BACKUP_REASON_LABELS = {
+  manual: 'Sao lưu thủ công',
+  'auto-startup': 'Tự động hằng ngày',
+  'auto-periodic': 'Tự động hằng ngày',
+  'pre-restore': 'Tự sao lưu trước khi khôi phục',
+};
+let backupCache = [];
+async function loadBackups() {
+  const box = $('backupList');
+  box.innerHTML = '<p class="muted">Đang tải…</p>';
+  try {
+    const data = await api('/api/teacher/backups');
+    backupCache = data.backups || [];
+    $('backupNowBtn').disabled = !data.canBackup;
+    if (!data.canBackup && data.canBackupReason) {
+      $('backupMsg').innerHTML = '<p class="muted">⚠️ ' + esc(data.canBackupReason) + '</p>';
+    }
+    if (!backupCache.length) {
+      box.innerHTML = '<p class="muted">Chưa có bản sao lưu nào. Bấm “Sao lưu ngay” để tạo bản đầu tiên.</p>';
+      return;
+    }
+    box.innerHTML = backupCache.map((b, i) => `
+      <div class="backup-row">
+        <div class="backup-info">
+          <b>${esc(fmtDate(b.createdAt))}</b>
+          <span class="badge">${esc(BACKUP_REASON_LABELS[b.reason] || b.reason)}</span>
+          <div class="small muted">${b.userCount} tài khoản (${b.studentCount} học sinh) · ${b.quizRecords} bản ghi trắc nghiệm · ${b.practiceRecords} bản ghi thực hành</div>
+        </div>
+        <button class="btn" data-restore-backup="${i}">Khôi phục</button>
+      </div>`).join('');
+    box.querySelectorAll('[data-restore-backup]').forEach((btn) => btn.addEventListener('click', () => {
+      restoreBackupUI(backupCache[Number(btn.dataset.restoreBackup)]);
+    }));
+  } catch (e) { box.innerHTML = '<p>Thất bại: ' + esc(e.message) + '</p>'; }
+}
+$('backupNowBtn').addEventListener('click', async () => {
+  const btn = $('backupNowBtn');
+  btn.disabled = true;
+  $('backupMsg').innerHTML = '<p class="muted">Đang sao lưu…</p>';
+  try {
+    const data = await api('/api/teacher/backups', { method: 'POST', body: JSON.stringify({}) });
+    $('backupMsg').innerHTML = '<p>✅ Đã sao lưu lúc <b>' + esc(fmtDate(data.backup.createdAt)) + '</b> — '
+      + data.backup.userCount + ' tài khoản (' + data.backup.studentCount + ' học sinh), '
+      + data.backup.quizRecords + ' bản ghi trắc nghiệm, ' + data.backup.practiceRecords + ' bản ghi thực hành.</p>';
+    await loadBackups();
+  } catch (e) {
+    $('backupMsg').innerHTML = '<p>❌ Sao lưu thất bại: ' + esc(e.message) + '</p>';
+  } finally { btn.disabled = false; }
+});
+async function restoreBackupUI(b) {
+  if (!b) return;
+  // Two-step confirmation: step 1 explains exactly what will happen,
+  // step 2 is the final go-ahead. Both must be accepted.
+  const step1 = confirm(
+    'Khôi phục bản sao lưu lúc ' + fmtDate(b.createdAt) + '?\n\n'
+    + 'Bản này có: ' + b.userCount + ' tài khoản (' + b.studentCount + ' học sinh), '
+    + b.quizRecords + ' bản ghi trắc nghiệm, ' + b.practiceRecords + ' bản ghi thực hành.\n\n'
+    + '⚠️ Tài khoản và tiến độ HIỆN TẠI sẽ bị thay thế bằng dữ liệu trong bản sao lưu này.\n'
+    + 'Trước khi khôi phục, dữ liệu hiện tại sẽ được tự sao lưu lại thành một bản mới.');
+  if (!step1) return;
+  const step2 = confirm('Thầy chắc chắn muốn khôi phục bản sao lưu lúc ' + fmtDate(b.createdAt) + ' không?\n\nHọc sinh tạo sau thời điểm sao lưu sẽ không còn trong danh sách (nhưng vẫn còn trong bản tự sao lưu trước khi khôi phục).');
+  if (!step2) return;
+  $('backupMsg').innerHTML = '<p class="muted">Đang khôi phục…</p>';
+  try {
+    const data = await api('/api/teacher/backups/' + encodeURIComponent(b.id) + '/restore', { method: 'POST', body: JSON.stringify({}) });
+    let msg = '<p>✅ Đã khôi phục bản sao lưu lúc <b>' + esc(fmtDate(data.restored.createdAt)) + '</b>: '
+      + data.current.userCount + ' tài khoản (' + data.current.studentCount + ' học sinh), '
+      + data.current.quizRecords + ' bản ghi trắc nghiệm, ' + data.current.practiceRecords + ' bản ghi thực hành.</p>';
+    if (data.preBackup) {
+      msg += '<p class="small">Dữ liệu trước khi khôi phục đã được sao lưu lúc ' + esc(fmtDate(data.preBackup.createdAt)) + ' — Thầy khôi phục lại bản đó nếu muốn quay về.</p>';
+    }
+    if (data.preBackupWarning) msg += '<p class="small">⚠️ ' + esc(data.preBackupWarning) + '</p>';
+    $('backupMsg').innerHTML = msg;
+    if (!data.sessionKept) {
+      // The teacher account in the restored backup differs, so this
+      // login no longer exists: clear it and ask to log in again.
+      state.token = state.username = state.role = state.displayName = null;
+      localStorage.removeItem('cpp_token');
+      localStorage.removeItem('cpp_username');
+      localStorage.removeItem('cpp_role');
+      localStorage.removeItem('cpp_display');
+      refreshAuthUI();
+      $('backupMsg').innerHTML += '<p>Phiên đăng nhập hiện tại không còn trong dữ liệu đã khôi phục — Thầy đăng nhập lại bằng tài khoản giáo viên trong bản sao lưu nhé.</p>';
+      showView('auth');
+      return;
+    }
+    await loadBackups();
+    loadStudents();
+    loadTeacherProgress();
+    loadProgress().catch(() => {});
+  } catch (e) {
+    $('backupMsg').innerHTML = '<p>❌ Khôi phục thất bại: ' + esc(e.message) + '</p>';
+  }
+}
+$('refreshBackupsBtn').addEventListener('click', loadBackups);
+document.querySelector('[data-view="teacher"]').addEventListener('click', loadBackups);
 
 /* ---------------------------------------------------------------- Init */
 (function init() {

@@ -264,6 +264,15 @@ textarea.code-editor { font-family: "JetBrains Mono", ui-monospace, Consolas, mo
 .badge.diff-de { background: var(--teal); color: var(--cream); }
 .badge.diff-tb { background: var(--cream-soft); color: var(--burgundy); }
 .badge.diff-kho { background: var(--burgundy); color: var(--cream); }
+/* Danh sách sao lưu dữ liệu (khu vực Giáo viên): hàng co giãn, nút khôi
+   phục luôn bấm được trên điện thoại, tông màu trường hiện có. */
+.backup-row {
+  display: flex; gap: 12px; align-items: center; flex-wrap: wrap;
+  border: 1.5px solid var(--line); border-radius: 16px;
+  background: var(--bg); padding: 12px 14px; margin: 8px 0;
+}
+.backup-row .backup-info { flex: 1 1 260px; min-width: 0; }
+.backup-row .btn { flex: 0 0 auto; }
 
 /* ---------- Lesson body: 4 khối, 4 chất liệu riêng (không phải 4 card giống nhau) ---------- */
 .lesson-body { max-width: none; margin: 0 auto; }
@@ -421,6 +430,72 @@ footer .muted { color: var(--cream-soft); }
 .contact-spacer { margin: 0; font-size: clamp(19px, 2.2vw, 24px); line-height: 1.35; }
 .contact-form-card { max-width: 860px; margin-left: auto; margin-right: auto; }
 .contact-form-card label { font-weight: 700; color: var(--burgundy); display: block; margin-top: 6px; }
+
+/* ---------- Hoạt cảnh Liên hệ (.contact-scene, tiền tố ct-) ----------
+   Cùng ngôn ngữ cảnh demo trang chủ: nền lớp học mờ tràn khung, Thầy
+   Sinh lớn bên phải chớp mắt hai ảnh chồng khít, hộp thoại kem viền
+   nâu vàng lời thoại chạy theo nhịp, thẻ vệ tinh + cột bài học trái.
+   Dùng lại lớp ds- của trang chủ, chỉ ghi đè vị trí trong cảnh này. */
+.contact-scene{
+  position:relative; height:min(720px,calc(100dvh - 72px)); min-height:600px; overflow:hidden;
+  margin:0 -24px; border-radius:0 0 28px 28px; font-family:inherit;
+  background:var(--burgundy); isolation:isolate; cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+}
+.contact-scene::before{
+  content:""; position:absolute; inset:0; z-index:1; pointer-events:none;
+  background:
+    radial-gradient(ellipse 70% 55% at 38% 42%, rgba(255,238,217,.14), transparent 65%),
+    linear-gradient(180deg, rgba(50,5,12,.62) 0%, rgba(50,5,12,.06) 34%, rgba(40,5,12,.18) 62%, rgba(35,4,10,.78) 100%);
+}
+.contact-scene::after{
+  content:""; position:absolute; inset:0; z-index:30; pointer-events:none;
+  box-shadow:inset 0 0 120px rgba(35,4,10,.55);
+}
+.contact-scene .ds-rail{top:34%}
+.contact-scene .ct-chip-school{background:var(--teal);color:var(--cream);top:15%;right:27%;transform:rotate(-4deg)}
+.contact-scene .ct-chip-cpp{background:var(--cream-soft);color:var(--burgundy);top:24%;right:5%;transform:rotate(3deg)}
+.contact-scene .ct-chip-exam{background:var(--burgundy);color:var(--cream);bottom:30%;right:1.6%;transform:rotate(-3deg)}
+.contact-scene .ds-bubble{right:28%;top:31%}
+.contact-scene .ct-dialogue{left:238px;bottom:5%;width:min(640px,58%)}
+.ct-lines{position:relative;min-height:86px}
+.ct-line{
+  position:absolute; inset:0; margin:0; opacity:0; transform:translateY(10px);
+  font-size:clamp(16.5px,1.9vw,20px); font-weight:600; line-height:1.55; color:var(--teal);
+  transition:opacity .45s ease,transform .45s ease; pointer-events:none;
+}
+.ct-line b{color:var(--burgundy);font-weight:900;word-break:break-word}
+.ct-line.ct-on{position:relative;opacity:1;transform:none}
+.contact-actions{margin:18px 0 4px}
+/* Dự phòng CSS khi JS chưa chạy: Thầy nhấp nhô + chớp mắt, chip trôi nhẹ;
+   lời thoại đầu hiện sẵn (ct-on trong HTML) nên thông tin vẫn đọc được. */
+.contact-scene.css-anim .ds-teacher-wrap{animation:ds-fb-teacher 4.4s ease-in-out infinite alternate}
+.contact-scene.css-anim .ds-teacher-blink{animation:ds-fb-blink 3.9s linear infinite}
+.contact-scene.css-anim .ds-chip{animation:ds-fb-float 3.4s ease-in-out infinite alternate}
+@media (max-width:1150px){
+  .contact-scene .ds-rail{display:none}
+  .contact-scene .ct-dialogue{left:7%}
+}
+@media (max-width:760px){
+  .contact-scene{height:min(700px,calc(100dvh - 64px));min-height:640px;border-radius:0 0 20px 20px}
+  .contact-scene .ds-hint{display:none}
+  .contact-scene .ds-banner{top:14px;padding:11px 16px 10px 24px;max-width:86vw}
+  .contact-scene .ds-banner h1{font-size:22px}
+  .contact-scene .ds-lesson-pill{margin-top:8px;font-size:13px;padding:5px 13px}
+  .contact-scene .ds-teacher-wrap{right:2%;height:40%;bottom:auto;top:104px;z-index:5}
+  .contact-scene .ct-chip-school{top:19%;right:auto;left:4%;font-size:13px;padding:7px 14px}
+  .contact-scene .ct-chip-cpp{top:24.5%;right:auto;left:8%;font-size:13px;padding:7px 14px}
+  .contact-scene .ct-chip-exam{bottom:auto;top:31%;right:auto;left:4%;font-size:13px;padding:7px 14px}
+  .contact-scene .ds-bubble{right:44%;top:19.5%}
+  .contact-scene .ct-dialogue{left:4%;right:4%;width:auto;bottom:3.2%;padding:21px 17px 13px}
+  .ct-lines{min-height:104px}
+}
+@media (prefers-reduced-motion:reduce){
+  .contact-scene.css-anim .ds-teacher-wrap,
+  .contact-scene.css-anim .ds-teacher-blink,
+  .contact-scene.css-anim .ds-chip{animation:none}
+  .ct-line{transition:none}
+}
 
 /* ---------- Mobile (<=720px, artifact rules) ---------- */
 @media (max-width: 720px) {
