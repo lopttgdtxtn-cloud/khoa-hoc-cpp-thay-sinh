@@ -896,7 +896,7 @@ function startAutoplay() {
    Trắc nghiệm 12 câu và 5 bài thực hành của Bài 15 không đổi. */
 const L15_REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/* --- Chớp mắt Thầy Sinh trong trang bài học (chỉ Bài 15) ---
+/* --- Chớp mắt Thầy Sinh trong trang bài học (mọi bài) ---
    Nhịp 2,8–4,2 giây/lần, nhắm 150–220ms, ~18% chớp đôi. Chỉ đổi class
    trên body, CSS bật opacity ảnh nhắm mắt (sân khấu + bong bóng mini).
    Giảm chuyển động hoặc rời trang bài học thì không chớp. */
@@ -1495,75 +1495,136 @@ async function openLesson(id) {
   stageCodeShownLines = 0;
   stopStageCodeTyping();
   l15DestroyLabs();
-  if (id !== 15) stopLessonBlink();
   renderLesson();
   showView('lesson');
   loadPracticeFor(id);
 }
 
-function renderLesson() {
-  const l = state.currentLesson;
-  if (!l) return;
-  l15DestroyLabs();
-  stopStageCodeTyping();
+/* --- Sân khấu bài học bền vững ---
+   Khung sân khấu (gồm hai thẻ ảnh Thầy Sinh smile/blink chồng khít) chỉ
+   dựng một lần cho mỗi bài; chuyển câu giảng (Câu tiếp/Câu trước/Tự chạy)
+   chỉ cập nhật lời thoại, cửa sổ mã minh họa, minh họa theo câu và thanh
+   tiến trình. Trước đây renderLesson() ghi lại toàn bộ innerHTML mỗi bước
+   nên thẻ ảnh Thầy bị tạo lại, trình duyệt giải mã/vẽ lại gây chớp biến
+   mất rồi tải lại. Nút ảnh Thầy còn được giữ nguyên khi sang bài khác. */
+let lessonStageId = null;
+let lessonStageEls = null;
+let lessonVisualKey = null;
+let lessonBodyShown = false;
+
+function buildLessonStage(l) {
   const box = $('lessonBox');
+  const oldStack = box.querySelector('.teacher-stack');
   const n = l.narration;
-  const idx = state.narrationIdx;
-  const last = idx >= n.length - 1;
-  const pct = Math.round(((idx + 1) / n.length) * 100);
-  const boardCode = l.code ? l.code.split('\n').slice(0, 6).join('\n') : '';
-  const fullCodeLines = l.code ? l.code.replace(/\s+$/, '').split('\n') : [];
   const is15 = l.id === 15;
-  const ill = is15 ? null : illustrationFor(n[idx]);
-  const visualHtml = is15
-    ? `<div class="visual-title">Mã minh họa theo lời giảng</div>
-       <pre class="board-code stage-code-window" id="stageTypingCode"></pre>`
-    : ill
-    ? `<div class="visual-title">Minh họa lời Thầy</div>
-       <img class="visual-illustration" src="${ill.src}" alt="Minh họa: ${esc(ill.caption)}">
-       <p class="visual-caption">${esc(ill.caption)}</p>`
-    : `<div class="visual-title">Mã mẫu trên bảng</div>
-       <pre class="board-code">${highlightCpp(boardCode)}</pre>`;
   box.innerHTML = `
-    <div class="stage" style="background-image: url('${backgroundFor(l)}')">
+    <div class="stage" id="lessonStage" style="background-image: url('${backgroundFor(l)}')">
       <div class="stage-inner">
         <div class="title-banner">
           <h2>Bài ${l.id}. ${esc(l.title)}</h2>
           <p class="stage-sub">Phần ${l.part}<br>${n.length} câu giảng và ${l.quiz.length} câu trắc nghiệm</p>
         </div>
         <div class="stage-mid">
-          <div class="visual-card">
-            ${visualHtml}
-          </div>
+          <div class="visual-card" id="lessonVisualCard"></div>
           <div class="teacher-wrap">
-            ${is15 ? `<div class="teacher-stack">
-              <img src="/img/teacher-smile.png" alt="Thầy Sinh" class="teacher-img">
-              <img src="/img/teacher-blink.png" alt="" aria-hidden="true" class="teacher-blink-img">
-            </div>` : '<img src="/img/teacher-smile.png" alt="Thầy Sinh" class="teacher-img">'}
+            <div class="teacher-stack">
+              <img src="/img/teacher-smile.png" alt="Thầy Sinh" class="teacher-img" decoding="async">
+              <img src="/img/teacher-blink.png" alt="" aria-hidden="true" class="teacher-blink-img" decoding="async">
+            </div>
           </div>
         </div>
         <div class="dialogue">
           <span class="namebox">Thầy Sinh</span>
-          <p class="dialogue-text">${esc(n[idx])}</p>
+          <p class="dialogue-text" id="dialogueText"></p>
           <div class="dialogue-footer">
-            ${idx > 0 ? '<button class="btn" id="narrPrev">Câu trước</button>' : ''}
-            <button class="btn primary" id="narrNext">${last ? 'Vào lý thuyết' : 'Câu tiếp theo'}</button>
-            <button class="btn" id="autoPlayBtn">${state.autoplayOn ? 'Dừng' : 'Tự chạy'}</button>
-            <span class="step-label">Câu ${idx + 1}/${n.length}</span>
-            <div class="progress"><div class="progress-fill" style="width:${pct}%"></div></div>
+            <button class="btn" id="narrPrev" hidden>Câu trước</button>
+            <button class="btn primary" id="narrNext">Câu tiếp theo</button>
+            <button class="btn" id="autoPlayBtn">Tự chạy</button>
+            <span class="step-label" id="narrStepLabel"></span>
+            <div class="progress"><div class="progress-fill" id="narrProgressFill"></div></div>
           </div>
         </div>
-        ${last ? `
-        <div class="pill-row">
+        <div class="pill-row" id="lessonPillRow" hidden>
           <a class="pill" href="#sec-theory">1. Lý thuyết</a>
           ${is15 ? '<a class="pill" href="#sec-lab15">Thử tham số</a>' : ''}
           <a class="pill" href="#sec-code">2. Mã mẫu đầy đủ</a>
           <a class="pill" href="#sec-quiz">3. Trắc nghiệm</a>
           <a class="pill" href="#sec-practice">4. Thực hành</a>
-        </div>` : ''}
+        </div>
       </div>
     </div>
-    ${last ? `
+    <div id="lessonBodyBox"></div>`;
+  // Giữ nguyên nút ảnh Thầy cũ (đã nạp/giải mã xong) khi sang bài khác.
+  if (oldStack) box.querySelector('.teacher-stack').replaceWith(oldStack);
+  lessonStageEls = {
+    visual: $('lessonVisualCard'),
+    dialogueText: $('dialogueText'),
+    prev: $('narrPrev'),
+    next: $('narrNext'),
+    auto: $('autoPlayBtn'),
+    step: $('narrStepLabel'),
+    progress: $('narrProgressFill'),
+    pills: $('lessonPillRow'),
+    body: $('lessonBodyBox'),
+  };
+  // Nạp + giải mã sẵn hai ảnh Thầy để chớp mắt không chờ tải.
+  box.querySelectorAll('.teacher-stack img').forEach((img) => {
+    if (img.decode) img.decode().catch(() => {});
+  });
+  lessonStageEls.next.addEventListener('click', () => {
+    const cur = state.currentLesson;
+    if (!cur) return;
+    stopAutoplay(); // manual navigation pauses auto-play
+    if (state.narrationIdx < cur.narration.length - 1) {
+      state.narrationIdx++;
+      renderLesson();
+    } else {
+      const theory = $('sec-theory');
+      if (theory) theory.scrollIntoView({ behavior: L15_REDUCED ? 'auto' : 'smooth' });
+    }
+  });
+  lessonStageEls.prev.addEventListener('click', () => {
+    stopAutoplay();
+    if (state.narrationIdx > 0) state.narrationIdx--;
+    renderLesson();
+  });
+  lessonStageEls.auto.addEventListener('click', () => {
+    const cur = state.currentLesson;
+    if (!cur) return;
+    if (state.autoplayOn) stopAutoplay();
+    else if (state.narrationIdx < cur.narration.length - 1) startAutoplay();
+  });
+  lessonStageId = l.id;
+  lessonVisualKey = null;
+  lessonBodyShown = false;
+}
+
+function updateLessonVisual(l, idx) {
+  const card = lessonStageEls.visual;
+  if (l.id === 15) {
+    if (lessonVisualKey !== 'l15-code') {
+      card.innerHTML = `<div class="visual-title">Mã minh họa theo lời giảng</div>
+       <pre class="board-code stage-code-window" id="stageTypingCode"></pre>`;
+      lessonVisualKey = 'l15-code';
+    }
+    return;
+  }
+  const ill = illustrationFor(l.narration[idx]);
+  const key = ill ? 'ill:' + ill.src : 'board-code';
+  if (key === lessonVisualKey) return; // minh họa không đổi thì không đụng DOM
+  lessonVisualKey = key;
+  card.innerHTML = ill
+    ? `<div class="visual-title">Minh họa lời Thầy</div>
+       <img class="visual-illustration" src="${ill.src}" alt="Minh họa: ${esc(ill.caption)}" decoding="async">
+       <p class="visual-caption">${esc(ill.caption)}</p>`
+    : `<div class="visual-title">Mã mẫu trên bảng</div>
+       <pre class="board-code">${highlightCpp(l.code ? l.code.split('\n').slice(0, 6).join('\n') : '')}</pre>`;
+}
+
+function renderLessonBody(l) {
+  const is15 = l.id === 15;
+  const fullCodeLines = l.code ? l.code.replace(/\s+$/, '').split('\n') : [];
+  lessonStageEls.body.innerHTML = `
     <div class="lesson-body">
     <div class="card" id="sec-theory"><h3>1. Lý thuyết</h3>${renderTheory(l.theory)}
       <h3>Ví dụ</h3><p>${esc(l.example)}</p>
@@ -1583,20 +1644,7 @@ function renderLesson() {
       <h3>Mẹo ghi nhớ</h3><p>${esc(l.tip)}</p></div>
     <div class="card" id="sec-quiz"><div id="quizBox"></div></div>
     <div class="card" id="sec-practice"><div id="practiceBox"><h3>4. Thực hành — Bài ${l.id}</h3><p class="muted">Đang tải bài tập…</p></div></div>
-    </div>
-    ` : ''}`;
-  $('narrNext').addEventListener('click', () => {
-    stopAutoplay(); // manual navigation pauses auto-play
-    if (state.narrationIdx < n.length - 1) state.narrationIdx++;
-    renderLesson();
-  });
-  const prev = $('narrPrev');
-  if (prev) prev.addEventListener('click', () => { stopAutoplay(); state.narrationIdx--; renderLesson(); });
-  const autoBtn = $('autoPlayBtn');
-  if (autoBtn) autoBtn.addEventListener('click', () => {
-    if (state.autoplayOn) stopAutoplay();
-    else if (!last) startAutoplay();
-  });
+    </div>`;
   const copyBtn = $('copyCodeBtn');
   if (copyBtn) {
     copyBtn.addEventListener('click', async () => {
@@ -1609,17 +1657,47 @@ function renderLesson() {
       setTimeout(() => { copyBtn.textContent = 'Copy mã'; }, 2000);
     });
   }
-  if (is15) {
-    startLessonBlink();
-    renderStageCodeTyping(l, idx, last);
+  if (is15) l15InitLabs();
+  renderQuiz();
+  // practiceBox only exists from the last narration line onward, so
+  // (re)load practice here — openLesson's earlier call found no box.
+  loadPracticeFor(l.id);
+}
+
+function renderLesson() {
+  const l = state.currentLesson;
+  if (!l) return;
+  const n = l.narration;
+  const idx = state.narrationIdx;
+  const last = idx >= n.length - 1;
+  if (lessonStageId !== l.id || !lessonStageEls) {
+    l15DestroyLabs();
+    stopStageCodeTyping();
+    buildLessonStage(l);
   }
-  if (last) {
-    if (is15) l15InitLabs();
-    renderQuiz();
-    // practiceBox only exists from the last narration line onward, so
-    // (re)load practice here — openLesson's earlier call found no box.
-    loadPracticeFor(l.id);
+  const els = lessonStageEls;
+  updateLessonVisual(l, idx);
+  els.dialogueText.textContent = n[idx];
+  els.prev.hidden = idx <= 0;
+  els.next.textContent = last ? 'Vào lý thuyết' : 'Câu tiếp theo';
+  els.auto.textContent = state.autoplayOn ? 'Dừng' : 'Tự chạy';
+  els.step.textContent = `Câu ${idx + 1}/${n.length}`;
+  els.progress.style.width = Math.round(((idx + 1) / n.length) * 100) + '%';
+  els.pills.hidden = !last;
+  // Thân bài (lý thuyết/trắc nghiệm/thực hành) chỉ dựng khi tới câu cuối
+  // và gỡ khi quay lại câu trước; ở yên câu cuối thì không đụng vào để
+  // không mất trạng thái trắc nghiệm, lab và bài thực hành đang làm dở.
+  if (last && !lessonBodyShown) {
+    lessonBodyShown = true;
+    renderLessonBody(l);
+  } else if (!last && lessonBodyShown) {
+    lessonBodyShown = false;
+    l15DestroyLabs();
+    els.body.innerHTML = '';
   }
+  startLessonBlink();
+  if (l.id === 15) renderStageCodeTyping(l, idx, last);
+  else stopStageCodeTyping();
 }
 $('contactStartBtn').addEventListener('click', () => {
   if (!state.token) showView('auth');
