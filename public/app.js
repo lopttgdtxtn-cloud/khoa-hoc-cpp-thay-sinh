@@ -122,7 +122,7 @@ function api(path, opts = {}) {
 /* ---------------------------------------------------------------- Views */
 const VIEWS = ['home', 'course', 'lesson', 'contact', 'teacher', 'auth'];
 function showView(name) {
-  if (name !== 'lesson') stopAutoplay();
+  if (name !== 'lesson') { stopAutoplay(); stopLessonBlink(); }
   for (const v of VIEWS) {
     const el = $('view-' + v);
     if (el) el.hidden = v !== name;
@@ -887,6 +887,524 @@ function startAutoplay() {
   }, 6000);
 }
 
+/* ---------------------------------------------------------------- Bài 15 tương tác
+   Mẫu tương tác Long đã duyệt (artifact mau-bai-15-map-va-pair-tuong-tac)
+   gắn vào Bài 15 Map và Pair: Thầy Sinh chớp mắt thật (hai ảnh smile/blink
+   chồng sẵn, bật/tắt opacity), mã mẫu tự gõ từng dòng theo câu giảng, và
+   mục "Thử thay đổi tham số" trong lý thuyết (đếm tần suất bằng map; đếm
+   cặp tổng K, tra map trước khi chèn). Chỉ Bài 15; các bài khác giữ nguyên.
+   Trắc nghiệm 12 câu và 5 bài thực hành của Bài 15 không đổi. */
+const L15_REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* --- Chớp mắt Thầy Sinh trong trang bài học (chỉ Bài 15) ---
+   Nhịp 2,8–4,2 giây/lần, nhắm 150–220ms, ~18% chớp đôi. Chỉ đổi class
+   trên body, CSS bật opacity ảnh nhắm mắt (sân khấu + bong bóng mini).
+   Giảm chuyển động hoặc rời trang bài học thì không chớp. */
+let l15BlinkTimers = [];
+let l15BlinkRunning = false;
+function l15BlinkLater(fn, ms) { l15BlinkTimers.push(setTimeout(fn, ms)); }
+function stopLessonBlink() {
+  l15BlinkTimers.forEach(clearTimeout);
+  l15BlinkTimers = [];
+  l15BlinkRunning = false;
+  document.body.classList.remove('l15-eyes-closed');
+}
+function startLessonBlink() {
+  if (L15_REDUCED || l15BlinkRunning) return;
+  l15BlinkRunning = true;
+  const blinkOnce = (done) => {
+    const img = document.querySelector('.teacher-blink-img');
+    const view = $('view-lesson');
+    if (img && img.naturalWidth > 0 && view && !view.hidden && !document.hidden) {
+      document.body.classList.add('l15-eyes-closed');
+    }
+    l15BlinkLater(() => {
+      document.body.classList.remove('l15-eyes-closed');
+      if (done) done();
+    }, 150 + Math.random() * 70);
+  };
+  const schedule = () => {
+    if (!l15BlinkRunning) return;
+    l15BlinkLater(() => {
+      blinkOnce(() => {
+        if (!l15BlinkRunning) return;
+        if (Math.random() < 0.18) l15BlinkLater(() => blinkOnce(schedule), 170);
+        else schedule();
+      });
+    }, 2800 + Math.random() * 1400);
+  };
+  schedule();
+}
+
+/* --- Mã mẫu tự gõ từng dòng đồng bộ câu giảng (chỉ Bài 15) ---
+   Số dòng hiện tỉ lệ với câu giảng đang nghe; câu cuối hiện đủ mã.
+   Bài đã qua mở lại ở câu cuối nên mã hiện đủ ngay, không bắt nghe lại.
+   Giảm chuyển động: mã hiện đủ ngay từ đầu. */
+let l15TypeTimer = null;
+let l15ShownLines = 0;
+function l15StopTyping() {
+  if (l15TypeTimer) { clearInterval(l15TypeTimer); l15TypeTimer = null; }
+}
+function l15RenderTyping(lesson, idx, last) {
+  const pre = $('l15TypingCode');
+  if (!pre) return;
+  const lines = lesson.code.replace(/\s+$/, '').split('\n');
+  const total = lines.length;
+  const n = lesson.narration.length;
+  const target = (last || L15_REDUCED)
+    ? total
+    : Math.max(3, Math.min(total, Math.round(((idx + 1) / n) * total)));
+  const instant = (upto, freshFrom) => {
+    let html = '';
+    for (let i = 0; i < upto && i < total; i++) {
+      html += '<span class="l15-ln' + (freshFrom !== undefined && i >= freshFrom ? ' l15-moi' : '') + '">' +
+        (lines[i] ? highlightCpp(lines[i]) : ' ') + '</span>';
+    }
+    pre.innerHTML = html;
+    pre.scrollTop = pre.scrollHeight;
+  };
+  l15StopTyping();
+  if (L15_REDUCED || target <= l15ShownLines) {
+    instant(target);
+    l15ShownLines = target;
+    return;
+  }
+  const from = l15ShownLines;
+  instant(from);
+  let line = from;
+  let ch = 0;
+  let base = pre.innerHTML;
+  // Bấm qua nhiều câu giảng nhanh thì gõ nhanh hơn để mã không tụt lại:
+  // toàn bộ phần mã mới luôn gõ xong trong khoảng 1,3 giây.
+  let pending = 0;
+  for (let i = from; i < target; i++) pending += lines[i].length + 1;
+  const step = Math.max(1, Math.ceil(pending / 140));
+  l15TypeTimer = setInterval(() => {
+    let budget = step;
+    while (budget > 0 && line < target) {
+      const text = lines[line];
+      const take = Math.min(budget, text.length - ch);
+      ch += take;
+      budget -= take;
+      if (ch >= text.length) {
+        base += '<span class="l15-ln l15-moi">' + (text ? highlightCpp(text) : ' ') + '</span>';
+        line++;
+        ch = 0;
+        l15ShownLines = line;
+        budget -= 1;
+      }
+    }
+    if (line >= target) {
+      l15StopTyping();
+      instant(target, from);
+      l15ShownLines = target;
+      return;
+    }
+    pre.innerHTML = base + '<span class="l15-ln l15-moi">' + esc(lines[line].slice(0, ch)) +
+      '<span class="l15-cursor"></span></span>';
+    pre.scrollTop = pre.scrollHeight;
+  }, 9);
+}
+
+/* --- Mục "Thử thay đổi tham số" (chỉ Bài 15, trong phần lý thuyết) --- */
+function l15LabHtml() {
+  const mini = `<div class="l15-mini" aria-hidden="true">
+      <img src="/img/teacher-smile.png" alt="">
+      <img class="l15-blink" src="/img/teacher-blink.png" alt="">
+    </div>`;
+  return `
+    <div id="sec-lab15">
+      <h3>Thử thay đổi tham số</h3>
+      <p>Đổi số tùy ý — bảng map và kết quả cập nhật ngay, hoặc chạy từng bước để xem thuật toán nghĩ gì.</p>
+
+      <section class="l15-lab" aria-label="Trải nghiệm đếm tần suất bằng map">
+        <div class="l15-lab-top">
+          <div class="l15-badge">A</div>
+          <div>
+            <h4>Đếm tần suất bằng map</h4>
+            <p>Chỉ một dòng <code>dem[x]++</code> cho mỗi phần tử: khóa là giá trị, giá trị đi kèm là số lần xuất hiện.
+               Sửa bất kỳ ô nào trong dãy, bảng map bên dưới đổi theo lập tức.</p>
+          </div>
+        </div>
+        <div class="l15-bubble-row">${mini}
+          <div class="l15-bubble" id="l15BubbleA" aria-live="polite"></div>
+        </div>
+        <div class="l15-arr-zone">
+          <div class="l15-arr-label">Dãy a <span class="l15-hint">— bấm vào ô để sửa số, dấu × để bớt phần tử</span></div>
+          <div class="l15-arr" id="l15ArrA"></div>
+          <div class="l15-arr-tools">
+            <button class="l15-tool" id="l15AddA" type="button">+ Thêm phần tử</button>
+            <button class="l15-tool" id="l15RandA" type="button">🎲 Dãy ngẫu nhiên</button>
+            <button class="l15-tool" id="l15ResetA" type="button">↺ Về dãy mẫu</button>
+          </div>
+        </div>
+        <div class="l15-grid">
+          <div class="l15-panel">
+            <h4>Bảng map <span class="l15-mono">dem</span></h4>
+            <p class="l15-sub">Khóa luôn tự sắp xếp tăng dần — đó là tính chất của <b>map</b>.</p>
+            <div id="l15MapA"></div>
+          </div>
+          <div class="l15-panel">
+            <h4>Chạy tay từng bước</h4>
+            <p class="l15-sub">Xem từng phần tử được đếm vào map như thế nào, đúng như vòng lặp <span class="l15-mono">for (int x : a) dem[x]++;</span></p>
+            <div class="l15-step-bar">
+              <button class="btn primary" id="l15StepA" type="button">▶ Chạy từng bước</button>
+              <button class="btn" id="l15AutoA" type="button" aria-pressed="false">Tự chạy</button>
+              <button class="btn" id="l15StopA" type="button" disabled>Đặt lại</button>
+              <span class="l15-step-info" id="l15InfoA"></span>
+            </div>
+            <p class="l15-sub" id="l15NoteA">Khi chưa chạy bước, bảng map hiển thị kết quả cuối cùng của dãy hiện tại.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="l15-lab" aria-label="Trải nghiệm đếm cặp có tổng bằng K">
+        <div class="l15-lab-top">
+          <div class="l15-badge">B</div>
+          <div>
+            <h4>Đếm cặp có tổng bằng K</h4>
+            <p>Với mỗi <code>x</code>, số bạn đồng hành cần tìm là <code>K − x</code>. Ta hỏi map phụ:
+               “đã thấy bao nhiêu số <code>K − x</code> rồi?” — <b>tra trước, chèn x sau</b>.
+               Đổi dãy, đổi K, rồi chạy từng bước để thấy từng cặp sáng lên.</p>
+          </div>
+        </div>
+        <div class="l15-bubble-row">${mini}
+          <div class="l15-bubble" id="l15BubbleB" aria-live="polite"></div>
+        </div>
+        <div class="l15-arr-zone">
+          <div class="l15-arr-label">Dãy a <span class="l15-hint">— sửa số, thêm hoặc bớt phần tử tùy ý</span></div>
+          <div class="l15-arr" id="l15ArrB"></div>
+          <div class="l15-arr-tools">
+            <button class="l15-tool" id="l15AddB" type="button">+ Thêm phần tử</button>
+            <button class="l15-tool" id="l15RandB" type="button">🎲 Dãy ngẫu nhiên</button>
+            <button class="l15-tool" id="l15DupB" type="button">Thử dãy trùng 3 3 3 3 · K = 6</button>
+            <button class="l15-tool" id="l15ResetB" type="button">↺ Về dãy mẫu</button>
+          </div>
+        </div>
+        <div class="l15-k-zone">
+          <label for="l15KNum">Tổng K =</label>
+          <input type="number" id="l15KNum" value="6" min="-30" max="40" step="1" aria-label="Giá trị K">
+          <input type="range" id="l15KRange" value="6" min="-10" max="24" step="1" aria-label="Kéo để đổi K">
+          <span class="l15-k-formula" id="l15KFormula"></span>
+        </div>
+        <div class="l15-grid">
+          <div class="l15-panel">
+            <h4>Bảng map phụ <span class="l15-mono">daThay</span></h4>
+            <p class="l15-sub">Chỉ chứa các phần tử <b>đã đi qua</b> — vì thế mỗi cặp chỉ được đếm đúng một lần.</p>
+            <div id="l15MapB"></div>
+          </div>
+          <div class="l15-panel">
+            <h4>Biến đếm cặp</h4>
+            <p class="l15-sub" id="l15PreviewB"></p>
+            <div class="l15-big-count">
+              <div class="l15-so" id="l15CapSo">0</div>
+              <div><b>cặp</b> đã tìm thấy<small id="l15CapSub">Bấm “Chạy từng bước” để bắt đầu đếm.</small></div>
+            </div>
+            <div class="l15-pair-list" id="l15PairList"></div>
+            <div class="l15-step-bar">
+              <button class="btn primary" id="l15StepB" type="button">▶ Chạy từng bước</button>
+              <button class="btn" id="l15AutoB" type="button" aria-pressed="false">Tự chạy</button>
+              <button class="btn" id="l15StopB" type="button" disabled>Đặt lại</button>
+              <span class="l15-step-info" id="l15InfoB"></span>
+            </div>
+          </div>
+        </div>
+        <div class="l15-warn">
+          <b>Lỗi hay gặp nhất:</b> chèn <code>daThay[x]++</code> <b>trước</b> khi tra <code>daThay[K − x]</code>.
+          Khi <code>x = K − x</code> (ví dụ x = 3, K = 6), phần tử sẽ tự ghép cặp với chính nó và đáp án bị thừa.
+          Hãy thử dãy <b>3 3 3 3</b> với K = 6 ở trên: đáp án đúng là <b>6 cặp</b> = 0 + 1 + 2 + 3.
+        </div>
+      </section>
+
+      <section class="l15-challenge">
+        <h4>Thử thách nhỏ trước khi sang phần trắc nghiệm và thực hành</h4>
+        <p>Dùng chính hai mục tương tác ở trên để tự kiểm chứng, đừng đoán mò:</p>
+        <ol>
+          <li>Ở mục A, tạo dãy mà một giá trị xuất hiện đúng <code>4</code> lần — cột tần suất của khóa đó dài nhất chưa?</li>
+          <li>Ở mục B, giữ dãy <code>1 5 7 -1 5</code> và kéo K từ <code>6</code> lên <code>12</code>: còn cặp nào không? Vì sao?</li>
+          <li>Thêm một số <code>3</code> nữa vào dãy <code>3 3 3 3</code> (K = 6): số cặp tăng thêm bao nhiêu? Giải thích bằng bảng <code>daThay</code>.</li>
+        </ol>
+      </section>
+    </div>`;
+}
+
+const L15_MAXN = 12;
+const L15_SAMPLE_A = [2, 5, 2, 8, 5, 2];
+const L15_SAMPLE_B = [1, 5, 7, -1, 5];
+let l15ArrA = L15_SAMPLE_A.slice();
+let l15ArrB = L15_SAMPLE_B.slice();
+let l15K = 6;
+let l15StepperA = null;
+let l15StepperB = null;
+
+function l15ClampVal(v) {
+  v = parseInt(v, 10);
+  if (isNaN(v)) return 0;
+  return Math.max(-99, Math.min(99, v));
+}
+function l15FreqOf(arr, upto) {
+  const m = new Map();
+  const n = upto === undefined ? arr.length : upto;
+  for (let i = 0; i < n; i++) m.set(arr[i], (m.get(arr[i]) || 0) + 1);
+  return m;
+}
+function l15SortedEntries(m) {
+  return Array.from(m.entries()).sort((a, b) => a[0] - b[0]);
+}
+function l15MapTableHTML(m, opts) {
+  opts = opts || {};
+  const entries = l15SortedEntries(m);
+  if (!entries.length) return '<div class="l15-map-rong">' + (opts.empty || 'Map đang trống.') + '</div>';
+  const max = Math.max.apply(null, entries.map((e) => e[1]));
+  let html = '<table class="l15-map-table"><thead><tr><th>Khóa</th><th></th><th>Số lần</th>' +
+    (opts.bar ? '<th>Tần suất</th>' : '') + '</tr></thead><tbody>';
+  entries.forEach((e) => {
+    const fresh = opts.freshKey === e[0];
+    html += '<tr' + (fresh ? ' class="l15-vua-doi"' : '') + '>' +
+      '<td><span class="l15-key-chip">' + e[0] + '</span></td>' +
+      '<td class="l15-expr">' + opts.name + '[' + e[0] + '] =</td>' +
+      '<td><span class="l15-count-num">' + e[1] + '</span></td>' +
+      (opts.bar ? '<td><div class="l15-bar-track"><div class="l15-bar-fill" style="width:' +
+        Math.round((e[1] / max) * 100) + '%"></div></div></td>' : '') +
+      '</tr>';
+  });
+  return html + '</tbody></table>';
+}
+function l15RenderArr(container, arr, st, onChange) {
+  container.innerHTML = '';
+  arr.forEach((v, i) => {
+    const cell = document.createElement('div');
+    cell.className = 'l15-cell' +
+      (st.current === i ? ' l15-dang-xet' : '') +
+      (st.doneUpTo !== undefined && i < st.doneUpTo && st.current !== i ? ' l15-da-xet' : '') +
+      (st.paired && st.paired.indexOf(i) !== -1 ? ' l15-cap-dung' : '');
+    cell.innerHTML =
+      '<span class="l15-tick">✓</span><span class="l15-idx">a[' + i + ']</span>' +
+      '<span class="l15-box"><input type="number" value="' + v + '" min="-99" max="99" ' +
+      'aria-label="Phần tử a[' + i + ']">' +
+      '<button type="button" class="l15-xoa" aria-label="Bớt phần tử a[' + i + ']" title="Bớt phần tử này">×</button></span>';
+    const input = cell.querySelector('input');
+    input.addEventListener('change', () => { arr[i] = l15ClampVal(input.value); onChange(); });
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') input.blur(); });
+    cell.querySelector('.l15-xoa').addEventListener('click', () => {
+      if (arr.length > 1) { arr.splice(i, 1); onChange(); }
+    });
+    container.appendChild(cell);
+  });
+}
+function l15MakeStepper(cfg) {
+  let pos = -1;
+  let timer = null;
+  let auto = false;
+  function refresh() {
+    const total = cfg.total();
+    cfg.btn.textContent = pos < 0 ? '▶ Chạy từng bước'
+      : (pos >= total - 1 ? '↺ Chạy lại từ đầu' : 'Bước tiếp →');
+    cfg.stopBtn.disabled = pos < 0;
+    cfg.autoBtn.textContent = auto ? '⏸ Dừng' : 'Tự chạy';
+    cfg.autoBtn.setAttribute('aria-pressed', auto ? 'true' : 'false');
+  }
+  function setAuto(on) {
+    auto = on;
+    if (timer) { clearInterval(timer); timer = null; }
+    if (on) {
+      timer = setInterval(() => {
+        if (pos >= cfg.total() - 1) { setAuto(false); refresh(); return; }
+        advance();
+      }, L15_REDUCED ? 1600 : 1400);
+    }
+    refresh();
+  }
+  function advance() {
+    if (pos >= cfg.total() - 1) pos = -1;
+    pos++;
+    cfg.onStep(pos);
+    refresh();
+  }
+  cfg.btn.addEventListener('click', () => { setAuto(false); advance(); });
+  cfg.autoBtn.addEventListener('click', () => {
+    if (auto) { setAuto(false); return; }
+    if (pos >= cfg.total() - 1) { pos = -1; cfg.onReset(); }
+    setAuto(true);
+  });
+  cfg.stopBtn.addEventListener('click', () => {
+    setAuto(false); pos = -1; cfg.onReset(); refresh();
+  });
+  return {
+    reset: () => { setAuto(false); pos = -1; refresh(); },
+    destroy: () => { if (timer) { clearInterval(timer); timer = null; } auto = false; },
+  };
+}
+
+function l15RenderA(stepPos) {
+  const stepping = stepPos !== undefined && stepPos >= 0;
+  const upto = stepping ? stepPos + 1 : l15ArrA.length;
+  const m = l15FreqOf(l15ArrA, upto);
+  l15RenderArr($('l15ArrA'), l15ArrA,
+    { current: stepping ? stepPos : -1, doneUpTo: stepping ? stepPos : undefined },
+    () => { l15StepperA.reset(); l15RenderA(); });
+  $('l15MapA').innerHTML = l15MapTableHTML(m, {
+    name: 'dem', bar: true,
+    freshKey: stepping ? l15ArrA[stepPos] : undefined,
+    empty: 'Map đang trống — chưa đếm phần tử nào.',
+  });
+  const bubble = $('l15BubbleA');
+  if (stepping) {
+    const x = l15ArrA[stepPos];
+    const before = l15FreqOf(l15ArrA, stepPos).get(x) || 0;
+    bubble.innerHTML = 'Đang xét <code>a[' + stepPos + '] = ' + x + '</code>: ' +
+      (before === 0
+        ? 'khóa <b>' + x + '</b> chưa có trong map, <code>dem[' + x + ']</code> bắt đầu từ 0 rồi tăng lên <b>1</b>.'
+        : '<code>dem[' + x + ']</code> tăng từ <b>' + before + '</b> lên <b>' + (before + 1) + '</b>.') +
+      (stepPos === l15ArrA.length - 1 ? ' Hết dãy rồi — bảng map này chính là kết quả cuối cùng!' : '');
+    $('l15InfoA').textContent = 'Bước ' + (stepPos + 1) + ' / ' + l15ArrA.length;
+    $('l15NoteA').textContent = 'Bảng map đang hiện trạng thái sau bước ' + (stepPos + 1) +
+      ' (mới đếm ' + upto + ' phần tử đầu). Sửa dãy sẽ quay về kết quả cuối cùng.';
+  } else {
+    const entries = l15SortedEntries(m);
+    const top = entries.slice().sort((a, b) => b[1] - a[1])[0];
+    bubble.innerHTML = 'Dãy hiện tại có <b>' + l15ArrA.length + ' phần tử</b>, <b>' + entries.length +
+      ' giá trị khác nhau</b>. Giá trị <b>' + top[0] + '</b> xuất hiện nhiều nhất: <b>' + top[1] +
+      ' lần</b>. Em thử sửa một ô xem bảng map đổi thế nào, hoặc bấm <b>Chạy từng bước</b> để xem Thầy đếm chậm lại.';
+    $('l15InfoA').textContent = '';
+    $('l15NoteA').textContent = 'Khi chưa chạy bước, bảng map hiển thị kết quả cuối cùng của dãy hiện tại.';
+  }
+}
+
+/* Chạy thuật toán thật đến hết bước `upto` (số phần tử đã xử lý).
+   Trả về {seen, cap, pairs:[{j,i}], last:{...}} — tra trước, chèn sau. */
+function l15RunPairs(upto) {
+  const seen = new Map();
+  let cap = 0;
+  const pairs = [];
+  let last = null;
+  for (let i = 0; i < upto; i++) {
+    const x = l15ArrB[i];
+    const need = l15K - x;
+    const found = seen.get(need) || 0;
+    for (let j = 0; j < i; j++) if (l15ArrB[j] === need) pairs.push({ j, i });
+    cap += found;
+    last = { i, x, need, found, capAfter: cap };
+    seen.set(x, (seen.get(x) || 0) + 1); /* chèn SAU khi tra */
+  }
+  return { seen, cap, pairs, last };
+}
+function l15RenderB(stepPos) {
+  const stepping = stepPos !== undefined && stepPos >= 0;
+  const upto = stepping ? stepPos + 1 : 0;
+  const st = l15RunPairs(upto);
+  const total = l15RunPairs(l15ArrB.length).cap;
+  const pairedIdx = [];
+  if (stepping && st.last && st.last.found > 0) {
+    pairedIdx.push(stepPos);
+    st.pairs.forEach((p) => { if (p.i === stepPos) pairedIdx.push(p.j); });
+  }
+  l15RenderArr($('l15ArrB'), l15ArrB,
+    { current: stepping ? stepPos : -1, doneUpTo: stepping ? stepPos : undefined, paired: pairedIdx },
+    () => { l15StepperB.reset(); l15RenderB(); });
+  $('l15MapB').innerHTML = l15MapTableHTML(st.seen, {
+    name: 'daThay', bar: false,
+    freshKey: stepping ? l15ArrB[stepPos] : undefined,
+    empty: stepping ? 'Chưa có phần tử nào được chèn.'
+      : 'Map phụ đang trống — bấm “Chạy từng bước” để bắt đầu chèn từng phần tử sau khi tra.',
+  });
+  $('l15KFormula').textContent = 'cần cặp (x, ' + l15K + ' − x)';
+  $('l15PreviewB').innerHTML = 'Đáp án của dãy và K hiện tại là <b>' + total + ' cặp</b> — ' +
+    'chạy từng bước bên dưới để xem thuật toán tìm ra chúng như thế nào.';
+  const capEl = $('l15CapSo');
+  capEl.textContent = stepping ? st.cap : 0;
+  if (stepping && st.last.found > 0 && !L15_REDUCED) {
+    capEl.classList.remove('l15-nhay'); void capEl.offsetWidth; capEl.classList.add('l15-nhay');
+  }
+  $('l15CapSub').textContent = stepping
+    ? (stepPos === l15ArrB.length - 1
+      ? 'Đã xét hết dãy — đây là đáp án cuối cùng.'
+      : 'Đang đếm… còn ' + (l15ArrB.length - stepPos - 1) + ' phần tử nữa.')
+    : 'Bấm “Chạy từng bước” để bắt đầu đếm.';
+  $('l15PairList').innerHTML = st.pairs.length
+    ? st.pairs.map((p) =>
+      '<span class="l15-pair-tag">a[' + p.j + '] + a[' + p.i + '] = ' +
+      l15ArrB[p.j] + ' + ' + l15ArrB[p.i] + ' = ' + l15K + '</span>').join('')
+    : '<span class="l15-pair-trong">' + (stepping ? 'Chưa tìm thấy cặp nào.' : 'Các cặp tìm được sẽ hiện ở đây.') + '</span>';
+  const bubble = $('l15BubbleB');
+  if (stepping) {
+    const L = st.last;
+    const selfTrap = L.x === L.need;
+    bubble.innerHTML =
+      'Xét <code>a[' + L.i + '] = ' + L.x + '</code>: cần bạn đồng hành <code>' + l15K + ' − ' + L.x +
+      ' = ' + L.need + '</code>. Tra map phụ <b>trước</b>: <code>daThay[' + L.need + '] = ' + L.found + '</code>' +
+      (L.found > 0
+        ? ' → cộng thêm <b>' + L.found + ' cặp</b>, biến đếm thành <b>' + L.capAfter + '</b>. Các ô viền xanh đậm là những cặp vừa tìm thấy!'
+        : ' → chưa có cặp nào với phần tử này.') +
+      ' Sau đó mới chèn: <code>daThay[' + L.x + ']</code> tăng lên <b>' + st.seen.get(L.x) + '</b>.' +
+      (selfTrap ? ' Chú ý: ở đây <code>x = K − x</code> nên <b>tra trước khi chèn</b> là điều kiện sống còn — chèn trước là tự ghép cặp với chính mình!' : '') +
+      (stepPos === l15ArrB.length - 1 ? ' <b>Xong! Tổng cộng ' + st.cap + ' cặp.</b>' : '');
+    $('l15InfoB').textContent = 'Bước ' + (stepPos + 1) + ' / ' + l15ArrB.length;
+  } else {
+    bubble.innerHTML = 'Với <b>K = ' + l15K + '</b>, dãy hiện tại có <b>' + total + ' cặp</b> thỏa mãn. ' +
+      'Em kéo thanh trượt đổi K hoặc sửa dãy số, đáp án đổi theo ngay. Bấm <b>Chạy từng bước</b> để xem ' +
+      'vì sao Thầy luôn <b>tra map trước, chèn sau</b>.';
+    $('l15InfoB').textContent = '';
+  }
+}
+function l15SetK(v) {
+  const parsed = parseInt(v, 10);
+  l15K = Math.max(-30, Math.min(40, isNaN(parsed) ? 0 : parsed));
+  $('l15KNum').value = l15K;
+  $('l15KRange').value = Math.max(-10, Math.min(24, l15K));
+  l15StepperB.reset();
+  l15RenderB();
+}
+function l15DestroyLabs() {
+  if (l15StepperA) { l15StepperA.destroy(); l15StepperA = null; }
+  if (l15StepperB) { l15StepperB.destroy(); l15StepperB = null; }
+}
+function l15InitLabs() {
+  if (!$('l15ArrA')) return;
+  l15StepperA = l15MakeStepper({
+    btn: $('l15StepA'), autoBtn: $('l15AutoA'), stopBtn: $('l15StopA'),
+    total: () => l15ArrA.length,
+    onStep: (i) => l15RenderA(i),
+    onReset: () => l15RenderA(),
+  });
+  $('l15AddA').addEventListener('click', () => {
+    if (l15ArrA.length < L15_MAXN) { l15ArrA.push(1 + Math.floor(Math.random() * 9)); l15StepperA.reset(); l15RenderA(); }
+  });
+  $('l15RandA').addEventListener('click', () => {
+    l15ArrA = Array.from({ length: 6 }, () => 1 + Math.floor(Math.random() * 9));
+    l15StepperA.reset(); l15RenderA();
+  });
+  $('l15ResetA').addEventListener('click', () => {
+    l15ArrA = L15_SAMPLE_A.slice(); l15StepperA.reset(); l15RenderA();
+  });
+  l15RenderA();
+
+  l15StepperB = l15MakeStepper({
+    btn: $('l15StepB'), autoBtn: $('l15AutoB'), stopBtn: $('l15StopB'),
+    total: () => l15ArrB.length,
+    onStep: (i) => l15RenderB(i),
+    onReset: () => l15RenderB(),
+  });
+  $('l15KNum').value = l15K;
+  $('l15KRange').value = Math.max(-10, Math.min(24, l15K));
+  $('l15KNum').addEventListener('input', function () {
+    if (this.value === '' || this.value === '-') return; /* đang gõ dở */
+    l15SetK(this.value);
+  });
+  $('l15KNum').addEventListener('change', function () { l15SetK(this.value); });
+  $('l15KRange').addEventListener('input', function () { l15SetK(this.value); });
+  $('l15AddB').addEventListener('click', () => {
+    if (l15ArrB.length < L15_MAXN) { l15ArrB.push(Math.floor(Math.random() * 11) - 2); l15StepperB.reset(); l15RenderB(); }
+  });
+  $('l15RandB').addEventListener('click', () => {
+    l15ArrB = Array.from({ length: 6 }, () => Math.floor(Math.random() * 11) - 2);
+    l15StepperB.reset(); l15RenderB();
+  });
+  $('l15DupB').addEventListener('click', () => { l15ArrB = [3, 3, 3, 3]; l15SetK(6); });
+  $('l15ResetB').addEventListener('click', () => { l15ArrB = L15_SAMPLE_B.slice(); l15SetK(6); });
+  l15RenderB();
+}
+
 async function openLesson(id) {
   stopAutoplay();
   if (!isUnlocked(id)) return;
@@ -898,6 +1416,10 @@ async function openLesson(id) {
   const done = state.progress[id] && state.progress[id].passed;
   state.narrationIdx = done ? lesson.narration.length - 1 : 0;
   state.quiz = null;
+  l15ShownLines = 0;
+  l15StopTyping();
+  l15DestroyLabs();
+  if (id !== 15) stopLessonBlink();
   renderLesson();
   showView('lesson');
   loadPracticeFor(id);
@@ -906,14 +1428,20 @@ async function openLesson(id) {
 function renderLesson() {
   const l = state.currentLesson;
   if (!l) return;
+  l15DestroyLabs();
+  l15StopTyping();
   const box = $('lessonBox');
   const n = l.narration;
   const idx = state.narrationIdx;
   const last = idx >= n.length - 1;
   const pct = Math.round(((idx + 1) / n.length) * 100);
   const boardCode = l.code ? l.code.split('\n').slice(0, 6).join('\n') : '';
-  const ill = illustrationFor(n[idx]);
-  const visualHtml = ill
+  const is15 = l.id === 15;
+  const ill = is15 ? null : illustrationFor(n[idx]);
+  const visualHtml = is15
+    ? `<div class="visual-title">Mã mẫu trên bảng — Thầy viết theo lời giảng</div>
+       <pre class="board-code l15-typing-code" id="l15TypingCode"></pre>`
+    : ill
     ? `<div class="visual-title">Minh họa lời Thầy</div>
        <img class="visual-illustration" src="${ill.src}" alt="Minh họa: ${esc(ill.caption)}">
        <p class="visual-caption">${esc(ill.caption)}</p>`
@@ -931,7 +1459,10 @@ function renderLesson() {
             ${visualHtml}
           </div>
           <div class="teacher-wrap">
-            <img src="/img/teacher-smile.png" alt="Thầy Sinh" class="teacher-img">
+            ${is15 ? `<div class="teacher-stack">
+              <img src="/img/teacher-smile.png" alt="Thầy Sinh" class="teacher-img">
+              <img src="/img/teacher-blink.png" alt="" aria-hidden="true" class="teacher-blink-img">
+            </div>` : '<img src="/img/teacher-smile.png" alt="Thầy Sinh" class="teacher-img">'}
           </div>
         </div>
         <div class="dialogue">
@@ -948,6 +1479,7 @@ function renderLesson() {
         ${last ? `
         <div class="pill-row">
           <a class="pill" href="#sec-theory">1. Lý thuyết</a>
+          ${is15 ? '<a class="pill" href="#sec-lab15">Thử tham số</a>' : ''}
           <a class="pill" href="#sec-code">2. Mã C++</a>
           <a class="pill" href="#sec-quiz">3. Trắc nghiệm</a>
           <a class="pill" href="#sec-practice">4. Thực hành</a>
@@ -960,6 +1492,7 @@ function renderLesson() {
       <h3>Ví dụ</h3><p>${esc(l.example)}</p>
       <h3>Chạy tay từng bước</h3>
       <ol class="trace">${l.handTrace.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
+      ${is15 ? l15LabHtml() : ''}
     </div>
     <div class="card" id="sec-code">
       <div class="code-head"><h3>2. Mã C++ mẫu</h3>
@@ -998,7 +1531,12 @@ function renderLesson() {
       setTimeout(() => { copyBtn.textContent = 'Copy mã'; }, 2000);
     });
   }
+  if (is15) {
+    startLessonBlink();
+    l15RenderTyping(l, idx, last);
+  }
   if (last) {
+    if (is15) l15InitLabs();
     renderQuiz();
     // practiceBox only exists from the last narration line onward, so
     // (re)load practice here — openLesson's earlier call found no box.
