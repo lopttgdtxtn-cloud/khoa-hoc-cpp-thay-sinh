@@ -53,7 +53,6 @@ const state = {
   bulkAccounts: [],
   autoplayTimer: null,   // lesson narration auto-advance timer
   autoplayOn: false,
-  homeAutoplay: true,    // home welcome-line rotation
   practiceById: {},      // {problemId: problem incl. solution}
 };
 
@@ -129,6 +128,11 @@ function showView(name) {
     if (el) el.hidden = v !== name;
   }
   if (name === 'course') renderCourse();
+  // Cảnh demo trang chủ: rời trang chủ thì dừng vòng lặp, quay lại chạy tiếp.
+  if (window.__demoSceneCtl) {
+    if (name === 'home') window.__demoSceneCtl.start();
+    else window.__demoSceneCtl.stop();
+  }
   window.scrollTo(0, 0);
 }
 document.querySelectorAll('[data-view]').forEach((b) => {
@@ -322,29 +326,394 @@ function isUnlocked(lessonId) {
   return !!(prev && prev.passed);
 }
 
-/* ---------------------------------------------------------------- Home animation */
-const WELCOME_LINES = [
-  'Chào bạn! Mình là thầy Sinh. Cùng học C++ nhé!',
-  'Hôm nay bạn muốn học bài nào? Thầy kể chuyện trước, code sau nhé!',
-  'Nhớ nhé: hiểu đề, chia nhỏ bài toán, rồi mới viết code!',
-  'Làm trắc nghiệm đạt 2/3 số câu là mở được bài tiếp theo đó!',
-  'Bài Map và Pair là bài hay nhất khóa học — đừng bỏ qua nhé!',
-];
-let welcomeIdx = 0;
-$('homeAutoPlayBtn').addEventListener('click', () => {
-  state.homeAutoplay = !state.homeAutoplay;
-  $('homeAutoPlayBtn').textContent = state.homeAutoplay ? '⏸ Dừng' : '▶ Tự chạy';
-});
-setInterval(() => {
-  if (!state.homeAutoplay) return; // paused by the toggle button
-  const img = $('teacherImg');
-  const bubble = $('speechBubble');
-  if (!img || !bubble) return;
-  welcomeIdx = (welcomeIdx + 1) % WELCOME_LINES.length;
-  bubble.textContent = WELCOME_LINES[welcomeIdx];
-  // Swap expression only: smile <-> neutral, no squash/flip animation.
-  img.src = welcomeIdx % 2 === 0 ? '/img/teacher-smile.png' : '/img/teacher-neutral.png';
-}, 4000);
+/* ---------------------------------------------------------------- Home demo scene
+   Cảnh demo faux-UI thay khối hero cũ: vòng 12,5 giây, con trỏ thao tác
+   như học sinh thật ở Bài 15 Map và Pair, chạy bằng requestAnimationFrame
+   nội bộ + dự phòng CSS (.demo-scene.css-anim), không phụ thuộc CDN.
+   Chạm vào cảnh để xem lại từ đầu; máy bật giảm chuyển động thì hiện
+   khung poster tĩnh kèm nút "Xem demo". Thầy Sinh chớp mắt thật bằng
+   cách đổi /img/teacher-smile.png <-> /img/teacher-blink.png. */
+(function(){
+  "use strict";
+  /* Bộ máy hoạt cảnh nội bộ (requestAnimationFrame), không phụ thuộc
+     thư viện ngoài/CDN: trang tự chạy ngay khi mở, chạm vào là chạy
+     lại từ đầu. Lớp CSS css-anim chỉ là dự phòng nếu JS bị chặn. */
+  var scene=document.getElementById("demoScene");
+  if(!scene) return;
+  var
+      banner=document.getElementById("dsBanner"),
+      practice=document.getElementById("dsPractice"),
+      codeEl=document.getElementById("dsCode"),
+      caret=document.getElementById("dsCaret"),
+      cursor=document.getElementById("dsCursor"),
+      ripple=document.getElementById("dsRipple"),
+      result=document.getElementById("dsResult"),
+      bubble=document.getElementById("dsBubble"),
+      btnGrade=document.getElementById("dsBtnGrade"),
+      btnSolution=document.getElementById("dsBtnSolution"),
+      editor=document.getElementById("dsEditor"),
+      dialogue=document.getElementById("dsDialogue"),
+      teacher=document.getElementById("dsTeacher"),
+      progressFill=document.getElementById("dsProgressFill"),
+      hint=document.getElementById("dsHint"),
+      playBtn=document.getElementById("dsPlayBtn"),
+      testRows=Array.prototype.slice.call(scene.querySelectorAll(".ds-test-row")),
+      chips=Array.prototype.slice.call(scene.querySelectorAll("[data-chip]"))
+        .map(function(el,i){
+          return {el:el, rot:[-4,3,-3][i]||0, delay:1.25+i*.15, period:2*(1.9+i*.35)};
+        });
+
+  var LOOP=12.5; /* giây, một vòng demo */
+
+  /* Mã mẫu theo token để tô sáng cú pháp trong lúc gõ */
+  var TOKENS=[
+    ["map","kw"],["<",""],["int","kw"],[", ",""],["int","kw"],["> cnt;",""],["\n",""],
+    ["for","kw"],[" (",""],["int","kw"],[" x : a) cnt[x]++;",""],["\n",""],
+    ["cout","fn"],[" << cnt.",""],["size","fn"],["();",""]
+  ];
+  var TOTAL=TOKENS.reduce(function(s,t){return s+t[0].length;},0);
+  var lastChars=-1;
+  function renderCode(chars){
+    chars=Math.max(0,Math.min(TOTAL,Math.round(chars)));
+    if(chars===lastChars) return;
+    lastChars=chars;
+    var html="", left=chars;
+    for(var i=0;i<TOKENS.length && left>0;i++){
+      var text=TOKENS[i][0], take=text.slice(0,left);
+      left-=take.length;
+      var esc=take.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/\n/g,"<br>");
+      html+=TOKENS[i][1]?'<span class="'+TOKENS[i][1]+'">'+esc+"</span>":esc;
+    }
+    codeEl.innerHTML=html;
+  }
+
+  /* --- tiện ích nội suy --- */
+  function clamp01(v){return v<0?0:v>1?1:v;}
+  function seg(t,a,b){return clamp01((t-a)/(b-a));}
+  function lerp(a,b,k){return a+(b-a)*k;}
+  function easeInOut(k){return k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;}
+  function easeOut(k){return 1-Math.pow(1-k,3);}
+  function easeIn(k){return k*k*k;}
+  function backOut(k,s){var u=k-1;return 1+(s+1)*u*u*u+s*u*u;}
+
+  /* Tâm các phần tử (tọa độ trong scene), đo khi không có transform
+     hiện cảnh để con trỏ bám đúng nút thật ở mọi kích thước màn hình. */
+  var P=null;
+  function center(el,fx,fy){
+    var s=scene.getBoundingClientRect(), r=el.getBoundingClientRect();
+    return {x:r.left-s.left+r.width*(fx==null?.5:fx),
+            y:r.top-s.top+r.height*(fy==null?.5:fy)};
+  }
+  function measure(){
+    var keep=[banner,practice,dialogue].map(function(el){return el.style.transform;});
+    [banner,practice,dialogue].forEach(function(el){el.style.transform="none";});
+    P={home:center(dialogue,.62,.45), edit:center(editor,.42,.55),
+       grade:center(btnGrade), sol:center(btnSolution)};
+    [banner,practice,dialogue].forEach(function(el,i){el.style.transform=keep[i];});
+  }
+
+  function move(t,a,b,from,to,ease){
+    var k=(ease||easeInOut)(seg(t,a,b));
+    return {x:lerp(from.x,to.x,k), y:lerp(from.y,to.y,k)};
+  }
+  function bob(t,a,b){ /* nhún nhẹ 5px trong khoảng a..b */
+    return (t>a&&t<b)?-5*Math.sin(Math.PI*(t-a)/(b-a)):0;
+  }
+  function clickScale(t,start,depth){
+    var k=seg(t,start,start+.22);
+    return (t>=start&&t<=start+.22)?1-depth*Math.sin(Math.PI*k):1;
+  }
+
+  /* Vẽ một khung của vòng lặp tại thời điểm t (0..12,5s).
+     Khung đầu = khung cuối = poster kể trọn câu chuyện nên nối vòng
+     không giật: mã đầy đủ, thẻ Đúng hết 3/3 test hiện, Xem lời giải
+     đã mở khóa, bong bóng sao hiện, tiến trình 100%, con trỏ ở nút
+     Xem lời giải. */
+  function renderLoop(t){
+    /* mã gõ/xóa dần */
+    var chars;
+    if(t<1) chars=TOTAL;
+    else if(t<2.2) chars=TOTAL*(1-easeInOut(seg(t,1,2.2)));
+    else if(t<3.75) chars=0;
+    else if(t<6.75) chars=TOTAL*seg(t,3.75,6.75);
+    else chars=TOTAL;
+    renderCode(chars);
+
+    /* thanh tiến trình hộp thoại */
+    var pw;
+    if(t<1) pw=100;
+    else if(t<2.2) pw=lerp(100,38,easeInOut(seg(t,1,2.2)));
+    else if(t<8.45) pw=38;
+    else if(t<9.25) pw=lerp(38,100,easeOut(seg(t,8.45,9.25)));
+    else pw=100;
+    progressFill.style.width=pw+"%";
+
+    /* thẻ kết quả: rút đi khi tua lại, bật ra sau cú bấm Chấm bài */
+    var ro,ry,rs;
+    if(t<.9){ro=1;ry=0;rs=1;}
+    else if(t<1.45){var k1=easeIn(seg(t,.9,1.45));ro=1-k1;ry=12*k1;rs=1-.05*k1;}
+    else if(t<8.15){ro=0;ry=16;rs=.94;}
+    else if(t<8.7){var k2=backOut(seg(t,8.15,8.7),1.6);ro=clamp01(seg(t,8.15,8.7)*1.6);ry=16*(1-k2);rs=.94+.06*k2;}
+    else{ro=1;ry=0;rs=1;}
+    result.style.opacity=ro;
+    result.style.transform="translateY("+ry+"px) scale("+rs+")";
+    result.style.visibility=ro<=0?"hidden":"visible";
+
+    testRows.forEach(function(row,i){
+      var o,x;
+      if(t<.9){o=1;x=0;}
+      else if(t<1.6){var kk=easeIn(seg(t,.9+i*.07,1.25+i*.07));o=1-kk;x=-12*kk;}
+      else if(t<8.4+i*.16){o=0;x=-12;}
+      else{var k3=easeOut(seg(t,8.4+i*.16,8.8+i*.16));o=k3;x=-12*(1-k3);}
+      row.style.opacity=o;
+      row.style.transform="translateX("+x+"px)";
+    });
+
+    /* bong bóng sao của Thầy Sinh */
+    var bo,bs,br;
+    if(t<.9){bo=1;bs=1;br=0;}
+    else if(t<1.4){var k4=easeIn(seg(t,.9,1.4));bo=1-k4;bs=1-.6*k4;br=-10*k4;}
+    else if(t<9.5){bo=0;bs=.4;br=-10;}
+    else if(t<10){var k5=backOut(seg(t,9.5,10),2);bo=clamp01(seg(t,9.5,10)*1.8);bs=.4+.6*k5;br=-10*(1-k5);}
+    else{bo=1;bs=1;br=0;}
+    bubble.style.opacity=bo;
+    bubble.style.transform="scale("+bs+") rotate("+br+"deg)";
+    bubble.style.visibility=bo<=0?"hidden":"visible";
+
+    /* nút Xem lời giải khóa/mở khóa + nảy nhẹ khi mở */
+    btnSolution.classList.toggle("ds-unlocked", t<1.15||t>=9.35);
+    var solScale=(t>=9.35&&t<=9.71)?1+.07*Math.sin(Math.PI*seg(t,9.35,9.71)):1;
+    btnSolution.style.transform="scale("+solScale+")";
+
+    /* nút Chấm bài đổi màu khi bị bấm + vòng sóng */
+    btnGrade.classList.toggle("ds-pressed", t>=7.62&&t<7.98);
+    if(t>=7.64&&t<8.19){
+      var rk=seg(t,7.64,8.19);
+      ripple.style.opacity=.9*(1-rk);
+      ripple.style.transform="translate("+P.grade.x+"px,"+P.grade.y+"px) translate(-50%,-50%) scale("+(.4+2.2*easeOut(rk))+")";
+    }else{
+      ripple.style.opacity=0;
+    }
+
+    /* con trỏ chuột hoạt hình */
+    var pos, drift={x:P.edit.x+26,y:P.edit.y+34};
+    if(t<.95) pos={x:P.sol.x,y:P.sol.y+bob(t,.05,.85)};
+    else if(t<2.7) pos=move(t,.95,2.15,P.sol,P.home);
+    else if(t<3.75) pos=move(t,2.7,3.55,P.home,P.edit);
+    else if(t<6.85) pos=move(t,3.75,6.75,P.edit,drift,function(k){return k;});
+    else if(t<9.6) pos=move(t,6.85,7.6,drift,P.grade);
+    else if(t<10.45) pos=move(t,9.6,10.4,P.grade,P.sol);
+    else pos={x:P.sol.x,y:P.sol.y+bob(t,10.45,11.25)};
+    var cs=clickScale(t,3.57,.18)*clickScale(t,7.62,.22);
+    cursor.style.transform="translate("+pos.x+"px,"+pos.y+"px) scale("+cs+")";
+  }
+
+  /* Hiện cảnh một lần khi mở trang + nhấp nhô nền của Thầy/chips.
+     elapsed tính từ lúc bắt đầu phát, không theo vòng lặp. */
+  var entranceDone=false;
+  function renderEntrance(elapsed){
+    if(!entranceDone){
+      var kb=easeOut(seg(elapsed,0,.7));
+      banner.style.opacity=kb;
+      banner.style.transform="translateX("+(-26*(1-kb))+"px)";
+      var kp=easeOut(seg(elapsed,.12,.82));
+      practice.style.opacity=kp;
+      practice.style.transform="translateY("+(22*(1-kp))+"px)";
+      var kd=easeOut(seg(elapsed,.22,.92));
+      dialogue.style.opacity=kd;
+      dialogue.style.transform="translateY("+(18*(1-kd))+"px)";
+      if(elapsed>1.6){
+        entranceDone=true;
+        [banner,practice,dialogue].forEach(function(el){
+          el.style.opacity=""; el.style.transform="";
+        });
+      }
+    }
+    var tIn=easeOut(seg(elapsed,0,.9));
+    var tFloat=elapsed>1.05?-4*(1-Math.cos(2*Math.PI*(elapsed-1.05)/4.4)):0;
+    /* nghiêng đầu rất nhẹ (±0,7 độ), không xoay lộn/co giãn */
+    var tTilt=elapsed>1.05?0.7*Math.sin(2*Math.PI*(elapsed-1.05)/5.6):0;
+    teacher.style.transform="translateY("+(26*(1-tIn)+tFloat)+"px) rotate("+tTilt+"deg)";
+    chips.forEach(function(ch){
+      var k=backOut(seg(elapsed,ch.delay-.95,ch.delay-.4),1.8);
+      var yIn=-16*(1-k);
+      var yFloat=elapsed>ch.delay?-4.5*(1-Math.cos(2*Math.PI*(elapsed-ch.delay)/ch.period)):0;
+      ch.el.style.opacity=clamp01(seg(elapsed,ch.delay-.95,ch.delay-.4)*1.6);
+      ch.el.style.transform="translateY("+(yIn+yFloat)+"px) rotate("+ch.rot+"deg)";
+    });
+  }
+
+  var reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  var playing=false, startAt=0, entranceAt=0, rafId=null, pausedAt=null;
+  var userOptIn=false; /* người xem đã chủ động bấm phát (máy giảm chuyển động) */
+
+  /* --- Thầy Sinh chớp mắt thật: đổi ảnh cười <-> nhắm mắt ---
+     Nạp sẵn ảnh nhắm mắt; chỉ chớp khi ảnh đã tải xong (nếu file chưa
+     có/tải lỗi thì giữ nguyên ảnh cười, không hiện ảnh vỡ). Nhịp tự
+     nhiên 2,8–4,2 giây một lần, nhắm 120–180ms, khoảng 18% lần chớp
+     đôi (mở ra ~140ms rồi nhắm lại). Chỉ chạy khi cảnh đang phát. */
+  var SMILE_SRC="/img/teacher-smile.png", BLINK_SRC="/img/teacher-blink.png";
+  var blinkReady=false, blinkTimers=[];
+  (function preloadBlink(){
+    var im=new Image();
+    im.onload=function(){ blinkReady=true; };
+    im.onerror=function(){ blinkReady=false; };
+    im.src=BLINK_SRC;
+    if(im.decode) im.decode().then(function(){ blinkReady=true; }).catch(function(){});
+  })();
+  function blinkLater(fn,ms){ blinkTimers.push(setTimeout(fn,ms)); }
+  function stopBlink(){
+    blinkTimers.forEach(clearTimeout); blinkTimers=[];
+    if(teacher.getAttribute("src")!==SMILE_SRC) teacher.src=SMILE_SRC;
+  }
+  function scheduleBlink(){
+    stopBlink();
+    if(!playing) return;
+    blinkLater(function doBlink(){
+      if(!playing) return;
+      if(blinkReady && !document.hidden){
+        var closed=120+Math.random()*60;
+        teacher.src=BLINK_SRC;
+        blinkLater(function(){
+          teacher.src=SMILE_SRC;
+          if(Math.random()<0.18){ /* thỉnh thoảng chớp hai cái liên tiếp */
+            blinkLater(function(){
+              if(!playing) return;
+              teacher.src=BLINK_SRC;
+              blinkLater(function(){ teacher.src=SMILE_SRC; },120+Math.random()*40);
+            },140);
+          }
+        },closed);
+      }
+      blinkLater(doBlink,2800+Math.random()*1400);
+    },2800+Math.random()*1400);
+  }
+
+  function frame(now){
+    if(!playing) return;
+    var t=((now-startAt)/1000)%LOOP;
+    renderLoop(t);
+    renderEntrance((now-entranceAt)/1000);
+    rafId=requestAnimationFrame(frame);
+  }
+  function play(fromStart){
+    var now=performance.now();
+    if(fromStart||!playing) entranceAt=now;
+    startAt=now;
+    if(!playing){
+      playing=true;
+      playBtn.classList.remove("ds-show");
+      hint.classList.add("ds-dim");
+      rafId=requestAnimationFrame(frame);
+      scheduleBlink();
+    }
+  }
+  function poster(){ /* khung tĩnh trọn câu chuyện (giảm chuyển động) */
+    measure();
+    renderLoop(0);
+    entranceDone=true;
+    renderEntrance(999);
+    cursor.style.display="none";
+    caret.style.display="none";
+  }
+
+  /* JS đã sẵn sàng: gỡ lớp dự phòng CSS, tự điều khiển hoạt cảnh */
+  scene.classList.remove("css-anim");
+  measure();
+
+  function homeVisible(){
+    var home=document.getElementById("view-home");
+    return !home || !home.hidden;
+  }
+  /* showView() gọi hai hàm này: rời trang chủ thì dừng hẳn vòng lặp
+     và chớp mắt (không tốn CPU), quay lại thì chạy tiếp đúng nhịp. */
+  window.__demoSceneCtl={
+    start:function(){
+      if(playing) return;
+      if(reduced && !userOptIn){ poster(); playBtn.classList.add("ds-show"); return; }
+      if(pausedAt!=null && startAt){
+        var delta=performance.now()-pausedAt;
+        startAt+=delta; entranceAt+=delta; pausedAt=null;
+        playing=true;
+        rafId=requestAnimationFrame(frame);
+        scheduleBlink();
+      }else{
+        play(true);
+      }
+    },
+    stop:function(){
+      if(!playing) return;
+      pausedAt=performance.now();
+      playing=false;
+      if(rafId) cancelAnimationFrame(rafId);
+      stopBlink();
+    }
+  };
+
+  if(!homeVisible()){
+    poster(); /* mở thẳng trang khác (vd liên kết đặt lại mật khẩu): đứng yên */
+  }else if(reduced){
+    /* Máy bật giảm chuyển động: hiện poster + nút phát, người xem
+       chủ động bấm mới chạy (chạm vào cảnh cũng chạy). */
+    poster();
+    playBtn.classList.add("ds-show");
+  }else{
+    play(true);
+    setTimeout(function(){hint.classList.add("ds-dim");},6000);
+  }
+
+  /* Chạm/bấm vào cảnh: chạy lại từ đầu ngay, kể cả khi đang ở poster */
+  scene.addEventListener("click",function(){
+    userOptIn=true;
+    cursor.style.display="";
+    caret.style.display="";
+    play(false);
+    startAt=performance.now();
+  });
+  playBtn.addEventListener("click",function(ev){
+    ev.stopPropagation();
+    userOptIn=true;
+    cursor.style.display="";
+    caret.style.display="";
+    entranceDone=false;
+    play(true);
+  });
+
+  scene.addEventListener("keydown",function(ev){
+    if(ev.target===scene && (ev.key==="Enter" || ev.key===" ")){
+      ev.preventDefault(); scene.click();
+    }
+  });
+
+  /* Ẩn tab thì dừng đồng hồ, quay lại chạy tiếp đúng nhịp */
+  document.addEventListener("visibilitychange",function(){
+    if(!playing) return;
+    if(document.hidden){
+      pausedAt=performance.now();
+      if(rafId) cancelAnimationFrame(rafId);
+      stopBlink();
+    }else if(pausedAt!=null){
+      var delta=performance.now()-pausedAt;
+      startAt+=delta; entranceAt+=delta; pausedAt=null;
+      rafId=requestAnimationFrame(frame);
+      scheduleBlink();
+    }
+  });
+
+  /* Font/ảnh tải xong có thể xê dịch nút: đo lại để con trỏ bám đúng */
+  window.addEventListener("load",function(){ measure(); });
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ measure(); });
+
+  var rz=null;
+  window.addEventListener("resize",function(){
+    clearTimeout(rz);
+    rz=setTimeout(function(){
+      measure();
+      if(!playing&&reduced) poster();
+    },180);
+  });
+})();
 
 /* ---------------------------------------------------------------- Course list */
 const PART_NAMES = {

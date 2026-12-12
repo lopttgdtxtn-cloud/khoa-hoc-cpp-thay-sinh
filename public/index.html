@@ -26,34 +26,85 @@
 <main id="app">
   <!-- HOME -->
   <section id="view-home" class="view">
-    <div class="stage">
-      <div class="stage-inner">
-        <div class="title-banner">
-          <h1>Học C++<br><span class="hl">cùng Thầy Sinh</span></h1>
-          <p class="stage-sub">Tự học cho học sinh ôn thi HSG • Chuyên Tin</p>
+    <div class="demo-scene css-anim" id="demoScene" tabindex="0" title="Chạm để xem lại từ đầu" aria-label="Demo động: học sinh viết mã C++, bấm Chấm bài, đúng hết 3 trên 3 test và mở được lời giải. Chạm vào để xem lại từ đầu.">
+      <div class="ds-hint" id="dsHint" aria-hidden="true">Chạm để xem lại từ đầu</div>
+      <button class="ds-play-btn" id="dsPlayBtn" type="button">▶ Xem demo</button>
+      <div class="ds-bg" aria-hidden="true"></div>
+      <div class="ds-rail" aria-hidden="true">
+        <div class="ds-r"><i style="width:34px"></i></div>
+        <div class="ds-r ds-on"><i style="width:42px"></i></div>
+        <div class="ds-r"><i style="width:28px"></i></div>
+        <div class="ds-r"><i style="width:38px"></i></div>
+      </div>
+
+      <header class="ds-banner" id="dsBanner">
+        <h1>Khóa học <span class="ds-cpp">C++</span> cùng Thầy Sinh</h1>
+        <span class="ds-lesson-pill"><span class="ds-dot"></span>Bài 15 · Map và Pair</span>
+      </header>
+
+      <img class="ds-teacher" id="dsTeacher" src="/img/teacher-smile.png" alt="Thầy Sinh mỉm cười đứng lớp">
+
+      <div class="ds-chip ds-chip-easy" data-chip>Dễ</div>
+      <div class="ds-chip ds-chip-mid" data-chip>Trung bình</div>
+      <div class="ds-chip ds-chip-hard" data-chip>Khó</div>
+
+      <section class="ds-practice" id="dsPractice" aria-hidden="true">
+        <div class="ds-practice-head">
+          <span class="ds-win" style="background:var(--red)"></span>
+          <span class="ds-win" style="background:var(--cream-soft)"></span>
+          <span class="ds-win" style="background:var(--teal)"></span>
+          <span class="ds-bar" style="width:110px"></span>
+          <span class="ds-bar" style="width:56px;opacity:.6"></span>
         </div>
-        <div class="stage-mid">
-          <div class="visual-card">
-            <div class="visual-title">Khóa học có gì?</div>
-            <ul>
-              <li><b>31 bài học</b> — từ cấu trúc cơ bản tới đồ thị và Dijkstra</li>
-              <li><b>Trắc nghiệm mỗi bài</b> — đạt 2/3 số câu mới mở bài tiếp theo</li>
-              <li><b>155 bài thực hành</b> — chấm bằng g++ thật, test mẫu và test ẩn</li>
-              <li><b>Giáo viên</b> tạo tài khoản học sinh theo lô, theo dõi tiến trình</li>
-            </ul>
-          </div>
-          <div class="teacher-wrap">
-            <img id="teacherImg" src="/img/teacher-smile.png" alt="Thầy Sinh" class="teacher-img">
-          </div>
+        <div class="ds-editor" id="dsEditor"><span class="ds-gutter">1<br>2<br>3</span><span id="dsCode"><span class="ds-kw">map</span>&lt;<span class="ds-kw">int</span>, <span class="ds-kw">int</span>&gt; cnt;<br><span class="ds-kw">for</span> (<span class="ds-kw">int</span> x : a) cnt[x]++;<br><span class="ds-fn">cout</span> &lt;&lt; cnt.<span class="ds-fn">size</span>();</span><span class="ds-caret" id="dsCaret"></span></div>
+        <div class="ds-actions">
+          <span class="ds-btn ds-btn-grade" id="dsBtnGrade">Chấm bài</span>
+          <span class="ds-btn ds-btn-solution ds-unlocked" id="dsBtnSolution">
+            <svg class="ds-lock-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="4" y="11" width="16" height="10" rx="2.5" fill="currentColor" stroke="none"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+            <svg class="ds-lock-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="4" y="11" width="16" height="10" rx="2.5" fill="currentColor" stroke="none"/><path d="M8 11V7a4 4 0 0 1 7.8-1.3"/></svg>
+            Xem lời giải
+          </span>
         </div>
-        <div class="dialogue">
-          <span class="namebox">Thầy Sinh</span>
-          <p class="dialogue-text" id="speechBubble">Chào bạn! Mình là thầy Sinh. Cùng học C++ nhé!</p>
-          <div class="dialogue-footer">
-            <button class="btn" id="homeAutoPlayBtn">⏸ Dừng</button>
-            <span class="step-label">Thầy Sinh đang giảng bài — ví dụ đời thường trước, chạy tay từng bước, rồi mới tới mã C++.</span>
+
+        <div class="ds-result" id="dsResult">
+          <div class="ds-headline">
+            <span class="ds-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9.5 18 20 6.5"/></svg></span>
+            Đúng hết 3/3 test
           </div>
+          <div class="ds-test-row"><span class="ds-tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9.5 18 20 6.5"/></svg></span>Test 1 · Accepted<span class="ds-tbar"></span></div>
+          <div class="ds-test-row"><span class="ds-tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9.5 18 20 6.5"/></svg></span>Test 2 · Accepted<span class="ds-tbar"></span></div>
+          <div class="ds-test-row"><span class="ds-tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9.5 18 20 6.5"/></svg></span>Test 3 · Accepted<span class="ds-tbar"></span></div>
         </div>
+      </section>
+
+      <div class="ds-bubble" id="dsBubble" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.5l-5.9 3.1 1.2-6.5L2.5 9.5l6.6-.9z"/></svg>
+      </div>
+
+      <section class="ds-dialogue" id="dsDialogue" aria-hidden="true">
+        <span class="ds-namebox">Thầy Sinh</span>
+        <div class="ds-line" style="width:88%"></div>
+        <div class="ds-line" style="width:72%"></div>
+        <div class="ds-line ds-short"></div>
+        <div class="ds-progress"><i id="dsProgressFill"></i></div>
+      </section>
+
+      <div class="ds-ripple" id="dsRipple"></div>
+      <svg class="ds-cursor" id="dsCursor" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M5 3l14 8.5-6.2 1.2L9.5 19z" fill="#fff" stroke="#1A4C59" stroke-width="1.8" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <div class="demo-intro">
+      <div>
+        <p class="demo-intro-sub">Tự học cho học sinh ôn thi HSG • Chuyên Tin — khóa học có gì?</p>
+        <ul>
+          <li><b>31 bài học</b> — từ cấu trúc cơ bản tới đồ thị và Dijkstra</li>
+          <li><b>Trắc nghiệm mỗi bài</b> — đạt 2/3 số câu mới mở bài tiếp theo</li>
+          <li><b>155 bài thực hành</b> — chấm bằng g++ thật, test mẫu và test ẩn</li>
+          <li><b>Giáo viên</b> tạo tài khoản học sinh theo lô, theo dõi tiến trình</li>
+        </ul>
+      </div>
+      <div>
         <div class="hero-actions">
           <button class="btn primary big" id="startBtn">Bắt đầu học</button>
           <button class="btn big" data-view="course">Xem danh mục 31 bài</button>
