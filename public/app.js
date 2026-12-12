@@ -254,11 +254,19 @@ $('forgotBtn').addEventListener('click', async () => {
       $('forgotMsg').textContent = 'Nếu tài khoản tồn tại, liên kết đặt lại đã được tạo.';
       return;
     }
+    // Rebuild the link on the current origin. The server may return an
+    // http:// URL (it sits behind a proxy); opening that from this https
+    // page forces a full navigation + redirect to https and the #reset=
+    // fragment is dropped, so the reset form never shows. A same-origin
+    // link only changes the hash, and the hashchange handler opens the
+    // form immediately in this tab.
+    const tokenMatch = String(data.resetUrl).match(/#reset=([A-Za-z0-9]+)/);
+    const resetLink = tokenMatch ? location.origin + '/#reset=' + tokenMatch[1] : data.resetUrl;
     const mailto = 'mailto:' + encodeURIComponent(recoveryEmail)
       + '?subject=' + encodeURIComponent('Khôi phục mật khẩu khóa học C++ — ' + username)
-      + '&body=' + encodeURIComponent('Liên kết đặt lại mật khẩu cho ' + username + ' (dùng 1 lần, hết hạn sau 30 phút):\n' + data.resetUrl);
+      + '&body=' + encodeURIComponent('Liên kết đặt lại mật khẩu cho ' + username + ' (dùng 1 lần, hết hạn sau 30 phút):\n' + resetLink);
     $('forgotMsg').innerHTML = '<p>✅ Liên kết đặt lại đã tạo (dùng 1 lần, hết hạn sau 30 phút):</p>'
-      + '<p><a href="' + esc(data.resetUrl) + '">' + esc(data.resetUrl) + '</a></p>'
+      + '<p><a href="' + esc(resetLink) + '">' + esc(resetLink) + '</a></p>'
       + '<p><a class="btn" href="' + mailto + '">Gửi liên kết này tới email khôi phục</a></p>'
       + '<p class="muted">Bạn bấm nút trên để gửi liên kết qua ứng dụng mail của mình, hoặc mở thẳng liên kết và đặt mật khẩu mới ngay.</p>';
   } catch (e) {
