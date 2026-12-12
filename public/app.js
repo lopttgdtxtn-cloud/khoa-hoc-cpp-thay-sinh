@@ -936,53 +936,91 @@ function startLessonBlink() {
   schedule();
 }
 
-/* --- Mã mẫu tự gõ từng dòng đồng bộ câu giảng (chỉ Bài 15) ---
-   Số dòng hiện tỉ lệ với câu giảng đang nghe; câu cuối hiện đủ mã.
-   Bài đã qua mở lại ở câu cuối nên mã hiện đủ ngay, không bắt nghe lại.
-   Giảm chuyển động: mã hiện đủ ngay từ đầu. Panel mã không cuộn: chiều
-   cao tự giãn theo số dòng đã gõ (xem .board-code trong styles.css),
-   nên ở đây không còn cuộn panel xuống dòng mới nhất. */
-let l15TypeTimer = null;
-let l15ShownLines = 0;
-function l15StopTyping() {
-  if (l15TypeTimer) { clearInterval(l15TypeTimer); l15TypeTimer = null; }
+/* --- Panel mã trên sân khấu: cửa sổ minh họa theo lời giảng (khung dùng chung) ---
+   Nguyên tắc cho Bài 15 và các bài nhân rộng sau: sân khấu chỉ hiện đoạn
+   mã Thầy đang nói tới — dòng vừa giới thiệu ở câu giảng hiện tại được
+   gõ từng ký tự và nhấn sáng, kèm tối đa vài dòng ngay trước làm ngữ cảnh
+   (cửa sổ tối đa 9 dòng mã; phần trước thu gọn bằng dấu …). Panel có
+   chiều cao cố định, không phình theo toàn bài và không thanh cuộn ở bất
+   kỳ câu nào, kể cả câu cuối hay bài đã qua mở lại. Mã mẫu đầy đủ nằm ở
+   mục "2. Mã mẫu đầy đủ" phía dưới, không hiện trọn trên sân khấu.
+   Giảm chuyển động: cửa sổ hiện ngay, không gõ. */
+const STAGE_CODE_WINDOW_LINES = 9;
+let stageCodeTypeTimer = null;
+let stageCodeShownLines = 0;
+function stopStageCodeTyping() {
+  if (stageCodeTypeTimer) { clearInterval(stageCodeTypeTimer); stageCodeTypeTimer = null; }
 }
-function l15RenderTyping(lesson, idx, last) {
-  const pre = $('l15TypingCode');
+function stageCodeTarget(lesson, idx) {
+  const total = lesson.code.replace(/\s+$/, '').split('\n').length;
+  const n = lesson.narration.length;
+  return Math.max(3, Math.min(total, Math.round(((idx + 1) / n) * total)));
+}
+function stageCodeLineHtml(lines, i, fresh) {
+  return '<span class="stage-code-line ' + (fresh ? 'is-fresh' : 'is-context') + '">' +
+    (lines[i] ? highlightCpp(lines[i]) : ' ') + '</span>';
+}
+function stageCodeWindowHtml(lines, start, upto, freshStart) {
+  let html = '';
+  if (start > 0) {
+    html += '<span class="stage-code-line stage-code-ellipsis" aria-label="Phần mã phía trước đã thu gọn">… (mã đầy đủ ở mục 2)</span>';
+  }
+  for (let i = start; i < upto; i++) html += stageCodeLineHtml(lines, i, i >= freshStart);
+  return html;
+}
+function renderStageCodeTyping(lesson, idx, last, opts) {
+  const pre = $('stageTypingCode');
   if (!pre) return;
   const lines = lesson.code.replace(/\s+$/, '').split('\n');
   const total = lines.length;
-  const n = lesson.narration.length;
-  const target = (last || L15_REDUCED)
-    ? total
-    : Math.max(3, Math.min(total, Math.round(((idx + 1) / n) * total)));
-  const instant = (upto, freshFrom) => {
-    let html = '';
-    for (let i = 0; i < upto && i < total; i++) {
-      html += '<span class="l15-ln' + (freshFrom !== undefined && i >= freshFrom ? ' l15-moi' : '') + '">' +
-        (lines[i] ? highlightCpp(lines[i]) : ' ') + '</span>';
-    }
-    pre.innerHTML = html;
+  const target = stageCodeTarget(lesson, idx); // câu cuối: target = total, cửa sổ là đoạn cuối
+  const prevTarget = idx > 0 ? stageCodeTarget(lesson, idx - 1) : 0;
+  // Dòng mới của câu này; câu không thêm dòng thì dòng mới nhất vẫn sáng.
+  const freshStart = Math.max(0, Math.min(prevTarget, target - 1));
+  stopStageCodeTyping();
+  // Chọn cửa sổ tối đa 9 dòng mã kết thúc ở dòng hiện tại. Dòng dài xuống
+  // dòng mềm trên màn hẹp chiếm hơn một hàng nhìn thấy, nên đo DOM thật và
+  // bớt dần dòng ngữ cảnh ở đầu cửa sổ cho tới khi vừa chiều cao cố định
+  // của panel — không bao giờ tràn hay xuất hiện thanh cuộn.
+  let start = Math.max(0, target - STAGE_CODE_WINDOW_LINES);
+  const renderInstant = (upto) => {
+    pre.innerHTML = stageCodeWindowHtml(lines, start, upto === undefined ? target : upto, freshStart);
   };
-  l15StopTyping();
-  // Câu cuối (kể cả bài đã qua mở lại ở câu cuối) hiện đủ mã ngay,
-  // không gõ lại từ đầu; panel cao đủ chứa trọn mã, không cuộn.
-  if (L15_REDUCED || last || target <= l15ShownLines) {
-    instant(target);
-    l15ShownLines = target;
+  renderInstant();
+  while (start < target - 1 && pre.scrollHeight > pre.clientHeight) {
+    start++;
+    renderInstant();
+  }
+  // Font mã tải muộn có thể làm dòng xuống dòng mềm thêm: khi font sẵn
+  // sàng, tính lại cửa sổ một lần cho vừa panel (hiện ngay, không gõ lại).
+  if (document.fonts && document.fonts.ready && document.fonts.status !== 'loaded') {
+    document.fonts.ready.then(() => {
+      const l = state.currentLesson;
+      if (l && l.id === lesson.id && state.narrationIdx === idx && $('stageTypingCode')) {
+        renderStageCodeTyping(l, idx, last, { instant: true });
+      }
+    });
+  }
+  const typingFrom = Math.max(start, freshStart);
+  const shouldType = !(opts && opts.instant) && !L15_REDUCED && !last &&
+    typingFrom < target && stageCodeShownLines < target;
+  if (!shouldType) {
+    // Câu cuối, bài đã qua mở lại, quay lại câu trước, giảm chuyển động
+    // hoặc đổi bề ngang màn hình: hiện ngay cửa sổ của câu hiện tại.
+    renderInstant();
+    stageCodeShownLines = target;
     return;
   }
-  const from = l15ShownLines;
-  instant(from);
-  let line = from;
+  // Ngữ cảnh hiện ngay, chỉ dòng mới của câu này được gõ từng ký tự.
+  renderInstant(typingFrom);
+  let line = typingFrom;
   let ch = 0;
   let base = pre.innerHTML;
-  // Bấm qua nhiều câu giảng nhanh thì gõ nhanh hơn để mã không tụt lại:
-  // toàn bộ phần mã mới luôn gõ xong trong khoảng 1,3 giây.
   let pending = 0;
-  for (let i = from; i < target; i++) pending += lines[i].length + 1;
+  for (let i = typingFrom; i < target; i++) pending += lines[i].length + 1;
+  // Gõ xong phần mã mới trong khoảng 1,3 giây kể cả khi bấm câu nhanh.
   const step = Math.max(1, Math.ceil(pending / 140));
-  l15TypeTimer = setInterval(() => {
+  stageCodeTypeTimer = setInterval(() => {
     let budget = step;
     while (budget > 0 && line < target) {
       const text = lines[line];
@@ -990,23 +1028,34 @@ function l15RenderTyping(lesson, idx, last) {
       ch += take;
       budget -= take;
       if (ch >= text.length) {
-        base += '<span class="l15-ln l15-moi">' + (text ? highlightCpp(text) : ' ') + '</span>';
+        base += stageCodeLineHtml(lines, line, true);
         line++;
         ch = 0;
-        l15ShownLines = line;
+        stageCodeShownLines = line;
         budget -= 1;
       }
     }
     if (line >= target) {
-      l15StopTyping();
-      instant(target, from);
-      l15ShownLines = target;
+      stopStageCodeTyping();
+      renderInstant();
+      stageCodeShownLines = target;
       return;
     }
-    pre.innerHTML = base + '<span class="l15-ln l15-moi">' + esc(lines[line].slice(0, ch)) +
-      '<span class="l15-cursor"></span></span>';
+    pre.innerHTML = base + '<span class="stage-code-line is-fresh">' +
+      esc(lines[line].slice(0, ch)) + '<span class="stage-code-cursor"></span></span>';
   }, 9);
 }
+/* Đổi bề ngang màn hình (xoay máy, thu cửa sổ): tính lại cửa sổ cho vừa
+   panel cố định, hiện ngay không gõ lại. */
+let stageCodeLastWidth = window.innerWidth;
+window.addEventListener('resize', () => {
+  if (window.innerWidth === stageCodeLastWidth) return;
+  stageCodeLastWidth = window.innerWidth;
+  const l = state.currentLesson;
+  if (l && l.id === 15 && $('stageTypingCode')) {
+    renderStageCodeTyping(l, state.narrationIdx, state.narrationIdx >= l.narration.length - 1, { instant: true });
+  }
+});
 
 /* --- Mục "Thử thay đổi tham số" (chỉ Bài 15, trong phần lý thuyết) --- */
 function l15LabHtml() {
@@ -1186,6 +1235,19 @@ function l15RenderArr(container, arr, st, onChange) {
       'aria-label="Phần tử a[' + i + ']">' +
       '<button type="button" class="l15-xoa" aria-label="Bớt phần tử a[' + i + ']" title="Bớt phần tử này">×</button></span>';
     const input = cell.querySelector('input');
+    // Cập nhật bảng ngay khi gõ (sự kiện input), không đợi rời ô: chỉ nhận
+    // số nguyên hoàn chỉnh; ô rỗng, dấu "-" đang gõ dở hoặc giá trị không
+    // hợp lệ thì giữ nguyên giá trị cũ, bảng không vỡ, gõ tiếp vẫn được.
+    // onChange({live:true}) chỉ vẽ lại bảng/kết quả, không vẽ lại dãy ô
+    // nhập nên con trỏ và focus không bị mất giữa chừng.
+    input.addEventListener('input', () => {
+      const raw = input.value.trim();
+      if (!/^-?\d+$/.test(raw)) return;
+      arr[i] = l15ClampVal(raw);
+      onChange({ live: true, index: i });
+    });
+    // Rời ô (hoặc Enter): chuẩn hoá giá trị hiển thị (rỗng/không hợp lệ
+    // thành 0, ngoài khoảng -99..99 thì kẹp lại) rồi vẽ lại toàn bộ.
     input.addEventListener('change', () => { arr[i] = l15ClampVal(input.value); onChange(); });
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') input.blur(); });
     cell.querySelector('.l15-xoa').addEventListener('click', () => {
@@ -1238,13 +1300,20 @@ function l15MakeStepper(cfg) {
   };
 }
 
-function l15RenderA(stepPos) {
+function l15RenderA(stepPos, opts) {
   const stepping = stepPos !== undefined && stepPos >= 0;
   const upto = stepping ? stepPos + 1 : l15ArrA.length;
   const m = l15FreqOf(l15ArrA, upto);
-  l15RenderArr($('l15ArrA'), l15ArrA,
-    { current: stepping ? stepPos : -1, doneUpTo: stepping ? stepPos : undefined },
-    () => { l15StepperA.reset(); l15RenderA(); });
+  if (opts && opts.keepArr) {
+    // Đang gõ dở: giữ nguyên dãy ô nhập (focus/con trỏ), chỉ bỏ vệt
+    // đang-xét của bước chạy dở; bảng map vẽ lại ngay bên dưới.
+    document.querySelectorAll('#l15ArrA .l15-cell').forEach((c) =>
+      c.classList.remove('l15-dang-xet', 'l15-da-xet', 'l15-cap-dung'));
+  } else {
+    l15RenderArr($('l15ArrA'), l15ArrA,
+      { current: stepping ? stepPos : -1, doneUpTo: stepping ? stepPos : undefined },
+      (o) => { l15StepperA.reset(); l15RenderA(undefined, o && o.live ? { keepArr: true } : undefined); });
+  }
   $('l15MapA').innerHTML = l15MapTableHTML(m, {
     name: 'dem', bar: true,
     freshKey: stepping ? l15ArrA[stepPos] : undefined,
@@ -1291,7 +1360,7 @@ function l15RunPairs(upto) {
   }
   return { seen, cap, pairs, last };
 }
-function l15RenderB(stepPos) {
+function l15RenderB(stepPos, opts) {
   const stepping = stepPos !== undefined && stepPos >= 0;
   const upto = stepping ? stepPos + 1 : 0;
   const st = l15RunPairs(upto);
@@ -1301,9 +1370,14 @@ function l15RenderB(stepPos) {
     pairedIdx.push(stepPos);
     st.pairs.forEach((p) => { if (p.i === stepPos) pairedIdx.push(p.j); });
   }
-  l15RenderArr($('l15ArrB'), l15ArrB,
-    { current: stepping ? stepPos : -1, doneUpTo: stepping ? stepPos : undefined, paired: pairedIdx },
-    () => { l15StepperB.reset(); l15RenderB(); });
+  if (opts && opts.keepArr) {
+    document.querySelectorAll('#l15ArrB .l15-cell').forEach((c) =>
+      c.classList.remove('l15-dang-xet', 'l15-da-xet', 'l15-cap-dung'));
+  } else {
+    l15RenderArr($('l15ArrB'), l15ArrB,
+      { current: stepping ? stepPos : -1, doneUpTo: stepping ? stepPos : undefined, paired: pairedIdx },
+      (o) => { l15StepperB.reset(); l15RenderB(undefined, o && o.live ? { keepArr: true } : undefined); });
+  }
   $('l15MapB').innerHTML = l15MapTableHTML(st.seen, {
     name: 'daThay', bar: false,
     freshKey: stepping ? l15ArrB[stepPos] : undefined,
@@ -1418,8 +1492,8 @@ async function openLesson(id) {
   const done = state.progress[id] && state.progress[id].passed;
   state.narrationIdx = done ? lesson.narration.length - 1 : 0;
   state.quiz = null;
-  l15ShownLines = 0;
-  l15StopTyping();
+  stageCodeShownLines = 0;
+  stopStageCodeTyping();
   l15DestroyLabs();
   if (id !== 15) stopLessonBlink();
   renderLesson();
@@ -1431,18 +1505,19 @@ function renderLesson() {
   const l = state.currentLesson;
   if (!l) return;
   l15DestroyLabs();
-  l15StopTyping();
+  stopStageCodeTyping();
   const box = $('lessonBox');
   const n = l.narration;
   const idx = state.narrationIdx;
   const last = idx >= n.length - 1;
   const pct = Math.round(((idx + 1) / n.length) * 100);
   const boardCode = l.code ? l.code.split('\n').slice(0, 6).join('\n') : '';
+  const fullCodeLines = l.code ? l.code.replace(/\s+$/, '').split('\n') : [];
   const is15 = l.id === 15;
   const ill = is15 ? null : illustrationFor(n[idx]);
   const visualHtml = is15
-    ? `<div class="visual-title">Mã mẫu trên bảng — Thầy viết theo lời giảng</div>
-       <pre class="board-code l15-typing-code" id="l15TypingCode"></pre>`
+    ? `<div class="visual-title">Mã minh họa theo lời giảng</div>
+       <pre class="board-code stage-code-window" id="stageTypingCode"></pre>`
     : ill
     ? `<div class="visual-title">Minh họa lời Thầy</div>
        <img class="visual-illustration" src="${ill.src}" alt="Minh họa: ${esc(ill.caption)}">
@@ -1482,7 +1557,7 @@ function renderLesson() {
         <div class="pill-row">
           <a class="pill" href="#sec-theory">1. Lý thuyết</a>
           ${is15 ? '<a class="pill" href="#sec-lab15">Thử tham số</a>' : ''}
-          <a class="pill" href="#sec-code">2. Mã C++</a>
+          <a class="pill" href="#sec-code">2. Mã mẫu đầy đủ</a>
           <a class="pill" href="#sec-quiz">3. Trắc nghiệm</a>
           <a class="pill" href="#sec-practice">4. Thực hành</a>
         </div>` : ''}
@@ -1497,9 +1572,10 @@ function renderLesson() {
       ${is15 ? l15LabHtml() : ''}
     </div>
     <div class="card" id="sec-code">
-      <div class="code-head"><h3>2. Mã C++ mẫu</h3>
+      <div class="code-head"><h3>2. Mã mẫu đầy đủ</h3>
       <button class="btn copy-btn" id="copyCodeBtn">Copy mã</button></div>
-      <pre class="code-block"><code>${highlightCpp(l.code)}</code></pre>
+      <p class="full-code-note">Toàn bộ ${fullCodeLines.length} dòng mã mẫu của bài — sân khấu phía trên chỉ hiện đoạn minh họa ngắn theo lời giảng.</p>
+      <pre class="code-block full-code-block" id="fullCodeBlock"><code>${fullCodeLines.map((line) => `<span class="full-code-line">${line ? highlightCpp(line) : ' '}</span>`).join('')}</code></pre>
       <p><b>Input mẫu:</b></p><pre class="io-block">${esc(l.codeInput)}</pre>
       <p><b>Output:</b></p><pre class="io-block">${esc(l.codeOutput)}</pre>
     </div>
@@ -1535,7 +1611,7 @@ function renderLesson() {
   }
   if (is15) {
     startLessonBlink();
-    l15RenderTyping(l, idx, last);
+    renderStageCodeTyping(l, idx, last);
   }
   if (last) {
     if (is15) l15InitLabs();
