@@ -147,6 +147,16 @@ textarea.code-editor { font-family: "JetBrains Mono", ui-monospace, Consolas, mo
      the code preview / illustration (dialogue overlaps ~64px). */
   margin-bottom: 72px;
 }
+/* Panel mã trên bảng (khung dùng chung cho mã tự gõ theo lời giảng và
+   mã xem trước của các bài khác): rộng hơn thẻ minh họa để dòng mã dài
+   nằm gọn một dòng trên desktop; chiều cao tự giãn theo số dòng đã gõ
+   (interpolate-size cho phép transition tới height:auto ở trình duyệt
+   hỗ trợ, nơi khác panel giãn ngay theo dòng mới — không bao giờ cuộn). */
+.visual-card:has(> .board-code) {
+  max-width: 760px; width: 100%;
+  interpolate-size: allow-keywords;
+  transition: height .3s ease;
+}
 .visual-illustration { width: 100%; border-radius: 12px; display: block; }
 .visual-caption { color: var(--cream-soft); font-size: .95rem; font-weight: 600; margin: 10px 0 0; line-height: 1.5; }
 .visual-title { color: var(--cream-soft); font-size: 14px; font-weight: 800; margin-bottom: 8px; }
@@ -156,7 +166,11 @@ textarea.code-editor { font-family: "JetBrains Mono", ui-monospace, Consolas, mo
 .board-code {
   font-family: "JetBrains Mono", ui-monospace, Consolas, monospace;
   font-size: 13.5px; line-height: 1.55; color: var(--cream);
-  margin: 0; white-space: pre; overflow-x: auto;
+  /* Không thanh cuộn trong panel mã ở bất kỳ trạng thái nào: panel tự
+     giãn cao theo số dòng, dòng dài xuống dòng mềm (pre-wrap giữ thụt
+     lề đầu dòng, overflow-wrap bẻ cả token dài hơn bề ngang panel). */
+  margin: 0; white-space: pre-wrap; overflow: visible;
+  overflow-wrap: anywhere; tab-size: 4;
 }
 .teacher-wrap { display: flex; justify-content: center; align-items: flex-end; margin-bottom: -32px; position: relative; z-index: 1; }
 .teacher-img {
@@ -382,6 +396,12 @@ footer .muted { color: var(--cream-soft); }
   .teacher-img { width: 128px; max-height: 300px; }
   .visual-card { padding: 11px 13px; min-height: 0; }
   .board-code { font-size: 12px; }
+  /* Có panel mã thì xếp dọc: mã trọn bề ngang (dòng dài chỉ xuống dòng
+     mềm một lần), Thầy đứng dưới bên phải, hộp thoại vẫn chồng chân Thầy
+     như thiết kế; bài minh họa không có mã giữ nguyên hai cột. */
+  .stage-mid:has(.board-code) { grid-template-columns: 1fr; }
+  .stage-mid:has(.board-code) .visual-card { max-width: none; margin-bottom: 4px; }
+  .stage-mid:has(.board-code) .teacher-wrap { justify-content: flex-end; padding-right: 8px; }
   .dialogue { padding: 24px 15px 12px; }
   .contact-hero { grid-template-columns: 1fr; padding: 16px 12px 0; }
   .contact-ghibli img { width: min(300px, 80vw); height: 380px; }
@@ -791,8 +811,16 @@ button, a { cursor: pointer; }
   opacity: 0; transition: opacity .04s linear; pointer-events: none;
 }
 body.l15-eyes-closed .teacher-stack .teacher-blink-img { opacity: 1; }
-.l15-typing-code { max-height: 300px; overflow: auto; }
-.l15-ln { display: block; min-height: 1.55em; border-radius: 5px; padding: 0 5px; margin: 0 -5px; }
+.l15-typing-code { max-height: none; overflow: visible; }
+/* Mỗi dòng mã thụt vào 2,5 ký tự: dòng đầu giữ nguyên thụt lề của mã
+   cộng phần thụt này, phần xuống dòng mềm nằm ở mốc 2,5 ký tự nên nhìn
+   rõ là dòng tiếp nối, không lẫn với dòng mã mới ở cột ngoài cùng.
+   (text-indent âm/hanging bị Chrome bỏ qua khi white-space: pre-wrap,
+   đã kiểm chứng; không margin âm để nội dung không tràn khỏi khung.) */
+.l15-ln {
+  display: block; min-height: 1.55em; border-radius: 5px;
+  padding: 0 0 0 2.5ch;
+}
 .l15-ln.l15-moi { background: rgba(233, 197, 162, .18); }
 .l15-cursor {
   display: inline-block; width: 8px; height: 1.05em; background: var(--cream-soft);
@@ -992,7 +1020,6 @@ body.l15-eyes-closed .l15-mini img.l15-blink { opacity: 1; }
 
 @media (max-width: 720px) {
   .teacher-stack { width: 128px; }
-  .l15-typing-code { max-height: 220px; }
   .l15-lab { padding: 15px; }
   .l15-grid { grid-template-columns: 1fr; }
   .l15-cell input { width: 44px; }
@@ -1001,6 +1028,7 @@ body.l15-eyes-closed .l15-mini img.l15-blink { opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
   .teacher-stack, .l15-cursor { animation: none !important; }
+  .visual-card:has(> .board-code) { transition: none; }
   .l15-cell .l15-box, .l15-bar-fill { transition: none; }
   .l15-map-table tr.l15-vua-doi, .l15-big-count .l15-so.l15-nhay { animation: none; }
 }

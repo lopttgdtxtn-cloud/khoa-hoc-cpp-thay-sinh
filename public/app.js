@@ -939,7 +939,9 @@ function startLessonBlink() {
 /* --- Mã mẫu tự gõ từng dòng đồng bộ câu giảng (chỉ Bài 15) ---
    Số dòng hiện tỉ lệ với câu giảng đang nghe; câu cuối hiện đủ mã.
    Bài đã qua mở lại ở câu cuối nên mã hiện đủ ngay, không bắt nghe lại.
-   Giảm chuyển động: mã hiện đủ ngay từ đầu. */
+   Giảm chuyển động: mã hiện đủ ngay từ đầu. Panel mã không cuộn: chiều
+   cao tự giãn theo số dòng đã gõ (xem .board-code trong styles.css),
+   nên ở đây không còn cuộn panel xuống dòng mới nhất. */
 let l15TypeTimer = null;
 let l15ShownLines = 0;
 function l15StopTyping() {
@@ -961,10 +963,11 @@ function l15RenderTyping(lesson, idx, last) {
         (lines[i] ? highlightCpp(lines[i]) : ' ') + '</span>';
     }
     pre.innerHTML = html;
-    pre.scrollTop = pre.scrollHeight;
   };
   l15StopTyping();
-  if (L15_REDUCED || target <= l15ShownLines) {
+  // Câu cuối (kể cả bài đã qua mở lại ở câu cuối) hiện đủ mã ngay,
+  // không gõ lại từ đầu; panel cao đủ chứa trọn mã, không cuộn.
+  if (L15_REDUCED || last || target <= l15ShownLines) {
     instant(target);
     l15ShownLines = target;
     return;
@@ -1002,7 +1005,6 @@ function l15RenderTyping(lesson, idx, last) {
     }
     pre.innerHTML = base + '<span class="l15-ln l15-moi">' + esc(lines[line].slice(0, ch)) +
       '<span class="l15-cursor"></span></span>';
-    pre.scrollTop = pre.scrollHeight;
   }, 9);
 }
 
