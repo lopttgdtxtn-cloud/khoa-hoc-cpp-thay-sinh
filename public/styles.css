@@ -362,6 +362,9 @@ footer .muted { color: var(--cream-soft); }
 .auth-footer { text-align: center; margin: 18px 0 0; }
 .auth-footer a { color: var(--burgundy); text-decoration: none; }
 .auth-footer a:hover { text-decoration: underline; }
+/* Liên kết đặt lại mật khẩu rất dài: cho xuống dòng trong thẻ, không tràn ngang */
+#forgotMsg a { overflow-wrap: anywhere; word-break: break-all; }
+#forgotMsg .btn { white-space: normal; text-align: center; }
 /* Teacher standing above the login card, lower body tucked behind the card */
 .auth-stage { max-width: 520px; margin: 12px auto -64px; text-align: center; position: relative; z-index: 0; }
 .auth-card { position: relative; z-index: 1; }

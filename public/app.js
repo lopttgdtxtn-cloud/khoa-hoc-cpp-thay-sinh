@@ -269,6 +269,7 @@ $('resetBtn').addEventListener('click', async () => {
   const p1 = $('resetNewPass').value;
   const p2 = $('resetNewPass2').value;
   $('resetMsg').textContent = '';
+  if (p1.length < 6) { $('resetMsg').textContent = 'Mật khẩu mới phải có tối thiểu 6 ký tự.'; return; }
   if (p1 !== p2) { $('resetMsg').textContent = 'Hai mật khẩu mới không khớp.'; return; }
   if (!resetToken) { $('resetMsg').textContent = 'Liên kết đặt lại không hợp lệ. Hãy yêu cầu liên kết mới.'; return; }
   try {
@@ -280,17 +281,35 @@ $('resetBtn').addEventListener('click', async () => {
     resetToken = null;
     history.replaceState(null, '', location.pathname);
   } catch (e) {
-    $('resetMsg').textContent = 'Thất bại: ' + e.message;
+    const msg = String(e.message || '');
+    if (/expired/i.test(msg)) {
+      $('resetMsg').textContent = 'Liên kết đặt lại đã hết hạn (30 phút). Hãy bấm "Quên mật khẩu?" để lấy liên kết mới.';
+    } else if (/invalid|already used/i.test(msg)) {
+      $('resetMsg').textContent = 'Liên kết đặt lại không hợp lệ hoặc đã được dùng rồi. Hãy bấm "Quên mật khẩu?" để lấy liên kết mới.';
+    } else if (/at least 6/i.test(msg)) {
+      $('resetMsg').textContent = 'Mật khẩu mới phải có tối thiểu 6 ký tự.';
+    } else {
+      $('resetMsg').textContent = 'Thất bại: ' + msg;
+    }
   }
 });
-// A reset link looks like /#reset=<token>: show the reset form on load.
+// A reset link looks like /#reset=<token>: show the reset form immediately.
+// This must run both on first load AND on hashchange, because opening the
+// link from the forgot-password message in the same tab only changes the
+// hash without reloading the page (the original bug: nothing appeared).
 function checkResetHash() {
   const m = (location.hash || '').match(/^#reset=([A-Za-z0-9]+)$/);
   if (!m) return;
   resetToken = m[1];
+  $('resetMsg').textContent = '';
   $('resetBox').hidden = false;
   showView('auth');
+  const box = $('resetBox');
+  if (box.scrollIntoView) box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  const first = $('resetNewPass');
+  if (first) setTimeout(() => first.focus(), 60);
 }
+window.addEventListener('hashchange', checkResetHash);
 loadRecoveryEmail();
 checkResetHash();
 
