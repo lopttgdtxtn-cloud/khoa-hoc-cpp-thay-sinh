@@ -5,6 +5,9 @@
 //   so they survive redeploys; data/*.json files are a local cache only.
 //   Anti-overwrite guard: Firestore is never written before this process
 //   has read the remote state successfully (see initPersistence).
+// - Automatic backups: accounts + quiz/practice progress (never sessions
+//   or reset tokens) are copied daily into server/state/backups/<id>
+//   documents, keeping the 14 most recent (see the backup section).
 // - Judging compiles with g++ via argument arrays only (no shell, no string
 //   interpolation of user code), 2s timeout per test enforced by a Node
 //   timer + SIGKILL (spawn with explicit stdin pipe), temp dir under /tmp
@@ -106,7 +109,20 @@ function randomPassword(len = 8) {
 const FIREBASE_PROJECT_ID = 'khoa-hoc-cpp-thay-sinh';
 const FIREBASE_API_KEY = process.env.FIREBASE_API_KEY || 'AIzaSyBHg6XQ2XPv9D-HeWp9NMfe-3IInOG8CgM';
 const FB_SERVICE_EMAIL = 'server@khoa-hoc-cpp-thay-sinh.firebaseapp.com';
-const FB_STATE_DOC = `projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents/server/state`;
+const FB_DOCS_ROOT = `projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents`;
+// OFFLINE SAFETY SWITCHES (incident 2026-12-12: a verification copy once
+// connected to the real Firestore and changed the teacher password).
+//  - FIRESTORE_MOCK_FILE=<path>: every Firestore read/write goes to that
+//    local JSON file instead; the real Firebase is never contacted
+//    (fbFetchJson refuses to run). For offline verification only.
+//  - FIREBASE_DISABLED=1: no Firestore at all — degraded safe mode,
+//    local cache only, no seeding, no backups.
+// Neither variable is set in production (Render), so live behaviour is
+// unchanged. /api/health reports firestoreMode so a test copy can prove
+// which mode it is in before any write happens.
+const FIRESTORE_MOCK_FILE = process.env.FIRESTORE_MOCK_FILE || '';
+const FIREBASE_DISABLED = process.env.FIREBASE_DISABLED === '1' || !!FIRESTORE_MOCK_FILE;
+const FIRESTORE_MODE = FIRESTORE_MOCK_FILE ? 'mock' : (FIREBASE_DISABLED ? 'disabled' : 'real');
 function fbServicePassword() {
   return 'srv-' + crypto.createHash('sha256')
     .update('khoa-hoc-cpp-thay-sinh-server:' + FIREBASE_API_KEY)
@@ -128,6 +144,9 @@ let fbSaveSkippedWarned = false;
 let fbAuthFailedAt = 0; // backoff: after a failed sign-in, wait 60s before retrying (avoids TOO_MANY_ATTEMPTS_TRY_LATER)
 
 async function fbFetchJson(url, opts) {
+  // Hard guarantee for offline copies: in mock/disabled mode no request
+  // to Google/Firebase is ever made, whatever the caller intended.
+  if (FIREBASE_DISABLED) throw new Error('firebase disabled in this process (FIRESTORE_MODE=' + FIRESTORE_MODE + ')');
   const r = await fetch(url, opts);
   const text = await r.text();
   let data = null;
@@ -141,9 +160,93 @@ async function fbFetchJson(url, opts) {
   return data;
 }
 
+// ------------------------------------------------------------------
+// Document helpers over the Firestore REST API, with a local-file mock
+// behind the same interface. Paths are relative to the documents root,
+// e.g. 'server/state' or 'server/state/backups/<id>'. The mock stores
+// { docs: { <relativePath>: { fields: {...} } } } in FIRESTORE_MOCK_FILE
+// so offline verification exercises the exact same code paths (load,
+// save, backup, list, prune, restore) without touching real data.
+function mockLoadDocs() {
+  const data = loadJson(FIRESTORE_MOCK_FILE, { docs: {} });
+  if (!data.docs || typeof data.docs !== 'object') data.docs = {};
+  return data;
+}
+function mockSaveDocs(data) { saveJson(FIRESTORE_MOCK_FILE, data); }
+
+async function fbGetDoc(relPath) {
+  if (FIRESTORE_MOCK_FILE) {
+    const doc = mockLoadDocs().docs[relPath];
+    return doc ? { name: `${FB_DOCS_ROOT}/${relPath}`, fields: doc.fields || {} } : null;
+  }
+  const token = await fbGetIdToken();
+  return fbFetchJson(`https://firestore.googleapis.com/v1/${FB_DOCS_ROOT}/${relPath}`, {
+    headers: { Authorization: 'Bearer ' + token },
+  }).catch((e) => {
+    if (e.status === 404) return null;
+    throw e;
+  });
+}
+async function fbPatchDoc(relPath, fields, maskFieldPaths) {
+  if (FIRESTORE_MOCK_FILE) {
+    const data = mockLoadDocs();
+    const existing = data.docs[relPath] || { fields: {} };
+    for (const k of maskFieldPaths) {
+      if (fields[k] !== undefined) existing.fields[k] = fields[k];
+    }
+    data.docs[relPath] = existing;
+    mockSaveDocs(data);
+    return;
+  }
+  const token = await fbGetIdToken();
+  const mask = maskFieldPaths.map((f) => 'updateMask.fieldPaths=' + encodeURIComponent(f)).join('&');
+  await fbFetchJson(`https://firestore.googleapis.com/v1/${FB_DOCS_ROOT}/${relPath}?${mask}`, {
+    method: 'PATCH',
+    headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ fields }),
+  });
+}
+async function fbDeleteDoc(relPath) {
+  if (FIRESTORE_MOCK_FILE) {
+    const data = mockLoadDocs();
+    delete data.docs[relPath];
+    mockSaveDocs(data);
+    return;
+  }
+  const token = await fbGetIdToken();
+  await fbFetchJson(`https://firestore.googleapis.com/v1/${FB_DOCS_ROOT}/${relPath}`, {
+    method: 'DELETE',
+    headers: { Authorization: 'Bearer ' + token },
+  }).catch((e) => { if (e.status !== 404) throw e; });
+}
+// List the direct child documents of a collection, e.g.
+// 'server/state/backups'. Returns [] when the collection does not exist.
+async function fbListDocs(relCollection) {
+  if (FIRESTORE_MOCK_FILE) {
+    const prefix = relCollection + '/';
+    return Object.entries(mockLoadDocs().docs)
+      .filter(([p]) => p.startsWith(prefix) && !p.slice(prefix.length).includes('/'))
+      .map(([p, doc]) => ({ name: `${FB_DOCS_ROOT}/${p}`, fields: doc.fields || {} }));
+  }
+  const token = await fbGetIdToken();
+  const out = [];
+  let pageToken = '';
+  do {
+    const url = `https://firestore.googleapis.com/v1/${FB_DOCS_ROOT}/${relCollection}?pageSize=100`
+      + (pageToken ? '&pageToken=' + encodeURIComponent(pageToken) : '');
+    const data = await fbFetchJson(url, { headers: { Authorization: 'Bearer ' + token } })
+      .catch((e) => { if (e.status === 404) return {}; throw e; });
+    for (const doc of data.documents || []) out.push(doc);
+    pageToken = data.nextPageToken || '';
+  } while (pageToken);
+  return out;
+}
+
 // Sign the service identity in (creating it on first use) and keep a
 // fresh ID token. Returns the ID token or throws.
 async function fbGetIdToken() {
+  if (FIRESTORE_MOCK_FILE) return 'mock-token';
+  if (FIREBASE_DISABLED) throw new Error('firebase disabled in this process');
   if (fbIdToken && Date.now() < fbIdTokenExp - 60000) return fbIdToken;
   if (Date.now() - fbAuthFailedAt < 60000) throw new Error('firebase auth backoff');
   const key = FIREBASE_API_KEY;
@@ -216,13 +319,7 @@ function fbParseState(doc) {
 // Read the persisted state from Firestore. Returns parsed fields or null
 // when the document does not exist yet. Throws on auth/network errors.
 async function fbLoadState() {
-  const token = await fbGetIdToken();
-  const doc = await fbFetchJson(`https://firestore.googleapis.com/v1/${FB_STATE_DOC}`, {
-    headers: { Authorization: 'Bearer ' + token },
-  }).catch((e) => {
-    if (e.status === 404) return null;
-    throw e;
-  });
+  const doc = await fbGetDoc('server/state'); // null only on a genuine 404
   return doc ? fbParseState(doc) : null;
 }
 
@@ -243,15 +340,8 @@ function fbSaveState() {
     return Promise.resolve();
   }
   fbWriteQueue = fbWriteQueue.then(async () => {
-    const token = await fbGetIdToken();
-    await fbFetchJson(
-      `https://firestore.googleapis.com/v1/${FB_STATE_DOC}?updateMask.fieldPaths=usersJson&updateMask.fieldPaths=progressJson&updateMask.fieldPaths=sessionsJson&updateMask.fieldPaths=resetTokensJson`,
-      {
-        method: 'PATCH',
-        headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ fields: fbStateFields() }),
-      },
-    );
+    await fbPatchDoc('server/state', fbStateFields(),
+      ['usersJson', 'progressJson', 'sessionsJson', 'resetTokensJson']);
     fbReady = true;
   }).catch((e) => {
     fbReady = false;
@@ -305,6 +395,23 @@ function seedTeacherIfNeeded() {
 function sleepMs(ms) { return new Promise((r) => setTimeout(r, ms)); }
 
 async function initPersistence() {
+  if (FIRESTORE_MODE === 'disabled') {
+    // Explicit offline mode: never contact Firebase, never seed, never
+    // write. fbStateLoaded stays false, so backups are refused too.
+    fbReady = false;
+    console.warn('==============================================================');
+    console.warn('FIREBASE DISABLED (FIREBASE_DISABLED=1): local cache only,');
+    console.warn('no seeding, no Firestore reads/writes, no backups.');
+    console.warn('==============================================================');
+    return;
+  }
+  if (FIRESTORE_MODE === 'mock') {
+    console.warn('==============================================================');
+    console.warn('MOCK Firestore: all reads/writes go to local file');
+    console.warn('  ' + FIRESTORE_MOCK_FILE);
+    console.warn('Real Firebase is DISABLED in this process (no network calls).');
+    console.warn('==============================================================');
+  }
   // Retry the startup read a few times so a brief network hiccup right
   // after a redeploy does not drop every session into degraded mode.
   const attempts = Math.max(1, Number(process.env.FB_LOAD_ATTEMPTS) || 4);
@@ -422,6 +529,246 @@ function requireTeacher(req, res, next) {
   next();
 }
 
+// ------------------------------------------------------------------
+// Automatic backups of accounts + progress (added 2026-12-12 after the
+// incident that lost 7 student accounts).
+//
+// Storage: one Firestore document per backup at
+//   server/state/backups/<id>
+// i.e. a subcollection of the existing server/state document, so the
+// current rules (service identity may read/write /server/**) already
+// cover it and no rules change is needed. One document per backup (not
+// 14 backups inside one document) keeps each document far below the
+// Firestore 1 MiB per-document limit, lets pruning delete single
+// documents, and makes restore a single-document read. A backup holds
+// usersJson + progressJson (quiz + practice) + metaJson counts +
+// createdAt + reason. Sessions and reset tokens are deliberately NOT
+// backed up: restoring must not resurrect old logins or reset links.
+//
+// Safety rules (never overwrite a good backup with an empty state):
+//  - A backup is created only when this process has read Firestore
+//    successfully (fbStateLoaded, the anti-overwrite guard) AND the
+//    state is not abnormally empty: at least one account AND at least
+//    one teacher account. Degraded/empty states create nothing.
+//  - Automatic: once after startup (when the newest backup is older
+//    than 24h or none exists) and then an hourly check while running
+//    (same 24h rule). On Render's free tier the process sleeps when
+//    idle, so the hourly check only runs while the server is awake;
+//    the startup check covers the wake-up case.
+//  - Keep the 14 newest backups; older ones are deleted after each
+//    new backup. During a restore the backup being restored from is
+//    protected from pruning, so the count can briefly be 15 until the
+//    next backup prunes back to 14.
+//  - Restore first backs up the current state (reason 'pre-restore')
+//    when it is eligible; if the current state is not eligible (e.g.
+//    empty) the restore still proceeds but the response says clearly
+//    that no pre-restore backup was made. Restore is refused outright
+//    in degraded mode (!fbStateLoaded), because the restored state
+//    could not be persisted to Firestore consistently.
+// Env overrides exist ONLY for offline tests; production defaults are
+// 24h / hourly check / keep 14.
+const BACKUP_KEEP = Math.max(1, Number(process.env.BACKUP_KEEP) || 14);
+const BACKUP_INTERVAL_MS = Math.max(0, Number(process.env.BACKUP_INTERVAL_MS) || 24 * 60 * 60 * 1000);
+const BACKUP_CHECK_MS = Math.max(1000, Number(process.env.BACKUP_CHECK_MS) || 60 * 60 * 1000);
+const BACKUP_MAX_BYTES = 950 * 1024; // stay safely under Firestore's 1 MiB document limit
+const BACKUP_COLLECTION = 'server/state/backups';
+
+function stateCounts(u, s) {
+  const list = (u && u.users) || [];
+  const progress = (s && s.progress) || {};
+  const practiceRecs = (s && s.practice) || {};
+  const countRecords = (obj) => Object.values(obj)
+    .reduce((n, perUser) => n + (perUser && typeof perUser === 'object' ? Object.keys(perUser).length : 0), 0);
+  return {
+    userCount: list.length,
+    studentCount: list.filter((x) => x.role === 'student').length,
+    teacherCount: list.filter((x) => x.role === 'teacher').length,
+    quizRecords: countRecords(progress),
+    practiceRecords: countRecords(practiceRecs),
+  };
+}
+
+// Why a backup may not be taken right now, or null when it may.
+function backupBlockReason() {
+  if (!fbStateLoaded) {
+    return 'Máy chủ chưa đọc được dữ liệu đã lưu trong lần chạy này nên tạm dừng sao lưu để tránh ghi đè bản tốt. Hãy khởi động lại máy chủ rồi thử lại.';
+  }
+  if (!users.users.length) {
+    return 'Hiện không có tài khoản nào nên không sao lưu, để tránh ghi đè các bản sao lưu tốt bằng dữ liệu trống.';
+  }
+  if (!users.users.some((u) => u.role === 'teacher')) {
+    return 'Hiện không có tài khoản giáo viên nào nên không sao lưu, để tránh ghi đè các bản sao lưu tốt bằng dữ liệu bất thường.';
+  }
+  return null;
+}
+
+function backupMetaFromDoc(doc) {
+  const f = (doc && doc.fields) || {};
+  const str = (k) => (f[k] && typeof f[k].stringValue === 'string' ? f[k].stringValue : '');
+  let meta = {};
+  try { meta = JSON.parse(str('metaJson') || '{}'); } catch (_) { meta = {}; }
+  const id = String((doc && doc.name) || '').split('/').pop();
+  return {
+    id,
+    createdAt: str('createdAt') || meta.createdAt || null,
+    reason: str('reason') || meta.reason || 'manual',
+    userCount: meta.userCount || 0,
+    studentCount: meta.studentCount || 0,
+    teacherCount: meta.teacherCount || 0,
+    quizRecords: meta.quizRecords || 0,
+    practiceRecords: meta.practiceRecords || 0,
+  };
+}
+
+async function listBackups() {
+  const docs = await fbListDocs(BACKUP_COLLECTION);
+  return docs.map(backupMetaFromDoc)
+    .filter((b) => b.id)
+    .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+}
+
+async function pruneBackups(protectId) {
+  const all = await listBackups();
+  const excess = all.slice(BACKUP_KEEP).filter((b) => b.id !== protectId);
+  for (const b of excess) {
+    try { await fbDeleteDoc(`${BACKUP_COLLECTION}/${b.id}`); }
+    catch (e) { console.warn('Backup prune failed for ' + b.id + ':', String(e.message || e).slice(0, 200)); }
+  }
+  return excess.length;
+}
+
+// Create one backup of the current in-memory state. Throws an Error
+// with .status/.message (Vietnamese, shown to the teacher) when blocked.
+async function createBackup(reason, protectId) {
+  const blocked = backupBlockReason();
+  if (blocked) {
+    const err = new Error(blocked);
+    err.status = 409;
+    throw err;
+  }
+  const createdAt = new Date().toISOString();
+  const id = createdAt.replace(/[:.]/g, '-') + '-' + crypto.randomBytes(3).toString('hex');
+  const counts = stateCounts(users, store);
+  const fields = {
+    createdAt: { stringValue: createdAt },
+    reason: { stringValue: reason },
+    usersJson: { stringValue: JSON.stringify(users) },
+    progressJson: { stringValue: JSON.stringify(store) },
+    metaJson: { stringValue: JSON.stringify({ version: 1, createdAt, reason, ...counts }) },
+  };
+  const size = Buffer.byteLength(JSON.stringify(fields), 'utf8');
+  if (size > BACKUP_MAX_BYTES) {
+    const err = new Error('Dữ liệu hiện quá lớn để sao lưu thành một bản (' + Math.round(size / 1024) + ' KB, giới hạn an toàn ' + Math.round(BACKUP_MAX_BYTES / 1024) + ' KB). Chưa tạo bản sao lưu nào.');
+    err.status = 413;
+    throw err;
+  }
+  await fbPatchDoc(`${BACKUP_COLLECTION}/${id}`, fields,
+    ['createdAt', 'reason', 'usersJson', 'progressJson', 'metaJson']);
+  console.log(`Backup created (${reason}): ${id} — ${counts.userCount} accounts (${counts.studentCount} students), ${counts.quizRecords} quiz records, ${counts.practiceRecords} practice records.`);
+  await pruneBackups(protectId);
+  return { id, createdAt, reason, ...counts };
+}
+
+// Serialise backup/restore so an automatic backup can never interleave
+// with a restore halfway through swapping the in-memory state.
+let backupOpQueue = Promise.resolve();
+function withBackupLock(fn) {
+  const run = backupOpQueue.then(fn, fn);
+  backupOpQueue = run.catch(() => {});
+  return run;
+}
+
+// Automatic backup: only when the newest backup is older than the
+// interval (24h in production) or none exists. Never throws.
+async function maybeAutoBackup(trigger) {
+  try {
+    const blocked = backupBlockReason();
+    if (blocked) {
+      if (trigger === 'startup') console.warn('Automatic backup skipped at startup: ' + blocked);
+      return null;
+    }
+    const existing = await listBackups();
+    const newest = existing[0];
+    const newestAt = newest && newest.createdAt ? Date.parse(newest.createdAt) : NaN;
+    if (Number.isFinite(newestAt) && Date.now() - newestAt < BACKUP_INTERVAL_MS) return null;
+    return await withBackupLock(() => createBackup(trigger === 'startup' ? 'auto-startup' : 'auto-periodic'));
+  } catch (e) {
+    console.warn('Automatic backup failed (will retry on next check):', String(e.message || e).slice(0, 200));
+    return null;
+  }
+}
+
+// Restore one backup. The current state is backed up first when
+// eligible. Sessions of accounts that still exist after the restore
+// are kept (so the teacher normally stays logged in); sessions of
+// vanished accounts and all reset tokens are dropped. Nothing about
+// sessions/reset tokens comes from the backup itself.
+async function restoreBackup(id, currentToken) {
+  if (!/^[A-Za-z0-9][A-Za-z0-9-]*$/.test(id)) {
+    const err = new Error('Bản sao lưu không hợp lệ.');
+    err.status = 400;
+    throw err;
+  }
+  if (!fbStateLoaded) {
+    const err = new Error('Máy chủ chưa đọc được dữ liệu đã lưu trong lần chạy này nên chưa thể khôi phục an toàn. Hãy khởi động lại máy chủ rồi thử lại.');
+    err.status = 409;
+    throw err;
+  }
+  const doc = await fbGetDoc(`${BACKUP_COLLECTION}/${id}`);
+  if (!doc) {
+    const err = new Error('Không tìm thấy bản sao lưu này (có thể đã bị xóa do chỉ giữ ' + BACKUP_KEEP + ' bản gần nhất).');
+    err.status = 404;
+    throw err;
+  }
+  const f = doc.fields || {};
+  let restoredUsers = null;
+  let restoredStore = null;
+  try { restoredUsers = JSON.parse(f.usersJson.stringValue); } catch (_) { /* handled below */ }
+  try { restoredStore = JSON.parse(f.progressJson.stringValue); } catch (_) { /* handled below */ }
+  if (!restoredUsers || !Array.isArray(restoredUsers.users) || restoredUsers.users.length === 0
+      || !restoredUsers.users.some((u) => u.role === 'teacher')) {
+    const err = new Error('Bản sao lưu này bị hỏng hoặc không có tài khoản giáo viên nên không khôi phục. Dữ liệu hiện tại không thay đổi.');
+    err.status = 422;
+    throw err;
+  }
+  if (!restoredStore || typeof restoredStore !== 'object') restoredStore = { progress: {}, practice: {} };
+  if (!restoredStore.progress || typeof restoredStore.progress !== 'object') restoredStore.progress = {};
+  if (!restoredStore.practice || typeof restoredStore.practice !== 'object') restoredStore.practice = {};
+
+  // Safety net first: back up the state we are about to replace.
+  let preBackup = null;
+  let preBackupWarning = null;
+  if (!backupBlockReason()) {
+    preBackup = await createBackup('pre-restore', id);
+  } else {
+    preBackupWarning = 'Dữ liệu hiện tại không đủ điều kiện sao lưu (' + backupBlockReason() + ') nên không có bản sao lưu trước khi khôi phục.';
+    console.warn('Restore without pre-restore backup: ' + preBackupWarning);
+  }
+
+  users = restoredUsers;
+  store = restoredStore;
+  const validUsernames = new Set(users.users.map((u) => u.username));
+  for (const [token, username] of [...sessions.entries()]) {
+    if (!validUsernames.has(username)) sessions.delete(token);
+  }
+  resetTokens = {};
+  saveJson(USERS_FILE, users);
+  saveJson(STORE_FILE, store);
+  saveJson(SESSIONS_FILE, Object.fromEntries(sessions));
+  saveJson(RESET_TOKENS_FILE, resetTokens);
+  await fbSaveState();
+  await pruneBackups(id);
+  const meta = backupMetaFromDoc(doc);
+  console.log(`Backup restored: ${id} (${meta.userCount} accounts). Pre-restore backup: ${preBackup ? preBackup.id : 'none'}.`);
+  return {
+    restored: meta,
+    preBackup,
+    preBackupWarning,
+    sessionKept: !!(currentToken && sessions.has(currentToken)),
+    current: stateCounts(users, store),
+  };
+}
+
 // ------------------------------------------------------------------ app
 const app = express();
 // Behind Render/Cloudflare the socket itself is plain http, so without this
@@ -435,7 +782,16 @@ app.use(express.json({ limit: '1mb' }));
 app.use(express.static(path.join(ROOT, 'public')));
 
 // ------------------------------------------------------------------ APIs
-app.get('/api/health', (req, res) => res.json({ ok: true, lessons: lessons.length, firestore: fbReady }));
+// firestore is true only for the real, connected Firestore; mock and
+// disabled copies report firestore:false plus firestoreMode, so an
+// offline verification copy can prove it is not touching real data.
+app.get('/api/health', (req, res) => res.json({
+  ok: true,
+  lessons: lessons.length,
+  firestore: fbReady && FIRESTORE_MODE === 'real',
+  firestoreMode: FIRESTORE_MODE,
+  stateLoaded: fbStateLoaded,
+}));
 
 app.get('/api/lessons', requireAuth, (req, res) => {
   res.json(lessons.map((l) => ({
@@ -727,6 +1083,51 @@ app.get('/api/teacher/progress', requireAuth, requireTeacher, (req, res) => {
   res.json({ ok: true, totalLessons, totalPractice, students });
 });
 
+// Teacher-only backup management. Guests get 401 and students 403,
+// exactly like every other teacher API in this server.
+app.get('/api/teacher/backups', requireAuth, requireTeacher, async (req, res) => {
+  try {
+    if (FIRESTORE_MODE === 'disabled') {
+      return res.json({
+        ok: true, backups: [], keep: BACKUP_KEEP,
+        current: stateCounts(users, store),
+        canBackup: false, canBackupReason: backupBlockReason(),
+      });
+    }
+    const backups = await listBackups();
+    const blocked = backupBlockReason();
+    res.json({
+      ok: true,
+      backups,
+      keep: BACKUP_KEEP,
+      current: stateCounts(users, store),
+      canBackup: !blocked,
+      canBackupReason: blocked,
+    });
+  } catch (e) {
+    res.status(500).json({ error: 'Không đọc được danh sách sao lưu: ' + String(e.message || e).slice(0, 200) });
+  }
+});
+
+app.post('/api/teacher/backups', requireAuth, requireTeacher, async (req, res) => {
+  try {
+    const backup = await withBackupLock(() => createBackup('manual'));
+    res.json({ ok: true, backup });
+  } catch (e) {
+    res.status(e.status || 500).json({ error: String(e.message || e).slice(0, 500) });
+  }
+});
+
+app.post('/api/teacher/backups/:id/restore', requireAuth, requireTeacher, async (req, res) => {
+  const m = (req.headers.authorization || '').match(/^Bearer\s+(.+)$/);
+  try {
+    const result = await withBackupLock(() => restoreBackup(req.params.id, m && m[1]));
+    res.json({ ok: true, ...result });
+  } catch (e) {
+    res.status(e.status || 500).json({ error: String(e.message || e).slice(0, 500) });
+  }
+});
+
 app.get('/api/progress', requireAuth, (req, res) => {
   res.json({ progress: store.progress[req.user.username] || {} });
 });
@@ -869,6 +1270,13 @@ initPersistence().catch((e) => {
   app.listen(PORT, () => {
     console.log(`Khoa hoc C++ cung Thay Sinh running at http://localhost:${PORT}`);
     console.log(`Lessons: ${lessons.length}, practice problems: ${practice.length}`);
-    console.log(`Firestore persistence: ${fbReady ? 'connected' : 'OFFLINE - local files only'}`);
+    console.log(`Firestore persistence: ${FIRESTORE_MODE === 'real' ? (fbReady ? 'connected' : 'OFFLINE - local files only') : FIRESTORE_MODE.toUpperCase() + ' - real Firebase not contacted'}`);
+    // Automatic daily backup: check once now (covers wake-from-sleep on
+    // Render free, where the process restarts), then hourly while awake.
+    // maybeAutoBackup itself enforces fbStateLoaded + non-empty state +
+    // the 24h rule, so degraded/empty states never create a backup.
+    maybeAutoBackup('startup');
+    const backupTimer = setInterval(() => { maybeAutoBackup('periodic'); }, BACKUP_CHECK_MS);
+    if (backupTimer.unref) backupTimer.unref();
   });
 });
