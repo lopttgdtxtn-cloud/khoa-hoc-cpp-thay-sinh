@@ -332,7 +332,8 @@ function isUnlocked(lessonId) {
    nội bộ + dự phòng CSS (.demo-scene.css-anim), không phụ thuộc CDN.
    Chạm vào cảnh để xem lại từ đầu; máy bật giảm chuyển động thì hiện
    khung poster tĩnh kèm nút "Xem demo". Thầy Sinh chớp mắt thật bằng
-   cách đổi /img/teacher-smile.png <-> /img/teacher-blink.png. */
+   hai ảnh chồng khít (teacher-smile.png dưới, teacher-blink.png trên,
+   nạp sẵn từ đầu), chỉ bật/tắt opacity của ảnh trên. */
 (function(){
   "use strict";
   /* Bộ máy hoạt cảnh nội bộ (requestAnimationFrame), không phụ thuộc
@@ -354,6 +355,7 @@ function isUnlocked(lessonId) {
       editor=document.getElementById("dsEditor"),
       dialogue=document.getElementById("dsDialogue"),
       teacher=document.getElementById("dsTeacher"),
+      teacherBlink=document.getElementById("dsTeacherBlink"),
       progressFill=document.getElementById("dsProgressFill"),
       hint=document.getElementById("dsHint"),
       playBtn=document.getElementById("dsPlayBtn"),
@@ -480,9 +482,10 @@ function isUnlocked(lessonId) {
     bubble.style.transform="scale("+bs+") rotate("+br+"deg)";
     bubble.style.visibility=bo<=0?"hidden":"visible";
 
-    /* nút Xem lời giải khóa/mở khóa + nảy nhẹ khi mở */
-    btnSolution.classList.toggle("ds-unlocked", t<1.15||t>=9.35);
-    var solScale=(t>=9.35&&t<=9.71)?1+.07*Math.sin(Math.PI*seg(t,9.35,9.71)):1;
+    /* nút Xem lời giải khóa/mở khóa + nảy nhẹ khi mở: mở khóa ngay khi
+       thẻ Đúng hết 3/3 test hiện xong (8,5s), không chờ con trỏ tới */
+    btnSolution.classList.toggle("ds-unlocked", t<1.15||t>=8.5);
+    var solScale=(t>=8.5&&t<=8.86)?1+.07*Math.sin(Math.PI*seg(t,8.5,8.86)):1;
     btnSolution.style.transform="scale("+solScale+")";
 
     /* nút Chấm bài đổi màu khi bị bấm + vòng sóng */
@@ -548,40 +551,47 @@ function isUnlocked(lessonId) {
   var playing=false, startAt=0, entranceAt=0, rafId=null, pausedAt=null;
   var userOptIn=false; /* người xem đã chủ động bấm phát (máy giảm chuyển động) */
 
-  /* --- Thầy Sinh chớp mắt thật: đổi ảnh cười <-> nhắm mắt ---
-     Nạp sẵn ảnh nhắm mắt; chỉ chớp khi ảnh đã tải xong (nếu file chưa
-     có/tải lỗi thì giữ nguyên ảnh cười, không hiện ảnh vỡ). Nhịp tự
-     nhiên 2,8–4,2 giây một lần, nhắm 120–180ms, khoảng 18% lần chớp
-     đôi (mở ra ~140ms rồi nhắm lại). Chỉ chạy khi cảnh đang phát. */
-  var SMILE_SRC="/img/teacher-smile.png", BLINK_SRC="/img/teacher-blink.png";
+  /* --- Thầy Sinh chớp mắt thật: hai ảnh chồng khít, bật/tắt opacity ---
+     Ảnh nhắm mắt đã nằm sẵn trong trang chồng đúng khung ảnh cười và
+     được nạp trước (preload + decode); chớp mắt chỉ thêm/gỡ class
+     ds-eyes-closed để đổi opacity, không đổi src nên không tải/giải mã
+     lại, không nháy hình, không mất khung nhắm mắt. Chỉ chớp khi ảnh
+     đã tải xong (tải lỗi thì giữ nguyên ảnh cười, không hiện ảnh vỡ).
+     Nhịp tự nhiên 2,8–4,2 giây một lần, nhắm 150–220ms, khoảng 18%
+     lần chớp đôi (mở ra ~140ms rồi nhắm lại). Chỉ chạy khi cảnh đang
+     phát; máy bật giảm chuyển động thì không chớp. */
   var blinkReady=false, blinkTimers=[];
   (function preloadBlink(){
-    var im=new Image();
-    im.onload=function(){ blinkReady=true; };
-    im.onerror=function(){ blinkReady=false; };
-    im.src=BLINK_SRC;
-    if(im.decode) im.decode().then(function(){ blinkReady=true; }).catch(function(){});
+    if(!teacherBlink) return;
+    function ready(){ if(teacherBlink.naturalWidth>0) blinkReady=true; }
+    if(teacherBlink.complete) ready();
+    teacherBlink.addEventListener("load",ready);
+    teacherBlink.addEventListener("error",function(){ blinkReady=false; });
+    if(teacherBlink.decode) teacherBlink.decode().then(ready).catch(function(){});
   })();
+  function setEyesClosed(closed){
+    teacher.classList.toggle("ds-eyes-closed", !!closed);
+  }
   function blinkLater(fn,ms){ blinkTimers.push(setTimeout(fn,ms)); }
   function stopBlink(){
     blinkTimers.forEach(clearTimeout); blinkTimers=[];
-    if(teacher.getAttribute("src")!==SMILE_SRC) teacher.src=SMILE_SRC;
+    setEyesClosed(false);
   }
   function scheduleBlink(){
     stopBlink();
-    if(!playing) return;
+    if(!playing || reduced) return;
     blinkLater(function doBlink(){
       if(!playing) return;
       if(blinkReady && !document.hidden){
-        var closed=120+Math.random()*60;
-        teacher.src=BLINK_SRC;
+        var closed=150+Math.random()*60;
+        setEyesClosed(true);
         blinkLater(function(){
-          teacher.src=SMILE_SRC;
+          setEyesClosed(false);
           if(Math.random()<0.18){ /* thỉnh thoảng chớp hai cái liên tiếp */
             blinkLater(function(){
               if(!playing) return;
-              teacher.src=BLINK_SRC;
-              blinkLater(function(){ teacher.src=SMILE_SRC; },120+Math.random()*40);
+              setEyesClosed(true);
+              blinkLater(function(){ setEyesClosed(false); },150+Math.random()*40);
             },140);
           }
         },closed);
@@ -610,6 +620,7 @@ function isUnlocked(lessonId) {
     }
   }
   function poster(){ /* khung tĩnh trọn câu chuyện (giảm chuyển động) */
+    stopBlink();
     measure();
     renderLoop(0);
     entranceDone=true;

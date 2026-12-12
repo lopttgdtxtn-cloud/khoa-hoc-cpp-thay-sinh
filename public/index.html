@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/styles.css">
+<link rel="preload" as="image" href="/img/teacher-blink.png">
 </head>
 <body>
 <header class="topbar">
@@ -31,10 +32,10 @@
       <button class="ds-play-btn" id="dsPlayBtn" type="button">▶ Xem demo</button>
       <div class="ds-bg" aria-hidden="true"></div>
       <div class="ds-rail" aria-hidden="true">
-        <div class="ds-r"><i style="width:34px"></i></div>
-        <div class="ds-r ds-on"><i style="width:42px"></i></div>
-        <div class="ds-r"><i style="width:28px"></i></div>
-        <div class="ds-r"><i style="width:38px"></i></div>
+        <div class="ds-r"><span class="ds-r-dot"></span>Bài 12</div>
+        <div class="ds-r"><span class="ds-r-dot"></span>Bài 13</div>
+        <div class="ds-r"><span class="ds-r-dot"></span>Bài 14</div>
+        <div class="ds-r ds-on"><span class="ds-r-dot"></span>Bài 15 · Map và Pair</div>
       </div>
 
       <header class="ds-banner" id="dsBanner">
@@ -42,7 +43,10 @@
         <span class="ds-lesson-pill"><span class="ds-dot"></span>Bài 15 · Map và Pair</span>
       </header>
 
-      <img class="ds-teacher" id="dsTeacher" src="/img/teacher-smile.png" alt="Thầy Sinh mỉm cười đứng lớp">
+      <div class="ds-teacher-wrap" id="dsTeacher">
+        <img class="ds-teacher-img" src="/img/teacher-smile.png" alt="Thầy Sinh mỉm cười đứng lớp">
+        <img class="ds-teacher-img ds-teacher-blink" id="dsTeacherBlink" src="/img/teacher-blink.png" alt="" aria-hidden="true">
+      </div>
 
       <div class="ds-chip ds-chip-easy" data-chip>Dễ</div>
       <div class="ds-chip ds-chip-mid" data-chip>Trung bình</div>
