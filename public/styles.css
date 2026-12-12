@@ -154,21 +154,18 @@ textarea.code-editor { font-family: "JetBrains Mono", ui-monospace, Consolas, mo
 .visual-card:has(> .board-code) {
   max-width: 760px; width: 100%;
 }
-/* Dải minh họa động phía trên cửa sổ mã (khung chung mọi bài): hiện khi
-   câu giảng khớp ILLUSTRATIONS, thu gọn mượt khi câu không khớp (chỉ còn
-   cửa sổ mã). Ảnh nhỏ nhấp nhô rất nhẹ; đổi minh họa/từ khóa thì mờ dần
-   + trượt nhẹ. Không CDN, chỉ CSS nội bộ; giảm chuyển động tắt hết. */
+/* Dải minh họa động phía trên cửa sổ mã (khung chung mọi bài): LUÔN hiện
+   với chiều cao cố định ở mọi câu giảng — câu không khớp minh họa riêng
+   giữ minh họa gần nhất/minh họa chính kèm chip từ khóa câu hiện tại
+   (stageIllustrationFor), nên thẻ visual và cửa sổ mã không giãn/co,
+   bố cục khung giảng không nhảy giữa các câu. Ảnh nhỏ nhấp nhô rất nhẹ;
+   đổi minh họa/từ khóa thì mờ dần + trượt nhẹ. Không CDN, chỉ CSS nội
+   bộ; giảm chuyển động tắt hết. */
 .stage-ill {
-  display: grid; grid-template-rows: 0fr; opacity: 0; margin-bottom: 0;
-  transform: translateY(-6px);
-  transition: grid-template-rows .38s ease, opacity .3s ease,
-    transform .38s ease, margin-bottom .38s ease;
-}
-.stage-ill.is-on {
-  grid-template-rows: 1fr; opacity: 1; transform: none; margin-bottom: 12px;
+  height: 100px; margin-bottom: 12px;
 }
 .stage-ill-inner {
-  overflow: hidden; min-height: 0; display: flex; align-items: center;
+  height: 100%; overflow: hidden; display: flex; align-items: center;
   gap: 14px; background: rgba(255, 238, 217, .10); border-radius: 14px;
 }
 .stage-ill-swap { animation: stageIllSwap .38s ease both; }
@@ -188,6 +185,8 @@ textarea.code-editor { font-family: "JetBrains Mono", ui-monospace, Consolas, mo
 .stage-ill-caption {
   color: var(--cream-soft); font-size: .95rem; font-weight: 600;
   margin: 0; padding: 8px 14px 8px 0; line-height: 1.5; min-width: 0;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 .stage-ill-key {
   color: var(--cream); font-weight: 900; background: rgba(206, 79, 47, .45);
@@ -231,8 +230,10 @@ textarea.code-editor { font-family: "JetBrains Mono", ui-monospace, Consolas, mo
   }
 }
 @media (max-width: 720px) {
-  /* Điện thoại: minh họa thu nhỏ, chú thích dài cắt còn 3 dòng để sân
-     khấu không phình; thẻ visual vẫn trọn bề ngang, không tràn ngang. */
+  /* Điện thoại: dải minh họa vẫn chiều cao cố định (nhỏ hơn desktop),
+     minh họa thu nhỏ, chú thích dài cắt còn 3 dòng để sân khấu không
+     phình; thẻ visual vẫn trọn bề ngang, không tràn ngang. */
+  .stage-ill { height: 68px; }
   .stage-ill-inner { gap: 10px; }
   .stage-ill-img { width: 76px; height: 52px; margin: 6px 0 6px 6px; }
   .stage-ill-caption {

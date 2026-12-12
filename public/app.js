@@ -1171,6 +1171,39 @@ function mainIllustrationFor(lesson) {
   }
   return best ? best.ill : null;
 }
+/* Từ khóa của câu giảng hiện tại để gắn chip khi câu không khớp minh họa
+   riêng: ưu tiên mốc chạy vết "i = 1" / "sum = 55", rồi identifier của mã
+   mẫu được nhắc trong câu (dài nhất trước), rồi cụm trong ngoặc kép. */
+function narrationKeywordFor(lesson, text) {
+  const trace = String(text || '').match(/\b([A-Za-z_]\w*)\s*=\s*(-?\d+(?:\.\d+)?)/);
+  if (trace) return trace[1] + ' = ' + trace[2];
+  const codeIds = new Set((String(lesson.code || '').match(/[A-Za-z_]\w*/g) || [])
+    .filter((w) => w.length >= 2 && !/^(include|bits|stdc|using|namespace|std|main|ios|sync_with_stdio|cin|cout|tie|return|int|long|double|char|bool|void|if|else|for|while|true|false|nullptr)$/.test(w)));
+  const mentioned = [...codeIds]
+    .filter((w) => new RegExp('\\b' + w + '\\b').test(text))
+    .sort((a, b) => b.length - a.length);
+  if (mentioned.length) return mentioned[0];
+  const quoted = String(text || '').match(/['‘]([^'’]{2,24})['’]/);
+  if (quoted) return quoted[1];
+  const titleMatch = illustrationMatch(lesson.title);
+  return titleMatch ? titleMatch.keyword : 'Minh họa của bài';
+}
+/* Minh họa cho dải trên sân khấu ở một câu giảng: LUÔN có minh họa để dải
+   giữ nguyên chiều cao, bố cục không nhảy giữa các câu. Câu khớp riêng
+   thì dùng minh họa đó; câu không khớp thì giữ minh họa gần nhất phía
+   trước (chưa có thì minh họa chính của bài, bài không khớp gì cả thì
+   minh họa vòng lặp/mảng chung) kèm chip từ khóa của câu hiện tại. */
+function stageIllustrationFor(lesson, idx) {
+  const direct = illustrationMatch(lesson.narration[idx]);
+  if (direct) return { ill: direct.ill, keyword: direct.keyword, fallback: false };
+  let ill = null;
+  for (let i = idx - 1; i >= 0 && !ill; i--) {
+    const m = illustrationMatch(lesson.narration[i]);
+    if (m) ill = m.ill;
+  }
+  if (!ill) ill = mainIllustrationFor(lesson) || ILLUSTRATIONS[ILLUSTRATIONS.length - 1];
+  return { ill, keyword: narrationKeywordFor(lesson, lesson.narration[idx]), fallback: true };
+}
 /* Dải minh họa nhỏ ở đầu mục 1 Lý thuyết (không đổi chữ lý thuyết).
    Chuyển động khi cuộn tới + ảnh nhấp nhô nhẹ nằm ở CSS (.theory-ill),
    tắt khi giảm chuyển động. */
@@ -1291,16 +1324,357 @@ function stageCodeTarget(lesson, idx) {
   const n = lesson.narration.length;
   return Math.max(3, Math.min(total, Math.round(((idx + 1) / n) * total)));
 }
+/* Ánh xạ câu giảng → dòng mã sáng theo KHÁI NIỆM (bài chưa có lab riêng).
+   Cách cũ chia tỉ lệ số câu/số dòng nên dòng sáng chậm hơn lời giảng:
+   Bài 4 câu chạy vết i=1, i=2 sáng dòng int n;, câu nói vòng lặp sáng
+   khai báo sum/dem, thân vòng lặp chưa hiện. Nay mỗi câu giảng được chấm
+   điểm khớp với từng dòng mã: identifier/biến chạy vết được nhắc, từ
+   khóa C++ được nhắc, khái niệm tiếng Việt (vòng lặp, điều kiện, nhập,
+   in ra, đệ quy, đếm tần suất, quy hoạch động...) khớp mẫu dòng mã thể
+   hiện khái niệm đó; dòng điểm cao nhất (kèm thân vòng lặp/hàm liên quan)
+   được sáng, cửa sổ mã kết thúc không sớm hơn dòng sáng và không lùi
+   lại. Khái niệm không có trong mã mẫu (break/continue, switch, find...)
+   sáng dòng liên quan nhất (vòng lặp chính, chuỗi if-else, dòng string).
+   Bài đã có lab Thử thay đổi tham số (9, 11, 15, 17, 22, 27, 29 — khớp
+   bảng LESSON_LABS) giữ nguyên ánh xạ tỉ lệ đã duyệt, tránh hồi quy. */
+const STAGE_LAB_LESSON_IDS = new Set([9, 11, 15, 17, 22, 27, 29]);
+const STAGE_CODE_OVERRIDES = {
+  // Bảng ánh xạ riêng cho câu đặc biệt (khái niệm không có trong mã mẫu,
+  // thứ tự giảng ngược thứ tự mã, identifier mơ hồ) — rà soát 2026-12-12
+  // Bài 1-8 kỹ, Bài 10/12/13/14/16/18/19/20/21/23/24/25/26/28/30/31
+  // theo bảng rà soát từng câu (bài có lab riêng giữ ánh xạ tỉ lệ).
+  // Giá trị: { idx câu giảng 0-based: [dòng sáng 1-based, span ≤ 9 dòng] }.
+  1: { 0: [6], 5: [8, 9, 10], 10: [11], 13: [6, 11] },
+  2: { 9: [7], 10: [7], 11: [7], 13: [4, 5, 8] },
+  3: { 0: [8], 4: [11], 5: [8, 9, 10], 6: [8], 7: [8, 9, 10, 11], 8: [8, 9, 10, 11], 12: [8, 9, 10, 11] },
+  5: { 5: [3], 6: [3] },
+  6: { 2: [11, 12, 13, 14], 4: [11, 13], 8: [19] },
+  7: { 6: [6], 7: [6], 8: [6], 10: [6] },
+  8: { 0: [3, 4, 5], 1: [3, 4, 5], 2: [4], 11: [21] },
+  10: { 0: [8], 1: [8], 2: [8], 3: [11], 4: [10, 11, 12], 5: [10], 6: [10], 7: [12], 8: [11], 9: [8, 9], 10: [8], 11: [11], 12: [11], 13: [11], 14: [11], 15: [8, 11], 16: [8, 11] },
+  12: { 0: [3], 1: [5, 6], 2: [10, 11], 3: [6, 13], 4: [6, 11], 5: [6, 8, 9], 6: [10, 11], 7: [6, 13], 8: [3], 9: [5], 10: [10, 11], 11: [10, 11], 12: [8, 9], 13: [21], 14: [6, 13], 15: [6, 13] },
+  13: { 0: [9], 1: [9], 2: [9], 3: [9, 14, 15], 4: [14, 15], 5: [9], 6: [14, 15, 19], 7: [9], 8: [9], 9: [14, 15], 10: [9], 11: [14, 15], 12: [19], 13: [15, 19] },
+  14: { 0: [8], 3: [10], 4: [8], 5: [10], 6: [10], 7: [10], 8: [13], 9: [10, 13, 15], 10: [13, 15], 11: [13], 13: [10, 13] },
+  16: { 0: [8, 9], 1: [13], 2: [13], 3: [8, 9, 13], 4: [9], 5: [13], 6: [13], 7: [9, 13], 8: [17, 18], 9: [17, 18, 21], 10: [17, 18, 21], 11: [18, 21], 12: [13], 13: [8], 14: [8], 15: [13, 17, 18] },
+  18: { 0: [14], 1: [12], 2: [11, 12], 3: [28], 4: [26], 5: [26], 6: [14], 7: [24, 25, 26], 8: [28, 29], 9: [14], 10: [14], 11: [28], 12: [14], 13: [11], 14: [14], 15: [11, 14] },
+  19: { 0: [10], 1: [8], 3: [11, 14], 4: [10], 5: [10], 6: [10], 7: [8, 11, 12], 8: [10], 9: [8], 10: [10], 11: [8], 12: [10], 13: [8, 10] },
+  20: { 0: [6], 1: [7], 2: [16], 3: [16], 4: [13, 15], 5: [15, 16], 6: [17, 18], 7: [12, 17, 18], 8: [14, 15, 16, 17, 18], 9: [17, 18], 10: [12, 13, 17, 18], 11: [12], 12: [17, 18], 13: [13], 14: [14, 15, 16, 17, 18] },  21: { 0: [9, 10], 1: [8, 9, 10], 2: [10], 3: [11, 12, 13], 4: [12, 13, 15], 5: [10, 12], 6: [12, 13], 7: [8, 9], 8: [9, 10], 9: [8, 9], 10: [9], 11: [10], 12: [8, 9, 10], 13: [8, 9, 10] },
+  23: { 0: [3], 1: [3], 2: [7, 8, 10], 3: [8, 9, 10], 4: [8, 9, 10], 5: [12, 13], 6: [22], 7: [12], 8: [7, 8, 10], 9: [19], 10: [8], 11: [8], 12: [12, 13], 13: [8], 14: [7, 13] },
+  24: { 0: [6, 8], 1: [6, 8], 2: [11, 12, 13], 3: [10, 13], 4: [10], 5: [12, 13], 6: [9], 7: [12, 13], 8: [12, 13], 9: [13, 16], 10: [11, 13], 11: [12], 12: [10], 13: [12, 13] },
+  25: { 0: [8], 1: [8, 11], 2: [12], 3: [13], 4: [14], 5: [13, 16], 6: [12], 7: [10, 12, 13, 14], 8: [12, 13, 14], 9: [12, 14], 10: [10, 14], 11: [12], 12: [8, 11], 13: [10, 12] },
+  26: { 0: [16, 17], 1: [16, 17], 2: [12, 15], 3: [12, 16, 17], 4: [15, 16, 17], 5: [16, 17, 20], 6: [11], 7: [16, 17], 8: [16, 17], 9: [13, 14, 16, 17], 10: [15], 11: [11], 12: [12, 15], 13: [15, 16, 17] },
+  28: { 0: [6, 9], 1: [9], 2: [9], 3: [9], 4: [13], 5: [13], 6: [13], 7: [9], 8: [12, 13], 9: [12, 13], 10: [12, 13], 11: [12, 13], 12: [12, 13], 13: [9], 14: [12], 15: [12, 13] },
+  30: { 0: [21, 25], 1: [15, 16, 17], 2: [19, 21, 22], 3: [24, 25, 26, 27], 4: [12, 16, 17], 5: [22, 25, 26], 6: [22, 25, 26], 7: [22, 25, 26], 8: [21, 22, 23], 9: [22, 25], 10: [22, 23], 11: [15, 16], 12: [21, 22], 13: [21], 14: [15, 19, 23] },
+  31: { 0: [7, 12], 1: [7], 2: [11], 3: [15, 21, 22], 4: [15, 17], 5: [7], 6: [12, 15], 7: [17, 21], 8: [4, 5], 9: [15, 21, 22], 10: [14, 20], 11: [12, 15], 12: [20, 21], 13: [7] },
+};
+const STAGE_CONCEPT_RULES = [
+  { words: ['vong lap', 'lap lai', 'duyet', 'bien dem', 'lan lap', 'vong ngoai', 'vong trong', 'lap long'], code: /\b(for|while)\s*\(/, score: 10, body: 4 },
+  { words: ['dieu kien', 'nguong', 'nga ba', 're nhanh'], code: /^\s*(else\s+)?if\s*\(|^\s*else\b/, score: 8 },
+  { words: ['nhap du lieu', 'doc du lieu', 'doc so', 'doc dong', 'nhap vao'], code: /\bcin\s*>>|\bgetline\s*\(/, score: 8 },
+  { words: ['in ra', 'in ket qua', 'xuat ra', 'hien ra'], code: /\bcout\s*<</, score: 8 },
+  { words: ['khai bao', 'chiec hop', 'kieu du lieu'], code: /^\s*(long long|int|double|char|bool|string|vector<[^>]+>|map<[^>]+>|set<[^>]+>|pair<[^>]+>)\s+\w+/, score: 7 },
+  { words: ['tham tri', 'tham chieu', 'nguyen mau', 'pham vi bien', 'goi ham'], code: null, score: 9, fn: true },
+  { words: ['mang danh dau', 'dem tan suat', 'tan suat', 'danh dau'], code: /\bcnt\s*\[[^\]]*\]\s*(\+\+|=)|\bmark\s*\[/, score: 11 },
+  { words: ['tong tien to', 'prefix'], code: /\bpref\s*\[/, score: 11 },
+  { words: ['mang hieu', 'difference'], code: /\bdiff\s*\[/, score: 11 },
+  { words: ['hai con tro', 'cua so truot', 'sliding'], code: /\b(l|r|left|right)\s*(\+\+|--|\+=|-=)/, score: 9 },
+  { words: ['quy hoach', 'bang dp', 'trang thai', 'chuyen trang thai'], code: /\bdp\s*\[/, score: 11 },
+  { words: ['ba lo', 'knapsack', 'suc chua'], code: /\bdp\s*\[|\bw\s*\[/, score: 10 },
+  { words: ['day con tang'], code: /\bdp\s*\[|lower_bound/, score: 10 },
+  { words: ['do thi', 'danh sach ke'], code: /\badj\s*\[/, score: 10 },
+  { words: ['dijkstra', 'duong di ngan nhat', 'khoang cach'], code: /\bdist\s*\[|priority_queue/, score: 11 },
+  { words: ['ucln', 'uoc chung lon nhat', 'euclid'], code: /\bgcd\w*\s*\(/, score: 11 },
+  { words: ['bcnn', 'boi chung nho nhat'], code: /\/\s*g\w*\s*\*/, score: 12 },
+  { words: ['dem uoc', 'cap uoc', 'uoc cua'], code: /\bdemUoc\s*\(|%\s*i\s*==\s*0/, score: 11 },
+  { words: ['dong du', 'modulo', 'chia du', 'phan du', 'lay du'], code: /%/, score: 10 },
+  { words: ['ep kieu'], code: /\(double\)|\(long long\)/, score: 12 },
+  { words: ['tran so', 'vuot khoi'], code: /\blong long\b/, score: 9 },
+  { words: ['can bac hai'], code: /\bi\s*\*\s*i\s*<=|sqrt\s*\(/, score: 10 },
+  { words: ['sap xep'], code: /\bsort\s*\(/, score: 12 },
+  { words: ['comparator', 'tieu chi sap xep'], code: /\bcmp\s*\(|bool\s+cmp/, score: 12 },
+  { words: ['ngan xep'], code: /\bstack<|\.top\(\)|\.pop\(\)/, score: 10 },
+  { words: ['hang doi uu tien'], code: /priority_queue/, score: 11 },
+  { words: ['hang doi'], code: /\bqueue<|\.front\(\)/, score: 10 },
+  { words: ['chuoi', 'ky tu'], code: /\bstring\b|getline\s*\(|\bs\s*\[/, score: 7 },
+  { words: ['mang', 'chi so', 'phan tu'], code: /\bvector<|\ba\s*\[|\b\w+\s*\[\s*i\s*\]/, score: 7 },
+  { words: ['do phuc tap'], code: /\b(for|while)\s*\(/, score: 8, body: 3 },
+  { words: ['so nho', 'nho 1', 'muon 1'], code: /\bnho\s*=/, score: 11 },
+  { words: ['dao nguoc', 'dao lai', 'lat nguoc'], code: /\breverse\s*\(/, score: 11 },
+  { words: ['viet chu so', 'ghi chu so'], code: /push_back\s*\(\s*'0'/, score: 11 },
+  { words: ['menh gia', 'to lon nhat', 'lay to'], code: /\bmenhGia\s*=|vector<int>\s+\w+\s*=\s*\{/, score: 11 },
+  { words: ['hoan tac', 'bo danh dau', 'rut ra', 'quay lui bo'], code: /pop_back\s*\(\)|used\s*\[[^\]]*\]\s*=\s*0/, score: 11 },
+  { words: ['danh dau', 'da dung', 'chua dung'], code: /\bused\s*\[/, score: 9 },
+  { words: ['chuan hoa'], code: /\(\([^)]*%[^)]*\)\s*\+[^)]*\)\s*%/, score: 12 },
+  { words: ['phan biet', 'loai trung', 'khong trung'], code: /\bset<|\bset\s+\w+/, score: 11 },
+  { words: ['cua so truot', 'mo rong cua so', 'thu hep cua so'], code: /\bwhile\s*\(\s*l\s*<\s*r/, score: 9 },
+  { words: ['tong doan', 'truy van'], code: /\bpref\s*\[[^\]]*\]\s*-\s*pref\s*\[/, score: 11 },
+  { words: ['cong vao ca doan', 'cap nhat doan', 'cong v vao doan'], code: /\bdiff\s*\[[^\]]*\]\s*(\+=|-=)/, score: 11 },
+];
+const STAGE_KEYWORD_LINES = [
+  'for', 'while', 'if', 'else', 'switch', 'case', 'break', 'continue',
+  'return', 'const', 'struct', 'vector', 'string', 'map', 'pair', 'set',
+  'queue', 'stack', 'sort', 'reverse', 'find', 'erase', 'insert', 'substr',
+  'getline', 'freopen', 'toupper', 'tolower', 'isalpha', 'isdigit',
+  'push_back', 'lower_bound', 'upper_bound', 'priority_queue', 'unordered_map',
+  'int', 'double', 'char', 'bool', 'long',
+];
+const stageCodePlanCache = new WeakMap();
+function stageCodeIndent(line) { return (line.match(/^\s*/) || [''])[0].length; }
+function stageCodeStructure(lines) {
+  const loops = []; // {head, body:[idx]}
+  const fns = []; // {name, head, end}
+  lines.forEach((line, i) => {
+    if (/\b(for|while)\s*\(/.test(line) && !/^\s*\/\//.test(line)) {
+      const body = [];
+      if (/\{\s*$/.test(line) || /\{\s*[^}]*$/.test(line)) {
+        const ind = stageCodeIndent(line);
+        for (let j = i + 1; j < lines.length; j++) {
+          if (stageCodeIndent(lines[j]) <= ind && /^\s*\}/.test(lines[j])) break;
+          if (lines[j].trim() && !/^\s*\}\s*$/.test(lines[j])) body.push(j);
+          if (body.length >= 6) break;
+        }
+      } else if (i + 1 < lines.length && lines[i + 1].trim()) {
+        body.push(i + 1);
+      }
+      loops.push({ head: i, body });
+    }
+    const fm = line.match(/^([A-Za-z_][\w<>,\s\*&]*?)\b([A-Za-z_]\w*)\s*\([^;]*\)\s*\{\s*$/);
+    if (fm && !/^(if|for|while|switch|else|main)$/.test(fm[2]) && !/^\s/.test(line)) {
+      let depth = 0; let end = lines.length - 1;
+      for (let j = i; j < lines.length; j++) {
+        depth += (lines[j].match(/\{/g) || []).length - (lines[j].match(/\}/g) || []).length;
+        if (j > i && depth <= 0) { end = j; break; }
+      }
+      fns.push({ name: fm[2], head: i, end });
+    }
+  });
+  return { loops, fns };
+}
+function stageCodeConceptScores(lesson, lines, text) {
+  const scores = new Array(lines.length).fill(0);
+  // Bỏ comment cuối dòng khi khớp mẫu: a[0] trong comment không phải mã.
+  const code = lines.map((l) => l.replace(/\s\/\/.*$/, ''));
+  const toks = rawTokensOf(text);
+  const norm = ' ' + normText(text) + ' ';
+  const hasPhrase = (p) => keywordAt(toks, p) >= 0;
+  const { loops, fns } = stageCodeStructure(lines);
+  const loopBody = new Set(loops.flatMap((l) => l.body));
+  const boiler = (line) => /^\s*#include|^\s*using namespace|ios::sync_with_stdio|cin\.tie/.test(line);
+  const fastIo = hasPhrase('sync with stdio') || hasPhrase('cin tie') ||
+    /sync_with_stdio|cin\.tie/.test(text) || hasPhrase('toi uu nhap xuat') ||
+    hasPhrase('hai dong toi uu') || hasPhrase('dong toi uu') ||
+    (hasPhrase('hai dong') && (hasPhrase('dong bo') || hasPhrase('cho nhau') || hasPhrase('nhanh hon')));
+  const add = (i, s) => { if (i >= 0 && i < lines.length) scores[i] += s; };
+
+  // Khái niệm tiếng Việt → mẫu dòng mã.
+  for (const rule of STAGE_CONCEPT_RULES) {
+    if (!rule.words.some(hasPhrase)) continue;
+    lines.forEach((line, i) => {
+      if (boiler(line)) return;
+      if (rule.fn) {
+        if (fns.some((f) => f.head === i)) add(i, rule.score);
+        else if (/\breturn\b/.test(line) && !/return 0/.test(line)) add(i, 5);
+      } else if (rule.code && rule.code.test(code[i])) {
+        add(i, rule.score);
+        if (rule.body && loopBody.has(i)) add(i, rule.body);
+      }
+    });
+  }
+  // Từ khóa C++ được nhắc nguyên văn trong câu giảng.
+  for (const kw of STAGE_KEYWORD_LINES) {
+    if (!new RegExp('\\b' + kw + '\\b').test(text)) continue;
+    const isType = /^(int|double|char|bool|long|string|vector|map|pair|set|queue|stack)$/.test(kw);
+    const hits = lines.map((line, i) => (new RegExp('\\b' + kw + '\\b').test(code[i]) && !boiler(line) &&
+      !/int main\s*\(/.test(code[i]) &&
+      (!isType || /^\s*(long long|int|double|char|bool|string|vector<[^>]+>|map<[^>]+>|set<[^>]+>|pair<[^>]+>|queue<[^>]+>|stack<[^>]+>)\s+\w+/.test(code[i]))) ? i : -1)
+      .filter((i) => i >= 0);
+    if (!hits.length) {
+      // Khái niệm không có trong mã mẫu: sáng dòng liên quan nhất.
+      if (kw === 'break' || kw === 'continue' || kw === 'while') loops.forEach((l) => add(l.head, 9));
+      else if (kw === 'switch' || kw === 'case') lines.forEach((line, i) => { if (/^\s*(else\s+)?if\s*\(/.test(line)) add(i, 8); });
+      else if (kw === 'const') lines.forEach((line, i) => { if (/^\s*(long long|int|double)\s+\w+/.test(line)) add(i, 8); });
+      else if (kw === 'find' || kw === 'erase' || kw === 'insert' || kw === 'substr') {
+        lines.forEach((line, i) => { if (/\bstring\b|\bs\s*\[/.test(line)) add(i, 8); });
+      } else if (kw === 'freopen' || kw === 'getline') {
+        lines.forEach((line, i) => { if (/\bcin\s*>>|getline\s*\(/.test(line) && !boiler(line)) add(i, 8); });
+      }
+      continue;
+    }
+    const s = hits.length <= 2 ? 11 : hits.length <= 4 ? 9 : 7;
+    hits.forEach((i) => add(i, s));
+  }
+  if (/do-while|do while/.test(norm)) loops.forEach((l) => add(l.head, 10));
+  if (fastIo) lines.forEach((line, i) => { if (/ios::sync_with_stdio|cin\.tie/.test(line)) add(i, 12); });
+  if (hasPhrase('ham main') || hasPhrase('dau main')) {
+    lines.forEach((line, i) => { if (/int main\s*\(/.test(line)) add(i, 8); });
+  }
+  // Identifier của mã mẫu được nhắc trong câu (kể cả một phần của tên
+  // như gcd trong gcd_ll, dem trong demUoc).
+  const idScore = {};
+  const codeIds = [...new Set((lesson.code.match(/[A-Za-z_]\w*/g) || []))]
+    .filter((w) => w.length >= 2 && !STAGE_KEYWORD_LINES.includes(w) && !/^(include|bits|stdc|using|namespace|std|main|ios|sync_with_stdio|tie|false|true|nullptr|fixed|setprecision|begin|end|size)$/.test(w));
+  for (const id of codeIds) {
+    const parts = id.split('_').filter((p) => p.length >= 2);
+    const mentioned = new RegExp('\\b' + id + '\\b').test(text) ||
+      parts.some((p) => p !== id && new RegExp('\\b' + p + '\\b', 'i').test(text));
+    if (!mentioned) continue;
+    const hits = lines.map((line, i) => (new RegExp('\\b' + id + '\\b').test(code[i]) && !boiler(line)) ? i : -1)
+      .filter((i) => i >= 0);
+    const s = hits.length <= 2 ? 10 : hits.length <= 4 ? 8 : 6;
+    // Không cộng dồn nhiều identifier trên cùng một dòng (dòng cout nhắc
+    // cả sum lẫn dem không được thắng dòng cập nhật sum/dem).
+    hits.forEach((i) => { const room = 10 - (idScore[i] || 0); if (room > 0) { add(i, Math.min(s, room)); idScore[i] = (idScore[i] || 0) + Math.min(s, room); } });
+  }
+  // Biến chạy vết: "i = 1", "sum thành 3", "dem vẫn 0", "cnt[5] = 2"...
+  const traceVars = new Set();
+  for (const m of text.matchAll(/\b([A-Za-z_]\w*)\s*(?:=|thành|vẫn|tăng|giảm)/g)) traceVars.add(m[1]);
+  for (const m of text.matchAll(/\b([A-Za-z_]\w*)\s*\[[^\]]*\]\s*(?:=|\+\+)/g)) traceVars.add(m[1]);
+  const VAR_ALIASES = { max: ['mx'], min: ['mn'], dem: ['cnt', 'count'], tong: ['sum'], ketqua: ['ans', 'res'] };
+  for (const v of [...traceVars]) {
+    (VAR_ALIASES[v] || []).forEach((a) => { if (new RegExp('\\b' + a + '\\b').test(lesson.code)) traceVars.add(a); });
+  }
+  const isTrace = hasPhrase('chay tay') || hasPhrase('chay vet') || traceVars.size >= 2;
+  if (traceVars.size) {
+    lines.forEach((line, i) => {
+      if (boiler(line)) return;
+      for (const v of traceVars) {
+        if (!new RegExp('\\b' + v + '\\b').test(code[i])) continue;
+        if (new RegExp('\\b' + v + '\\s*(\\+\\+|--|\\+=|-=|\\*=|/=)').test(code[i]) ||
+            new RegExp('\\b' + v + '\\s*\\[[^\\]]*\\]\\s*(\\+\\+|=)').test(code[i])) add(i, 12);
+        else if (new RegExp('\\b' + v + '\\s*=[^=]').test(code[i]) &&
+                 !/^\s*(long long|int|double|char|bool|string|vector|map|set|pair|auto)\b/.test(line)) add(i, 9);
+        else if (/\b(for|while)\s*\(/.test(code[i])) add(i, 10);
+        else add(i, 2);
+      }
+    });
+    if (isTrace) {
+      // Chạy vết trong vòng lặp/hàm: sáng cả đầu vòng lặp chứa dòng cập nhật.
+      loops.forEach((l) => { if (l.body.some((i) => scores[i] >= 12)) add(l.head, 9); });
+    }
+  }
+  // Số thập phân/ngưỡng và chữ trong chuỗi in ra khớp nguyên văn mã mẫu
+  // (Bài 3: 8.5/6.5, "Giỏi" ↔ "Gioi").
+  for (const m of text.matchAll(/\d+\.\d+/g)) {
+    lines.forEach((line, i) => { if (line.includes(m[0])) add(i, 7); });
+  }
+  lines.forEach((line, i) => {
+    for (const m of line.matchAll(/"([^"\\]+)"/g)) {
+      const words = normText(m[1]).split(/[^a-z0-9]+/).filter((w) => w.length >= 3);
+      if (words.length && words.every((w) => norm.includes(' ' + w + ' ') || norm.includes(' ' + w + ','))) add(i, 8);
+    }
+  });
+  // Đệ quy: hàm gọi lại chính nó + điều kiện dừng.
+  if (hasPhrase('de quy') || hasPhrase('goi lai chinh minh') || hasPhrase('diem dung')) {
+    for (const f of fns) {
+      for (let i = f.head + 1; i <= f.end; i++) {
+        if (new RegExp('\\b' + f.name + '\\s*\\(').test(lines[i])) add(i, 12);
+        if (/^\s*if\s*\(.*\)\s*return/.test(lines[i])) add(i, 9);
+      }
+    }
+  }
+  // Phép toán chạy tay "7 + 3", "7 % 3" và ngưỡng so sánh "s >= 8":
+  // dòng mã chứa đúng toán tử/ngưỡng đó là dòng thể hiện khái niệm.
+  const arithOps = new Set([...text.matchAll(/\d\s*([+\-*\/%])\s*\d/g)].map((m) => m[1]));
+  for (const op of arithOps) {
+    const re = new RegExp('[A-Za-z_]\\w*\\s*\\' + op + '\\s*[A-Za-z_]');
+    lines.forEach((line, i) => { if (re.test(code[i]) && !boiler(line)) add(i, 9); });
+  }
+  for (const m of text.matchAll(/(>=|<=|==|>|<)\s*(\d+(?:\.\d+)?)/g)) {
+    const re = new RegExp(m[1].replace('>', '\\>').replace('<', '\\<') + '\\s*' + m[2].replace('.', '\\.') + '\\b');
+    lines.forEach((line, i) => { if (re.test(code[i])) add(i, 8); });
+  }
+  // Dòng nhập/in/khai báo chỉ sáng khi câu giảng nói đúng việc đó; còn
+  // lại bị trừ điểm để không thắng dòng thao tác của khái niệm chính.
+  const mentionsInput = hasPhrase('nhap') || hasPhrase('doc du lieu') || hasPhrase('doc so') || hasPhrase('doc dong') || /\bcin\b|\bgetline\b|\bfreopen\b/.test(text);
+  const mentionsOutput = hasPhrase('in ra') || hasPhrase('xuat') || hasPhrase('in ket qua') || /\bcout\b/.test(text);
+  const mentionsDecl = hasPhrase('khai bao') || hasPhrase('kieu du lieu') || hasPhrase('chiec hop') ||
+    hasPhrase('tran so') || hasPhrase('ban dau') || hasPhrase('khoi tao') || hasPhrase('mang') ||
+    /\bconst\b|\blong long\b/.test(text);
+  lines.forEach((line, i) => {
+    if (/^\s*cin\s*>>/.test(code[i]) && !mentionsInput) scores[i] -= 9;
+    if (/if\s*\(\s*!\(cin/.test(code[i])) scores[i] -= 12;
+    if (/^\s*cout\s*<</.test(code[i]) && !mentionsOutput) scores[i] -= 4;
+    if (/^\s*(long long|int|double|char|bool|string|vector<[^>]+>|map<[^>]+>|set<[^>]+>|pair<[^>]+>)\s+\w+/.test(code[i]) && !/int main\s*\(/.test(code[i]) && !mentionsDecl) scores[i] -= 6;
+  });
+  lines.forEach((line, i) => {
+    if (boiler(line) && !fastIo) scores[i] = 0;
+    // Comment, ngoặc đóng và return 0 cuối main không bao giờ là dòng sáng.
+    if (/^\s*\/\//.test(line) || /^\s*\}\s*$/.test(line) || /^\s*return 0;\s*$/.test(line)) scores[i] = 0;
+    if (/int main\s*\(/.test(code[i]) && !hasPhrase('ham main') && !hasPhrase('dau main')) scores[i] = 0;
+  });
+  return { scores, loops, fns };
+}
+function stageCodePlan(lesson, idx) {
+  let plans = stageCodePlanCache.get(lesson);
+  if (!plans) {
+    const lines = lesson.code.replace(/\s+$/, '').split('\n');
+    const total = lines.length;
+    const n = lesson.narration.length;
+    plans = [];
+    if (STAGE_LAB_LESSON_IDS.has(lesson.id)) {
+      for (let i = 0; i < n; i++) {
+        const end = stageCodeTarget(lesson, i);
+        const prev = i > 0 ? stageCodeTarget(lesson, i - 1) : 0;
+        const freshStart = Math.max(0, Math.min(prev, end - 1));
+        plans.push({ end, fresh: Array.from({ length: end - freshStart }, (_, k) => freshStart + k) });
+      }
+    } else {
+      let prevEnd = 0;
+      // Câu mở đầu chưa khớp khái niệm riêng: sáng dòng khái niệm chính
+      // của bài (theo tiêu đề), không sáng boilerplate include/using/main.
+      const titleScores = stageCodeConceptScores(lesson, lines, lesson.title).scores;
+      const titleSeed = titleScores.indexOf(Math.max(...titleScores, 0));
+      let prevFresh = titleScores[titleSeed] >= 7 ? [titleSeed]
+        : [lines.findIndex((l, i) => i >= 3 && l.trim() && !/^\s*(ios::|cin\.tie|\/\/)/.test(l))].filter((i) => i >= 0);
+      for (let i = 0; i < n; i++) {
+        const base = stageCodeTarget(lesson, i);
+        const override = STAGE_CODE_OVERRIDES[lesson.id] && STAGE_CODE_OVERRIDES[lesson.id][i];
+        let fresh;
+        if (override) {
+          fresh = override.map((d) => d - 1).filter((d) => d >= 0 && d < total);
+        } else {
+          const { scores, loops, fns } = stageCodeConceptScores(lesson, lines, lesson.narration[i]);
+          const maxScore = Math.max(...scores, 0);
+          if (maxScore < 7) {
+            fresh = prevFresh;
+          } else {
+            const seed = scores.indexOf(maxScore);
+            const picked = new Set([seed]);
+            const loop = loops.find((l) => l.head === seed);
+            if (loop) loop.body.filter((b) => !/^\s*\}/.test(lines[b])).slice(0, 2).forEach((b) => picked.add(b));
+            const owner = loops.find((l) => l.body.includes(seed));
+            if (owner) picked.add(owner.head);
+            const fn = fns.find((f) => f.head === seed);
+            if (fn) [seed + 1, seed + 2].filter((b) => b <= fn.end && lines[b].trim()).forEach((b) => picked.add(b));
+            const fnOf = fns.find((f) => seed > f.head && seed <= f.end);
+            if (fnOf && /\breturn\b/.test(lines[seed])) picked.add(fnOf.head);
+            lines.forEach((line, j) => {
+              if (picked.size < 4 && scores[j] >= Math.max(11, maxScore - 2) && Math.abs(j - seed) <= 6) picked.add(j);
+            });
+            fresh = [...picked].sort((a, b) => a - b).slice(0, 4);
+          }
+        }
+        let end = Math.max(base, prevEnd, (fresh.length ? fresh[fresh.length - 1] + 1 : base));
+        if (i === n - 1) end = total; // cửa sổ neo quanh dòng sáng khái niệm của câu tổng kết
+        plans.push({ end, fresh });
+        prevEnd = end;
+        if (fresh.length) prevFresh = fresh;
+      }
+    }
+    stageCodePlanCache.set(lesson, plans);
+  }
+  return plans[idx];
+}
 function stageCodeLineHtml(lines, i, fresh) {
   return '<span class="stage-code-line ' + (fresh ? 'is-fresh' : 'is-context') + '">' +
     (lines[i] ? highlightCpp(lines[i]) : ' ') + '</span>';
 }
-function stageCodeWindowHtml(lines, start, upto, freshStart) {
+function stageCodeWindowHtml(lines, shown, freshSet) {
   let html = '';
-  if (start > 0) {
+  if (shown.length && shown[0] > 0) {
     html += '<span class="stage-code-line stage-code-ellipsis" aria-label="Phần mã phía trước đã thu gọn">… (mã đầy đủ ở mục 2)</span>';
   }
-  for (let i = start; i < upto; i++) html += stageCodeLineHtml(lines, i, i >= freshStart);
+  for (const i of shown) html += stageCodeLineHtml(lines, i, freshSet.has(i));
   return html;
 }
 function renderStageCodeTyping(lesson, idx, last, opts) {
@@ -1308,22 +1682,36 @@ function renderStageCodeTyping(lesson, idx, last, opts) {
   if (!pre || !lesson.code) return;
   const lines = lesson.code.replace(/\s+$/, '').split('\n');
   const total = lines.length;
-  const target = stageCodeTarget(lesson, idx); // câu cuối: target = total, cửa sổ là đoạn cuối
-  const prevTarget = idx > 0 ? stageCodeTarget(lesson, idx - 1) : 0;
-  // Dòng mới của câu này; câu không thêm dòng thì dòng mới nhất vẫn sáng.
-  const freshStart = Math.max(0, Math.min(prevTarget, target - 1));
+  const plan = stageCodePlan(lesson, idx);
+  const target = plan.end; // mốc mã đã giới thiệu tới câu này (không lùi)
+  const freshSet = new Set(plan.fresh);
   stopStageCodeTyping();
-  // Chọn cửa sổ tối đa 9 dòng mã kết thúc ở dòng hiện tại. Dòng dài xuống
-  // dòng mềm trên màn hẹp chiếm hơn một hàng nhìn thấy, nên đo DOM thật và
-  // bớt dần dòng ngữ cảnh ở đầu cửa sổ cho tới khi vừa chiều cao cố định
-  // của panel — không bao giờ tràn hay xuất hiện thanh cuộn.
-  let start = Math.max(0, target - STAGE_CODE_WINDOW_LINES);
+  // Cửa sổ tối đa 9 dòng mã chứa dòng sáng của câu hiện tại, kết thúc ở
+  // mốc target; dòng sáng nằm phía trước xa (câu lỗi/mẹo nhắc lại khái
+  // niệm cũ) thì cửa sổ neo quanh dòng sáng. Dòng dài xuống dòng mềm trên
+  // màn hẹp chiếm hơn một hàng nhìn thấy, nên đo DOM thật và bớt dần dòng
+  // ngữ cảnh (không bớt dòng sáng) cho tới khi vừa chiều cao cố định của
+  // panel — không bao giờ tràn hay xuất hiện thanh cuộn.
+  let end = target;
+  let start = Math.max(0, end - STAGE_CODE_WINDOW_LINES);
+  if (plan.fresh.length && plan.fresh[0] < start) {
+    start = Math.max(0, plan.fresh[0] - 1);
+    end = Math.min(total, start + STAGE_CODE_WINDOW_LINES);
+    if (end <= plan.fresh[plan.fresh.length - 1]) {
+      end = plan.fresh[plan.fresh.length - 1] + 1;
+      start = Math.max(0, end - STAGE_CODE_WINDOW_LINES);
+    }
+  }
+  let shown = Array.from({ length: end - start }, (_, k) => start + k);
   const renderInstant = (upto) => {
-    pre.innerHTML = stageCodeWindowHtml(lines, start, upto === undefined ? target : upto, freshStart);
+    const list = upto === undefined ? shown : shown.filter((i) => i < upto);
+    pre.innerHTML = stageCodeWindowHtml(lines, list, freshSet);
   };
   renderInstant();
-  while (start < target - 1 && pre.scrollHeight > pre.clientHeight) {
-    start++;
+  while (shown.length > 1 && pre.scrollHeight > pre.clientHeight) {
+    const cut = shown.findIndex((i) => !freshSet.has(i));
+    if (cut < 0) break; // chỉ còn dòng sáng: giữ nguyên, panel overflow hidden
+    shown.splice(cut, 1);
     renderInstant();
   }
   // Font mã tải muộn có thể làm dòng xuống dòng mềm thêm: khi font sẵn
@@ -1336,9 +1724,12 @@ function renderStageCodeTyping(lesson, idx, last, opts) {
       }
     });
   }
-  const typingFrom = Math.max(start, freshStart);
+  // Chỉ gõ các dòng mã mới xuất hiện ở cuối cửa sổ khi tiến câu; cửa sổ
+  // nhảy/neo lại quanh dòng sáng cũ thì hiện ngay.
+  const typingLines = shown.filter((i) => i >= stageCodeShownLines);
   const shouldType = !(opts && opts.instant) && !REDUCED_MOTION && !last &&
-    typingFrom < target && stageCodeShownLines < target;
+    typingLines.length > 0 && stageCodeShownLines >= start && stageCodeShownLines < end &&
+    typingLines[0] === stageCodeShownLines;
   if (!shouldType) {
     // Câu cuối, bài đã qua mở lại, quay lại câu trước, giảm chuyển động
     // hoặc đổi bề ngang màn hình: hiện ngay cửa sổ của câu hiện tại.
@@ -1347,37 +1738,37 @@ function renderStageCodeTyping(lesson, idx, last, opts) {
     return;
   }
   // Ngữ cảnh hiện ngay, chỉ dòng mới của câu này được gõ từng ký tự.
-  renderInstant(typingFrom);
-  let line = typingFrom;
+  renderInstant(stageCodeShownLines);
+  let pos = 0;
   let ch = 0;
   let base = pre.innerHTML;
   let pending = 0;
-  for (let i = typingFrom; i < target; i++) pending += lines[i].length + 1;
+  for (const i of typingLines) pending += lines[i].length + 1;
   // Gõ xong phần mã mới trong khoảng 1,3 giây kể cả khi bấm câu nhanh.
   const step = Math.max(1, Math.ceil(pending / 140));
   stageCodeTypeTimer = setInterval(() => {
     let budget = step;
-    while (budget > 0 && line < target) {
-      const text = lines[line];
+    while (budget > 0 && pos < typingLines.length) {
+      const text = lines[typingLines[pos]];
       const take = Math.min(budget, text.length - ch);
       ch += take;
       budget -= take;
       if (ch >= text.length) {
-        base += stageCodeLineHtml(lines, line, true);
-        line++;
+        base += stageCodeLineHtml(lines, typingLines[pos], freshSet.has(typingLines[pos]));
+        pos++;
         ch = 0;
-        stageCodeShownLines = line;
+        stageCodeShownLines = typingLines[pos - 1] + 1;
         budget -= 1;
       }
     }
-    if (line >= target) {
+    if (pos >= typingLines.length) {
       stopStageCodeTyping();
       renderInstant();
       stageCodeShownLines = target;
       return;
     }
     pre.innerHTML = base + '<span class="stage-code-line is-fresh">' +
-      esc(lines[line].slice(0, ch)) + '<span class="stage-code-cursor"></span></span>';
+      esc(lines[typingLines[pos]].slice(0, ch)) + '<span class="stage-code-cursor"></span></span>';
   }, 9);
 }
 /* Đổi bề ngang màn hình (xoay máy, thu cửa sổ): tính lại cửa sổ cho vừa
@@ -3653,16 +4044,17 @@ function buildLessonStage(l) {
 }
 
 /* Thẻ visual dùng chung mọi bài, dựng một lần cho mỗi bài: dải minh họa
-   động (chỉ hiện khi câu giảng khớp ILLUSTRATIONS) nằm phía trên cửa sổ
-   mã minh họa theo lời giảng. Chuyển câu chỉ cập nhật dải minh họa khi
+   động luôn hiện với chiều cao cố định ở mọi câu giảng (câu không khớp
+   minh họa riêng thì giữ minh họa gần nhất/minh họa chính kèm chip từ
+   khóa câu hiện tại — xem stageIllustrationFor) nằm phía trên cửa sổ mã
+   minh họa theo lời giảng. Chuyển câu chỉ cập nhật dải minh họa khi
    minh họa/từ khóa chính đổi — panel mã và ảnh Thầy không bị dựng lại,
-   nên Thầy đứng yên và hiệu ứng gõ mã không bị cắt. Câu không khớp minh
-   họa thì dải thu gọn mượt (CSS grid-rows), chỉ còn cửa sổ mã. */
+   nên Thầy đứng yên, hiệu ứng gõ mã không bị cắt và bố cục không nhảy. */
 function updateLessonVisual(l, idx) {
   const card = lessonStageEls.visual;
   if (lessonVisualKey !== 'stage-code') {
     card.innerHTML = `<div class="visual-title">Mã minh họa theo lời giảng</div>
-      <div class="stage-ill" id="stageIll" aria-hidden="true">
+      <div class="stage-ill is-on" id="stageIll" aria-hidden="false">
         <div class="stage-ill-inner" id="stageIllInner">
           <img class="stage-ill-img" id="stageIllImg" alt="" decoding="async">
           <p class="stage-ill-caption" id="stageIllCaption"></p>
@@ -3672,17 +4064,12 @@ function updateLessonVisual(l, idx) {
     lessonVisualKey = 'stage-code';
     lessonIllKey = null;
   }
-  const match = illustrationMatch(l.narration[idx]);
-  const key = match ? match.ill.src + '|' + match.keyword.toLowerCase() : '';
+  const match = stageIllustrationFor(l, idx);
+  const key = match.ill.src + '|' + match.keyword.toLowerCase();
   if (key === lessonIllKey) return; // minh họa + từ khóa không đổi: không đụng DOM
   lessonIllKey = key;
   const strip = $('stageIll');
   const inner = $('stageIllInner');
-  if (!match) {
-    strip.classList.remove('is-on');
-    strip.setAttribute('aria-hidden', 'true');
-    return;
-  }
   const img = $('stageIllImg');
   if (img.getAttribute('src') !== match.ill.src) img.src = match.ill.src;
   img.alt = 'Minh họa: ' + match.ill.caption;
