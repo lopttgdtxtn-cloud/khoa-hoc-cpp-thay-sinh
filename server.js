@@ -424,6 +424,13 @@ function requireTeacher(req, res, next) {
 
 // ------------------------------------------------------------------ app
 const app = express();
+// Behind Render/Cloudflare the socket itself is plain http, so without this
+// req.protocol stays "http" and the password-reset link is built as
+// http://.../#reset=<token>. Clicking it from the https page triggers a full
+// navigation plus a 301 to https, and the #reset= fragment is lost on the
+// way, so the reset form never appears. Trusting one proxy hop makes
+// req.protocol honour X-Forwarded-Proto (https on live).
+app.set('trust proxy', 1);
 app.use(express.json({ limit: '1mb' }));
 app.use(express.static(path.join(ROOT, 'public')));
 
