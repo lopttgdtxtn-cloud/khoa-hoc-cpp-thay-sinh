@@ -2469,6 +2469,424 @@ function lab29Steps(n, edges, start, mode) {
   }
   return { steps, adj, order, compOf, dist, compCount: comp + 1, components };
 }
+
+/* --- Bài 16: tổng tiền tố + mảng hiệu (chỉ số 1-based như bài giảng) ---
+   arr là mảng JS 0-based nhưng vị trí hiển thị là 1..n. pref[0] = 0,
+   pref[i] = pref[i-1] + a[i]; tổng đoạn [l, r] = pref[r] - pref[l-1].
+   Mảng hiệu: diff[l] += v, diff[r+1] -= v (diff cỡ n+2 để có diff[n+1]
+   khi r = n), cộng dồn diff rồi cộng vào a được mảng khôi phục. */
+function lab16Steps(arr, l, r, v, mode) {
+  const n = arr.length;
+  const pref = [0];
+  for (let i = 1; i <= n; i++) pref.push(pref[i - 1] + arr[i - 1]);
+  const diff = new Array(n + 2).fill(0);
+  diff[l] += v;
+  diff[r + 1] -= v;
+  const restored = [];
+  let cur = 0;
+  for (let i = 1; i <= n; i++) { cur += diff[i]; restored.push(arr[i - 1] + cur); }
+  const steps = [];
+  if (mode === 'diff') {
+    steps.push({ type: 'markL', diffShown: diff.map((x, i) => (i === l ? x : 0)), cur: 0, restoredShown: [] });
+    steps.push({ type: 'markR', diffShown: diff.slice(), cur: 0, restoredShown: [] });
+    let c = 0;
+    const shown = [];
+    for (let i = 1; i <= n; i++) {
+      c += diff[i];
+      shown.push(arr[i - 1] + c);
+      steps.push({ type: 'recover', i, diffShown: diff.slice(), cur: c, restoredShown: shown.slice() });
+    }
+  } else {
+    for (let i = 1; i <= n; i++) steps.push({ type: 'build', i, prefShown: pref.slice(0, i + 1) });
+    steps.push({ type: 'query', i: n, prefShown: pref.slice() });
+  }
+  return { steps, pref, diff, restored, segSum: pref[r] - pref[l - 1] };
+}
+
+/* --- Bài 18: hai con trỏ đếm cặp tổng K + cửa sổ trượt tổng ≤ S ---
+   Đếm cặp: mảng đã sắp xếp tăng dần; a[l] + a[r] = K thì đếm số lượng
+   trùng hai đầu rồi nhân cntL*cntR (a[l] = a[r] thì cnt*(cnt-1)/2),
+   đúng lưu ý số trùng của bài giảng. Cửa sổ: số không âm, r mở rộng,
+   tổng vượt S thì l thu hẹp (trừ phần tử bị loại) tới khi hợp lệ. */
+function lab18PairSteps(a, K) {
+  let l = 0;
+  let r = a.length - 1;
+  let total = 0;
+  const pairs = [];
+  const steps = [];
+  while (l < r) {
+    const sum = a[l] + a[r];
+    if (sum === K) {
+      let cntL = 0;
+      let cntR = 0;
+      const addedPairs = [];
+      if (a[l] === a[r]) {
+        const cnt = r - l + 1;
+        for (let i = l; i <= r; i++) for (let j = i + 1; j <= r; j++) addedPairs.push([i, j]);
+        steps.push({ l, r, sum, action: 'matchAll', cntL: cnt, cntR: cnt, added: cnt * (cnt - 1) / 2, addedPairs, totalAfter: total + cnt * (cnt - 1) / 2, lAfter: l, rAfter: r });
+        total += cnt * (cnt - 1) / 2;
+        pairs.push(...addedPairs);
+        break;
+      }
+      while (l + cntL <= r && a[l + cntL] === a[l]) cntL++;
+      while (r - cntR >= l && a[r - cntR] === a[r]) cntR++;
+      for (let i = l; i < l + cntL; i++) for (let j = r - cntR + 1; j <= r; j++) addedPairs.push([i, j]);
+      total += cntL * cntR;
+      pairs.push(...addedPairs);
+      steps.push({ l, r, sum, action: 'match', cntL, cntR, added: cntL * cntR, addedPairs, totalAfter: total, lAfter: l + cntL, rAfter: r - cntR });
+      l += cntL;
+      r -= cntR;
+    } else if (sum < K) {
+      steps.push({ l, r, sum, action: 'incL', cntL: 0, cntR: 0, added: 0, addedPairs: [], totalAfter: total, lAfter: l + 1, rAfter: r });
+      l++;
+    } else {
+      steps.push({ l, r, sum, action: 'decR', cntL: 0, cntR: 0, added: 0, addedPairs: [], totalAfter: total, lAfter: l, rAfter: r - 1 });
+      r--;
+    }
+  }
+  return { steps, total, pairs };
+}
+function lab18WindowSteps(a, S) {
+  let l = 0;
+  let sum = 0;
+  let best = { len: 0, l: 0, r: -1, sum: 0 };
+  const steps = [];
+  const snapBest = () => ({ len: best.len, l: best.l, r: best.r, sum: best.sum });
+  for (let r = 0; r < a.length; r++) {
+    sum += a[r];
+    const valid = sum <= S;
+    if (valid && r - l + 1 > best.len) best = { len: r - l + 1, l, r, sum };
+    steps.push({ type: 'expand', l, r, sum, valid, best: snapBest() });
+    while (sum > S && l <= r) {
+      const removed = a[l];
+      sum -= removed;
+      l++;
+      const nowValid = sum <= S;
+      if (nowValid && l <= r && r - l + 1 > best.len) best = { len: r - l + 1, l, r, sum };
+      steps.push({ type: 'shrink', l, r, sum, removed, removedIdx: l - 1, valid: nowValid, best: snapBest() });
+    }
+  }
+  return { steps, best };
+}
+
+/* --- Bài 19: tham lam đổi tiền + xếp lịch hoạt động ---
+   Đổi tiền: sắp mệnh giá giảm dần, lặp lấy tờ lớn nhất còn vừa (từng tờ
+   như chạy tay trong bài). Đáp án tối ưu tính bằng DP để đối chiếu —
+   tham lam KHÔNG luôn tối ưu (phản ví dụ 1, 3, 4 đổi 6 của bài giảng).
+   Xếp lịch: sắp theo giờ kết thúc tăng dần, chọn việc bắt đầu >= giờ
+   kết thúc của việc đã chọn trước (kết thúc sớm nhất, không phải bắt
+   đầu sớm nhất); với bài này tham lam cho tối ưu. */
+function lab19CoinSteps(denoms, amount) {
+  const ds = [...new Set(denoms)].sort((x, y) => y - x);
+  let rem = amount;
+  const taken = [];
+  const steps = [];
+  while (rem > 0) {
+    const d = ds.find((x) => x <= rem);
+    if (d === undefined) {
+      steps.push({ type: 'stuck', coin: null, remBefore: rem, remAfter: rem, taken: taken.slice() });
+      break;
+    }
+    taken.push(d);
+    steps.push({ type: 'take', coin: d, remBefore: rem, remAfter: rem - d, taken: taken.slice() });
+    rem -= d;
+  }
+  return { steps, denoms: ds, taken, count: taken.length, rem, ok: rem === 0 };
+}
+function lab19CoinOptimal(denoms, amount) {
+  const ds = [...new Set(denoms)].filter((d) => d > 0);
+  const dp = new Array(amount + 1).fill(Infinity);
+  const pick = new Array(amount + 1).fill(null);
+  dp[0] = 0;
+  for (let x = 1; x <= amount; x++) {
+    for (const d of ds) {
+      if (d <= x && dp[x - d] + 1 < dp[x]) { dp[x] = dp[x - d] + 1; pick[x] = d; }
+    }
+  }
+  if (!isFinite(dp[amount])) return { count: null, coins: null };
+  const coins = [];
+  let x = amount;
+  while (x > 0) { coins.push(pick[x]); x -= pick[x]; }
+  coins.sort((a, b) => b - a);
+  return { count: dp[amount], coins };
+}
+function lab19ActivitySteps(jobs) {
+  const order = jobs.map((j, i) => ({ start: j[0], end: j[1], idx: i }))
+    .sort((a, b) => (a.end - b.end) || (a.start - b.start) || (a.idx - b.idx));
+  let lastEnd = -Infinity;
+  const chosen = [];
+  const steps = [];
+  for (const job of order) {
+    const take = job.start >= lastEnd;
+    const lastEndBefore = lastEnd;
+    if (take) { chosen.push(job.idx); lastEnd = job.end; }
+    steps.push({ job: { start: job.start, end: job.end, idx: job.idx }, take, lastEndBefore, lastEndAfter: lastEnd, chosen: chosen.slice() });
+  }
+  return { steps, order, chosen, count: chosen.length };
+}
+
+/* --- Bài 20: quay lui liệt kê hoán vị 1..n (n nhỏ để cây không bùng nổ) ---
+   Ba bước của bài giảng: thử một lựa chọn (used[i] = 1, push), đệ quy
+   đi tiếp, hoàn tác (pop, used[i] = 0). Mỗi bước ghi lại đường đi hiện
+   tại, các kết quả đã sinh, nút đã vào (visited) và nút đã quay lui
+   xong (finished) để tô cây thử-quay lui. */
+function lab20PermSteps(n) {
+  const steps = [];
+  const results = [];
+  const path = [];
+  const used = new Array(n + 1).fill(false);
+  const visited = [];
+  const finished = [];
+  const snap = (type, val) => ({
+    type, val, path: path.slice(), used: used.slice(),
+    results: results.map((r) => r.slice()),
+    visited: visited.slice(), finished: finished.slice(),
+  });
+  function bt() {
+    if (path.length === n) {
+      results.push(path.slice());
+      steps.push(snap('result', null));
+      return;
+    }
+    for (let i = 1; i <= n; i++) {
+      if (used[i]) continue;
+      used[i] = true;
+      path.push(i);
+      visited.push(path.join('-'));
+      steps.push(snap('try', i));
+      bt();
+      path.pop();
+      used[i] = false;
+      finished.push(path.concat(i).join('-'));
+      steps.push(snap('back', i));
+    }
+  }
+  bt();
+  let fact = 1;
+  for (let i = 2; i <= n; i++) fact *= i;
+  return { steps, results, fact };
+}
+
+/* --- Bài 24: knapsack 0/1, bảng dp[i][w] hai chiều ---
+   dp[i][w] = giá trị lớn nhất dùng i món đầu, sức chứa w. Mỗi ô so hai
+   lựa chọn: không lấy món i (dp[i-1][w]) và lấy món i
+   (dp[i-1][w-wi] + vi, chỉ khi wi <= w); bằng nhau thì giữ không lấy.
+   Bảng hai chiều để nhìn rõ hai lựa chọn và truy vết; mã mẫu của bài
+   nén thành một chiều duyệt sức chứa giảm dần cho cùng đáp án.
+   Bước 0 khởi tạo hàng 0 món, sau đó điền từng ô theo hàng, cuối cùng
+   truy vết từ dp[n][W] ngược lên: dp[i][cap] khác dp[i-1][cap] thì
+   món i đã được lấy. items là mảng [trọng lượng, giá trị]. */
+function lab24KnapsackSteps(items, W) {
+  const n = items.length;
+  const dp = Array.from({ length: n + 1 }, () => new Array(W + 1).fill(0));
+  const steps = [{ type: 'init' }];
+  for (let i = 1; i <= n; i++) {
+    const wi = items[i - 1][0];
+    const vi = items[i - 1][1];
+    for (let cap = 0; cap <= W; cap++) {
+      const skip = dp[i - 1][cap];
+      const take = wi <= cap ? dp[i - 1][cap - wi] + vi : null;
+      const choice = take !== null && take > skip ? 'take'
+        : (take !== null && take === skip ? 'tie' : 'skip');
+      dp[i][cap] = choice === 'take' ? take : skip;
+      steps.push({ type: 'cell', i, cap, wi, vi, skip, take, choice, value: dp[i][cap] });
+    }
+  }
+  let cap = W;
+  const chosen = [];
+  const traceCells = [[n, W]];
+  for (let i = n; i >= 1; i--) {
+    const wi = items[i - 1][0];
+    const vi = items[i - 1][1];
+    const capBefore = cap;
+    const take = dp[i][cap] !== dp[i - 1][cap];
+    if (take) { chosen.push(i); cap -= wi; }
+    traceCells.push([i - 1, cap]);
+    steps.push({
+      type: 'trace', i, wi, vi, take, capBefore, capAfter: cap,
+      value: dp[i][capBefore], above: dp[i - 1][capBefore],
+      chosenSoFar: chosen.slice().sort((x, y) => x - y),
+      traceShown: traceCells.map((c) => c.slice()),
+    });
+  }
+  chosen.sort((x, y) => x - y);
+  let totalW = 0;
+  for (const i of chosen) totalW += items[i - 1][0];
+  return { steps, dp, chosen, totalW, totalV: dp[n][W], best: dp[n][W], traceCells };
+}
+
+/* --- Bài 25: LIS hai cách của bài giảng ---
+   Cách O(n^2): dp[i] = 1 + max{dp[j] : j < i, a[j] < a[i]} (tăng nghiêm
+   ngặt), prev[i] là j đạt max đó để truy vết một dãy thật.
+   Cách nhanh O(n log n): mảng d, d[k] là phần tử kết thúc nhỏ nhất của
+   dãy tăng dài k+1; mỗi x thay vị trí lower_bound (đầu tiên >= x) hoặc
+   thêm vào cuối. d chỉ cho đúng ĐỘ DÀI, chưa chắc là dãy con thật
+   (bài giảng: [2, 3, 1] cho d = [1, 3] nhưng LIS thật là [2, 3]) nên
+   dãy tô sáng luôn lấy từ truy vết dp. */
+function lab25LisSteps(a, mode) {
+  const n = a.length;
+  const dp = new Array(n).fill(1);
+  const prev = new Array(n).fill(-1);
+  const dpSteps = [];
+  for (let i = 0; i < n; i++) {
+    const candidates = [];
+    let best = 0;
+    let bestJ = -1;
+    for (let j = 0; j < i; j++) {
+      if (a[j] < a[i]) {
+        candidates.push(j);
+        if (dp[j] >= best) { best = dp[j]; bestJ = j; } /* hòa thì nối sau vị trí muộn hơn: mẫu bài giảng ra [2, 3, 7] */
+      }
+    }
+    dp[i] = best + 1;
+    prev[i] = bestJ;
+    dpSteps.push({ type: 'dp', i, candidates, bestJ, dpShown: dp.slice(0, i + 1) });
+  }
+  let end = n ? 0 : -1;
+  for (let i = 1; i < n; i++) if (dp[i] > dp[end]) end = i;
+  const seqIdx = [];
+  for (let k = end; k !== -1; k = prev[k]) seqIdx.push(k);
+  seqIdx.reverse();
+  const d = [];
+  const dSteps = [];
+  a.forEach((x, i) => {
+    let pos = d.findIndex((v) => v >= x); /* lower_bound: tăng nghiêm ngặt */
+    if (pos === -1) pos = d.length;
+    const replaced = pos < d.length ? d[pos] : null;
+    if (pos === d.length) d.push(x); else d[pos] = x;
+    dSteps.push({ type: 'd', i, x, pos, replaced, dAfter: d.slice() });
+  });
+  return {
+    steps: mode === 'd' ? dSteps : dpSteps,
+    dp, prev, length: n ? dp[end] : 0,
+    seqIdx, seq: seqIdx.map((i) => a[i]),
+    dFinal: d.slice(), dpSteps, dSteps,
+  };
+}
+
+/* --- Bài 26: DP trên lưới đếm đường (chỉ đi xuống / sang phải) ---
+   dp[i][j] = dp[i-1][j] + dp[i][j-1]; ô chặn dp = 0; dp[0][0] = 1 nếu
+   ô bắt đầu không bị chặn (bị chặn thì mọi ô bằng 0, đúng bài giảng).
+   Điền theo hàng tăng dần, cột tăng dần vì ô trên và ô trái phải có
+   trước. Sau khi điền, truy vết một đường đi từ đích ngược về bắt đầu:
+   ưu tiên đi lên ô trên nếu dp ở đó > 0, không thì sang ô trái.
+   blocked là mảng hai chiều boolean. */
+function lab26GridSteps(blocked) {
+  const R = blocked.length;
+  const C = blocked[0].length;
+  const dp = Array.from({ length: R }, () => new Array(C).fill(0));
+  const steps = [];
+  for (let i = 0; i < R; i++) {
+    for (let j = 0; j < C; j++) {
+      const up = i > 0 ? dp[i - 1][j] : null;
+      const left = j > 0 ? dp[i][j - 1] : null;
+      if (blocked[i][j]) {
+        dp[i][j] = 0;
+        steps.push({ type: 'blocked', i, j, up, left, value: 0 });
+      } else if (i === 0 && j === 0) {
+        dp[i][j] = 1;
+        steps.push({ type: 'start', i, j, up, left, value: 1 });
+      } else {
+        dp[i][j] = (up || 0) + (left || 0);
+        steps.push({ type: 'cell', i, j, up, left, value: dp[i][j] });
+      }
+    }
+  }
+  const path = [];
+  if (dp[R - 1][C - 1] > 0) {
+    let i = R - 1;
+    let j = C - 1;
+    while (true) {
+      path.push([i, j]);
+      if (i === 0 && j === 0) break;
+      if (i > 0 && dp[i - 1][j] > 0) i--; else j--;
+    }
+    path.reverse();
+    const rev = path.slice().reverse();
+    rev.forEach((p, k) => {
+      steps.push({
+        type: 'trace', i: p[0], j: p[1], fromEnd: k,
+        pathShown: rev.slice(0, k + 1).map((q) => q.slice()),
+      });
+    });
+  }
+  return { steps, dp, path, total: dp[R - 1][C - 1] };
+}
+
+/* --- Bài 30: Dijkstra với hàng đợi ưu tiên (đồ thị vô hướng như mã mẫu) ---
+   dist[s] = 0, còn lại vô cùng; lấy (d, u) nhỏ nhất ra khỏi hàng đợi,
+   d khác dist[u] là bản ghi cũ thì bỏ qua, ngược lại chốt u và nới lỏng
+   từng cạnh kề: dist[v] > d + w thì cập nhật + đẩy bản ghi mới vào.
+   Trọng số âm: KHÔNG chạy (Dijkstra không dùng được, phải Bellman-Ford
+   như bài giảng) — trả negative để giao diện cảnh báo. Mỗi bước ghi
+   dist, hàng đợi (sắp tăng dần để nhìn, đỉnh hàng đợi là phần tử đầu),
+   tập đỉnh đã chốt và prev để truy vết đường ngắn nhất. */
+function lab30DijkstraSteps(n, edges, source) {
+  const adj = Array.from({ length: n + 1 }, () => []);
+  const negEdges = edges.filter((e) => e[2] < 0).map((e) => e.slice());
+  for (const e of edges) {
+    if (e[0] === e[1] || e[0] < 1 || e[1] < 1 || e[0] > n || e[1] > n) continue;
+    adj[e[0]].push([e[1], e[2]]);
+    adj[e[1]].push([e[0], e[2]]);
+  }
+  for (let u = 1; u <= n; u++) adj[u].sort((x, y) => x[0] - y[0]);
+  if (negEdges.length) {
+    return { negative: true, negEdges, adj, steps: [], dist: null, prev: null, settledOrder: [] };
+  }
+  const dist = new Array(n + 1).fill(Infinity);
+  const prev = new Array(n + 1).fill(-1);
+  const settled = [];
+  dist[source] = 0;
+  const pq = [[0, source]];
+  const snap = (type, extra) => Object.assign({
+    type,
+    dist: dist.slice(),
+    pq: pq.slice().sort((x, y) => (x[0] - y[0]) || (x[1] - y[1])).map((p) => p.slice()),
+    settled: settled.slice(),
+    prev: prev.slice(),
+  }, extra || {});
+  const steps = [snap('init', { u: source })];
+  while (pq.length) {
+    let mi = 0;
+    for (let k = 1; k < pq.length; k++) {
+      if (pq[k][0] < pq[mi][0] || (pq[k][0] === pq[mi][0] && pq[k][1] < pq[mi][1])) mi = k;
+    }
+    const top = pq.splice(mi, 1)[0];
+    const d = top[0];
+    const u = top[1];
+    if (d !== dist[u]) { /* bản ghi cũ trong hàng đợi: bỏ qua */
+      steps.push(snap('stale', { u, d }));
+      continue;
+    }
+    settled.push(u);
+    steps.push(snap('pop', { u, d }));
+    for (const e of adj[u]) {
+      const v = e[0];
+      const w = e[1];
+      const old = dist[v];
+      const updated = d + w < old;
+      if (updated) {
+        dist[v] = d + w;
+        prev[v] = u;
+        pq.push([dist[v], v]);
+      }
+      steps.push(snap('relax', { u, v, w, old, newDist: dist[v], updated }));
+    }
+  }
+  return { negative: false, negEdges: [], adj, steps, dist, prev, settledOrder: settled.slice() };
+}
+function lab30Path(prev, dist, source, target) {
+  if (!dist || dist[target] === Infinity) return [];
+  const path = [];
+  let cur = target;
+  while (cur !== -1) {
+    path.push(cur);
+    if (cur === source) break;
+    cur = prev[cur];
+  }
+  if (path[path.length - 1] !== source) return [];
+  return path.reverse();
+}
 /* LAB-PURE-END */
 
 /* Bong bóng Thầy Sinh mini dùng chung (cùng class với lab Bài 15 để
@@ -3905,6 +4323,2142 @@ function lab29Init() {
   lab29Render();
 }
 
+
+/* ================= Lab đợt 2 nhóm 1: Bài 16 / 18 / 19 / 20 =================
+   Cùng mẫu đợt 1: sửa tham số cập nhật ngay khi gõ không mất focus
+   (ô đang gõ không bị vẽ lại), Chạy từng bước / Bước tiếp / Quay lại /
+   Làm lại qua makeLabStepper, bong bóng Thầy giải thích từng trạng thái. */
+
+/* Hàng ô sửa được dùng chung cho lab đợt 2: values là mảng số, opts.cell(i)
+   trả {cls, tag, label} để tô trạng thái; đang gõ (keepArr) thì chỉ bỏ vệt
+   trạng thái cũ, không đụng ô nhập nên focus/con trỏ giữ nguyên. */
+function labzRenderEditable(container, values, opts) {
+  if (opts.keepArr) {
+    container.querySelectorAll('.labx-bcell').forEach((c) => {
+      c.className = 'labx-bcell labz-cell';
+      const tag = c.querySelector('.labx-tag');
+      if (tag) tag.textContent = '';
+    });
+    return;
+  }
+  container.innerHTML = '';
+  values.forEach((v, i) => {
+    const info = opts.cell ? opts.cell(i) : {};
+    const cell = document.createElement('div');
+    cell.className = 'labx-bcell labz-cell' + (info.cls ? ' ' + info.cls : '');
+    cell.innerHTML =
+      '<span class="l15-idx">' + (info.label || ('a[' + i + ']')) + '</span>' +
+      '<span class="labx-bbox"><input type="number" value="' + v + '" min="' + opts.min + '" max="' + opts.max + '" ' +
+      (opts.disabled ? 'disabled ' : '') + 'aria-label="' + (info.aria || ('Phần tử ' + i)) + '">' +
+      (opts.onRemove
+        ? '<button type="button" class="l15-xoa" ' + (opts.disabled ? 'disabled ' : '') +
+          'aria-label="Bớt phần tử này" title="Bớt phần tử này">×</button>'
+        : '') +
+      '</span><span class="labx-tag">' + (info.tag || '') + '</span>';
+    const input = cell.querySelector('input');
+    input.addEventListener('input', () => {
+      const raw = input.value.trim();
+      if (!/^-?\d+$/.test(raw)) return; /* rỗng / "-" đang gõ dở: giữ cũ */
+      values[i] = Math.max(opts.min, Math.min(opts.max, parseInt(raw, 10)));
+      opts.onChange(true);
+    });
+    input.addEventListener('change', () => {
+      let nv = parseInt(input.value, 10);
+      if (isNaN(nv)) nv = values[i];
+      values[i] = Math.max(opts.min, Math.min(opts.max, nv));
+      opts.onChange(false);
+    });
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') input.blur(); });
+    if (opts.onRemove) {
+      cell.querySelector('.l15-xoa').addEventListener('click', () => opts.onRemove(i));
+    }
+    container.appendChild(cell);
+  });
+}
+/* Hàng ô chỉ đọc (pref/diff/kết quả khôi phục...) cùng bề rộng ô sửa được. */
+function labzRowHtml(cells) {
+  return cells.map((c) => c.spacer
+    ? '<span class="labz-spacer" aria-hidden="true"></span>'
+    : '<span class="labz-rocell' + (c.cls ? ' ' + c.cls : '') + '">' +
+      '<span class="l15-idx">' + c.label + '</span>' +
+      '<span class="labz-robox">' + c.value + '</span>' +
+      '<span class="labx-tag">' + (c.tag || '') + '</span></span>').join('');
+}
+function labzSegSync(id, attr, value) {
+  document.querySelectorAll('#' + id + ' button').forEach((b) => {
+    const on = b.dataset[attr] === String(value);
+    b.classList.toggle('is-on', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+
+/* ================= Bài 16: prefix sum + difference array ================= */
+const LAB16_SAMPLE = [1, 2, 3, 4, 5];
+let lab16Arr = LAB16_SAMPLE.slice();
+let lab16Mode = 'prefix';
+let lab16L = 2;
+let lab16R = 5;
+let lab16V = 10;
+let lab16Stepper = null;
+
+function lab16LabHtml() {
+  return `
+    <div id="sec-lab16">
+      <h3>Thử thay đổi tham số</h3>
+      <p>Sửa mảng, đoạn <code>[l, r]</code> và số cộng <code>v</code> — bảng cộng dồn và đáp án cập nhật ngay,
+         hoặc chạy từng bước để xem <code>pref</code> dựng từng ô và mảng hiệu khôi phục từng vị trí.</p>
+      <section class="l15-lab" aria-label="Trải nghiệm tổng tiền tố và mảng hiệu">
+        <div class="l15-lab-top">
+          <div class="l15-badge">16</div>
+          <div>
+            <h4>Tổng tiền tố hỏi đoạn, mảng hiệu cập nhật đoạn</h4>
+            <p>Chỉ số tính từ 1 như bài giảng: <code>pref[0] = 0</code>, <code>pref[i] = pref[i-1] + a[i]</code>,
+               tổng đoạn <code>[l, r] = pref[r] − pref[l-1]</code> chỉ một phép trừ <code>O(1)</code>.
+               Cộng <code>v</code> vào cả đoạn thì ghi <code>diff[l] += v</code>, <code>diff[r+1] −= v</code> rồi cộng dồn.</p>
+          </div>
+        </div>
+        <div class="l15-bubble-row">${labMiniHtml()}
+          <div class="l15-bubble" id="lab16Bubble" aria-live="polite"></div>
+        </div>
+        <div class="labx-params">
+          <span class="laby-param-label">Chế độ:</span>
+          <div class="laby-seg" id="lab16Modes" role="group" aria-label="Chọn tổng tiền tố hay mảng hiệu">
+            <button type="button" data-mode="prefix">Tổng tiền tố</button>
+            <button type="button" data-mode="diff">Mảng hiệu</button>
+          </div>
+          <label for="lab16LNum">l =</label>
+          <input type="number" id="lab16LNum" value="2" min="1" max="8" step="1" aria-label="Đầu đoạn l">
+          <label for="lab16RNum">r =</label>
+          <input type="number" id="lab16RNum" value="5" min="1" max="8" step="1" aria-label="Cuối đoạn r">
+          <span id="lab16VWrap" hidden>
+            <label for="lab16VNum">cộng v =</label>
+            <input type="number" id="lab16VNum" value="10" min="-99" max="99" step="1" aria-label="Số cộng vào đoạn v">
+          </span>
+          <span class="labx-formula" id="lab16Formula"></span>
+        </div>
+        <div class="labx-zone">
+          <div class="l15-arr-label">Mảng a <span class="l15-hint">— bấm vào ô để sửa số, dấu × để bớt phần tử; đoạn [l, r] tô kem đậm</span></div>
+          <div class="l15-arr labz-arr" id="lab16Arr"></div>
+          <div class="l15-arr-label labz-rowlabel" id="lab16Row2Label"></div>
+          <div class="l15-arr labz-arr" id="lab16Row2"></div>
+          <div id="lab16Row3Wrap" hidden>
+            <div class="l15-arr-label labz-rowlabel">Mảng khôi phục <span class="l15-hint">— a[i] + tổng dồn diff tới i</span></div>
+            <div class="l15-arr labz-arr" id="lab16Row3"></div>
+          </div>
+          <div class="l15-arr-tools">
+            <button class="l15-tool" id="lab16Add" type="button">+ Thêm phần tử</button>
+            <button class="l15-tool" id="lab16Rand" type="button">🎲 Mảng ngẫu nhiên</button>
+            <button class="l15-tool" id="lab16PresetDiff" type="button">Mẫu mảng hiệu của bài: [2, 5, 1, 4] cộng 10 vào [2, 3]</button>
+            <button class="l15-tool" id="lab16ResetSample" type="button">↺ Về mẫu [1, 2, 3, 4, 5]</button>
+          </div>
+        </div>
+        <div class="l15-step-bar">
+          <button class="btn primary" id="lab16Step" type="button">▶ Chạy từng bước</button>
+          <button class="btn" id="lab16Back" type="button" disabled>← Quay lại</button>
+          <button class="btn" id="lab16Reset" type="button" disabled>Làm lại</button>
+          <span class="l15-step-info" id="lab16Info"></span>
+        </div>
+        <div class="labx-result" id="lab16Result" aria-live="polite"></div>
+      </section>
+      <section class="l15-challenge">
+        <h4>Thử thách nhỏ trước khi sang phần trắc nghiệm và thực hành</h4>
+        <ol>
+          <li>Đặt đoạn <code>[1, 3]</code> rồi <code>[2, 5]</code> trên mảng mẫu: vì sao đáp án là <code>pref[3] − pref[0] = 6</code> và <code>pref[5] − pref[1] = 14</code>? Nếu trừ <code>pref[l]</code> thay vì <code>pref[l-1]</code> thì sai ở đâu?</li>
+          <li>Sang chế độ <b>Mảng hiệu</b>, đặt <code>r</code> bằng cuối mảng: dấu trừ triệt tiêu ghi ở <code>diff</code> vị trí nào? Vì sao phải khai báo <code>diff</code> cỡ <code>n + 2</code>?</li>
+          <li>Sửa một ô của <code>a</code> thành số âm rồi hỏi tổng một đoạn chứa nó: công thức một phép trừ còn đúng không, vì sao?</li>
+        </ol>
+      </section>
+    </div>`;
+}
+
+function lab16ClampLR() {
+  const n = lab16Arr.length;
+  lab16L = Math.max(1, Math.min(n, lab16L));
+  lab16R = Math.max(1, Math.min(n, lab16R));
+  if (lab16L > lab16R) { const t = lab16L; lab16L = lab16R; lab16R = t; }
+}
+function lab16SyncInputs() {
+  $('lab16LNum').value = lab16L;
+  $('lab16RNum').value = lab16R;
+  $('lab16VNum').value = lab16V;
+}
+function lab16Render(stepPos, opts) {
+  lab16ClampLR();
+  const n = lab16Arr.length;
+  const run = lab16Steps(lab16Arr, lab16L, lab16R, lab16V, lab16Mode);
+  const stepping = stepPos !== undefined && stepPos >= 0;
+  const step = stepping ? run.steps[stepPos] : null;
+  const isDiff = lab16Mode === 'diff';
+  labzSegSync('lab16Modes', 'mode', lab16Mode);
+  $('lab16VWrap').hidden = !isDiff;
+  $('lab16Row3Wrap').hidden = !isDiff;
+  $('lab16Formula').textContent = isDiff
+    ? 'diff[l] += v; diff[r+1] −= v; cộng dồn diff'
+    : 'tổng [l, r] = pref[r] − pref[l−1] — O(1) mỗi truy vấn';
+  $('lab16Row2Label').innerHTML = isDiff
+    ? 'Mảng diff <span class="l15-hint">— chỉ hai dấu ghi tại l và r+1, còn lại bằng 0</span>'
+    : 'Bảng cộng dồn pref <span class="l15-hint">— pref[0] = 0 đứng trước a[1]; ô cam đỏ đang dựng, hai ô xanh đậm là pref[r] và pref[l−1] khi trả lời</span>';
+  labzRenderEditable($('lab16Arr'), lab16Arr, {
+    min: -99, max: 99, disabled: stepping, keepArr: !!(opts && opts.keepArr),
+    cell: (i) => ({
+      label: 'a[' + (i + 1) + ']', aria: 'Phần tử a[' + (i + 1) + ']',
+      cls: (i + 1 >= lab16L && i + 1 <= lab16R) ? 'is-seg' : '',
+      tag: (i + 1 === lab16L ? 'l' : '') + (i + 1 === lab16R ? (lab16L === lab16R ? ' · r' : 'r') : ''),
+    }),
+    onChange: (keep) => { if (lab16Stepper) lab16Stepper.reset(); lab16Render(undefined, { keepArr: keep }); },
+    onRemove: (i) => {
+      if (lab16Arr.length > 3) { lab16Arr.splice(i, 1); lab16Changed(true); }
+    },
+  });
+  if (!isDiff) {
+    const shown = stepping ? step.prefShown.length - 1 : n;
+    const cells = [];
+    for (let i = 0; i <= n; i++) {
+      let cls = '';
+      let tag = '';
+      if (i > shown) cls = 'is-pending';
+      else if (stepping && step.type === 'build' && i === step.i) { cls = 'is-current'; tag = 'vừa dựng'; }
+      else if (stepping && step.type === 'query' && (i === lab16R || i === lab16L - 1)) {
+        cls = 'is-done'; tag = i === lab16R ? 'pref[r]' : 'pref[l−1]';
+      } else if (!stepping && (i === lab16R || i === lab16L - 1)) {
+        cls = 'is-done'; tag = i === lab16R ? 'pref[r]' : 'pref[l−1]';
+      }
+      cells.push({ label: 'pref[' + i + ']', value: i > shown ? '?' : run.pref[i], cls, tag });
+    }
+    $('lab16Row2').innerHTML = labzRowHtml(cells);
+  } else {
+    const diffShown = stepping ? step.diffShown : run.diff;
+    const cells = [{ spacer: true }];
+    for (let i = 1; i <= n + 1; i++) {
+      let cls = '';
+      let tag = '';
+      if (i === lab16L && diffShown[i] !== 0) { cls = 'is-current'; tag = '+v bắt đầu'; }
+      if (i === lab16R + 1 && diffShown[i] !== 0) { cls = 'is-done'; tag = '−v triệt tiêu'; }
+      if (stepping && step.type === 'recover' && i === step.i) cls += ' is-seg';
+      cells.push({ label: 'diff[' + i + ']', value: diffShown[i], cls, tag });
+    }
+    $('lab16Row2').innerHTML = labzRowHtml(cells);
+    const recShown = stepping ? step.restoredShown : run.restored;
+    const rcells = [{ spacer: true }];
+    for (let i = 1; i <= n; i++) {
+      rcells.push({
+        label: 'mới[' + i + ']',
+        value: i <= recShown.length ? recShown[i - 1] : '?',
+        cls: i > recShown.length ? 'is-pending'
+          : (stepping && step.type === 'recover' && i === step.i ? 'is-current'
+            : (i >= lab16L && i <= lab16R ? 'is-seg' : '')),
+        tag: stepping && step.type === 'recover' && i === step.i ? 'vừa khôi phục' : '',
+      });
+    }
+    $('lab16Row3').innerHTML = labzRowHtml(rcells);
+  }
+  const bubble = $('lab16Bubble');
+  const result = $('lab16Result');
+  const segText = lab16Arr.slice(lab16L - 1, lab16R).join(' + ');
+  if (stepping) {
+    const lastStep = stepPos === run.steps.length - 1;
+    if (!isDiff && step.type === 'build') {
+      bubble.innerHTML = 'Dựng <code>pref[' + step.i + '] = pref[' + (step.i - 1) + '] + a[' + step.i + '] = ' +
+        run.pref[step.i - 1] + ' + ' + lab16Arr[step.i - 1] + ' = ' + run.pref[step.i] + '</code>' +
+        (step.i === 1 ? ' (nhớ <code>pref[0] = 0</code> để công thức đúng cả khi <code>l = 1</code>).' : '.') +
+        ' Cộng dồn một lần hết <code>O(n)</code>, sau đó mỗi câu hỏi chỉ còn một phép trừ.';
+      result.innerHTML = 'Đã dựng tới <code>pref[' + step.i + '] = ' + run.pref[step.i] + '</code>' +
+        (step.i < n ? ' — bấm <b>Bước tiếp</b>.' : ' — bước sau Thầy trả lời truy vấn đoạn <b>[' + lab16L + ', ' + lab16R + ']</b>.');
+    } else if (!isDiff && step.type === 'query') {
+      bubble.innerHTML = 'Trả lời trong <code>O(1)</code>: tổng đoạn <code>[' + lab16L + ', ' + lab16R + '] = pref[' + lab16R +
+        '] − pref[' + (lab16L - 1) + '] = ' + run.pref[lab16R] + ' − ' + run.pref[lab16L - 1] + ' = ' + run.segSum +
+        '</code>. Kiểm lại tay: <code>' + segText + ' = ' + run.segSum + '</code> — khớp! ' +
+        'Trừ <code>pref[l−1]</code> (tổng tới <b>trước</b> đoạn) chứ không phải <code>pref[l]</code>, đó là lỗi nhầm chỉ số hay mất điểm nhất.';
+      result.innerHTML = '<b>Đáp án:</b> tổng đoạn [' + lab16L + ', ' + lab16R + '] = <b>' + run.segSum + '</b> (một phép trừ).';
+    } else if (isDiff && step.type === 'markL') {
+      bubble.innerHTML = 'Muốn cộng <code>v = ' + lab16V + '</code> vào cả đoạn <code>[' + lab16L + ', ' + lab16R +
+        ']</code> mà không sửa từng ô: ghi dấu bắt đầu <code>diff[' + lab16L + '] += ' + lab16V + '</code>. ' +
+        'Hiệu ứng cộng thêm sẽ tồn tại từ vị trí <code>l</code> trở đi khi cộng dồn.';
+      result.innerHTML = 'Đã ghi <code>diff[' + lab16L + '] = ' + run.diff[lab16L] + '</code> — bước sau ghi dấu triệt tiêu.';
+    } else if (isDiff && step.type === 'markR') {
+      bubble.innerHTML = 'Ghi dấu kết thúc ngay <b>sau</b> đoạn: <code>diff[' + (lab16R + 1) + '] −= ' + lab16V +
+        '</code> nên <code>diff[' + (lab16R + 1) + '] = ' + run.diff[lab16R + 1] + '</code>' +
+        (lab16R === n ? ' (đoạn tới cuối mảng nên dấu trừ nằm ở <code>diff[n+1]</code> — phải khai báo <code>diff</code> cỡ <code>n + 2</code> mới có chỗ).' : '.') +
+        ' Chỉ <b>hai dấu ghi</b> thay cho việc cộng vào từng ô của đoạn dài.';
+      result.innerHTML = 'Hai dấu ghi xong: <code>diff = [' + run.diff.slice(1).join(', ') + ']</code> — bước sau cộng dồn để khôi phục.';
+    } else if (isDiff && step.type === 'recover') {
+      bubble.innerHTML = 'Cộng dồn tới vị trí <code>' + step.i + '</code>: tổng dồn <code>cur = ' + step.cur +
+        '</code> nên giá trị mới là <code>a[' + step.i + '] + cur = ' + lab16Arr[step.i - 1] + ' + ' + step.cur +
+        ' = ' + run.restored[step.i - 1] + '</code>' +
+        (step.i >= lab16L && step.i <= lab16R
+          ? ' (trong đoạn nên được cộng <code>v</code>).'
+          : ' (ngoài đoạn: hiệu ứng chưa bắt đầu hoặc đã bị triệt tiêu).') +
+        (lastStep ? ' <b>Khôi phục xong!</b>' : '');
+      result.innerHTML = lastStep
+        ? '<b>Mảng mới:</b> [' + run.restored.join(', ') + '] sau khi cộng ' + lab16V + ' vào đoạn [' + lab16L + ', ' + lab16R + '].'
+        : 'Đã khôi phục tới vị trí <b>' + step.i + ' / ' + n + '</b>: [' + step.restoredShown.join(', ') + ', …].';
+    }
+    $('lab16Info').textContent = 'Bước ' + (stepPos + 1) + ' / ' + run.steps.length +
+      (!isDiff ? (step.type === 'query' ? ' (trả lời O(1))' : ' (dựng pref[' + step.i + '])')
+        : (step.type === 'markL' ? ' (ghi diff[l])' : step.type === 'markR' ? ' (ghi diff[r+1])' : ' (khôi phục vị trí ' + step.i + ')'));
+  } else {
+    $('lab16Info').textContent = '';
+    if (!isDiff) {
+      bubble.innerHTML = 'Bảng cộng dồn <code>pref = [' + run.pref.join(', ') + ']</code>. Tổng đoạn <code>[' + lab16L + ', ' + lab16R +
+        '] = pref[' + lab16R + '] − pref[' + (lab16L - 1) + '] = ' + run.segSum + '</code> — một phép trừ <code>O(1)</code>. ' +
+        'Em sửa mảng, đổi <code>l, r</code>, hoặc bấm <b>Chạy từng bước</b> để xem <code>pref</code> dựng từng ô.';
+      result.innerHTML = '<b>Đáp án:</b> tổng đoạn [' + lab16L + ', ' + lab16R + '] = <b>' + run.segSum + '</b> (kiểm lại: ' + segText + ' = ' + run.segSum + ').';
+    } else {
+      bubble.innerHTML = 'Cộng <code>' + lab16V + '</code> vào đoạn <code>[' + lab16L + ', ' + lab16R + ']</code> chỉ cần hai dấu ghi: ' +
+        '<code>diff[' + lab16L + '] += ' + lab16V + '</code> và <code>diff[' + (lab16R + 1) + '] −= ' + lab16V +
+        '</code>, cộng dồn <code>diff</code> rồi cộng vào <code>a</code> được mảng mới. Bấm <b>Chạy từng bước</b> để xem từng vị trí khôi phục.';
+      result.innerHTML = '<b>Mảng mới:</b> [' + run.restored.join(', ') + '] (mảng cũ [' + lab16Arr.join(', ') + ']).';
+    }
+  }
+}
+function lab16Changed(sync) {
+  lab16ClampLR();
+  if (sync) lab16SyncInputs();
+  if (lab16Stepper) lab16Stepper.reset();
+  lab16Render();
+}
+function lab16Destroy() {
+  if (lab16Stepper) { lab16Stepper.destroy(); lab16Stepper = null; }
+}
+function lab16Init() {
+  if (!$('lab16Arr')) return;
+  lab16Destroy();
+  lab16Stepper = makeLabStepper({
+    btn: $('lab16Step'), backBtn: $('lab16Back'), resetBtn: $('lab16Reset'),
+    total: () => lab16Steps(lab16Arr, lab16L, lab16R, lab16V, lab16Mode).steps.length,
+    onStep: (i) => lab16Render(i),
+    onReset: () => lab16Render(),
+  });
+  lab16ClampLR();
+  lab16SyncInputs();
+  document.querySelectorAll('#lab16Modes button').forEach((b) => {
+    b.addEventListener('click', () => { lab16Mode = b.dataset.mode; lab16Changed(false); });
+  });
+  bindLabNum($('lab16LNum'), { min: 1, max: 8, get: () => lab16L, set: (v) => { lab16L = v; if (lab16L > lab16R) lab16R = lab16L; lab16Changed(true); } });
+  bindLabNum($('lab16RNum'), { min: 1, max: 8, get: () => lab16R, set: (v) => { lab16R = v; if (lab16R < lab16L) lab16L = lab16R; lab16Changed(true); } });
+  bindLabNum($('lab16VNum'), { min: -99, max: 99, get: () => lab16V, set: (v) => { lab16V = v; lab16Changed(false); } });
+  $('lab16Add').addEventListener('click', () => {
+    if (lab16Arr.length < 8) { lab16Arr.push(Math.floor(Math.random() * 9) + 1); lab16Changed(true); }
+  });
+  $('lab16Rand').addEventListener('click', () => {
+    lab16Arr = Array.from({ length: 6 }, () => Math.floor(Math.random() * 15) - 4);
+    lab16Changed(true);
+  });
+  $('lab16PresetDiff').addEventListener('click', () => {
+    lab16Arr = [2, 5, 1, 4]; lab16Mode = 'diff'; lab16L = 2; lab16R = 3; lab16V = 10; lab16Changed(true);
+  });
+  $('lab16ResetSample').addEventListener('click', () => {
+    lab16Arr = LAB16_SAMPLE.slice(); lab16Mode = 'prefix'; lab16L = 2; lab16R = 5; lab16V = 10; lab16Changed(true);
+  });
+  lab16Render();
+}
+
+/* ================= Bài 18: two pointers + sliding window ================= */
+const LAB18_SAMPLE = [1, 2, 3, 4, 5];
+let lab18Arr = LAB18_SAMPLE.slice();
+let lab18Mode = 'pair';
+let lab18K = 7;
+let lab18S = 7;
+let lab18Stepper = null;
+
+function lab18LabHtml() {
+  return `
+    <div id="sec-lab18">
+      <h3>Thử thay đổi tham số</h3>
+      <p>Sửa mảng và <code>K</code> (đếm cặp) hoặc <code>S</code> (cửa sổ) — đáp án cập nhật ngay,
+         hoặc chạy từng bước để xem hai con trỏ <code>l, r</code> trượt một chiều như thế nào.</p>
+      <section class="l15-lab" aria-label="Trải nghiệm hai con trỏ và cửa sổ trượt">
+        <div class="l15-lab-top">
+          <div class="l15-badge">18</div>
+          <div>
+            <h4>Hai con trỏ gặp nhau ở giữa, cửa sổ mở phải thu trái</h4>
+            <p>Đếm cặp tổng <code>K</code>: mảng <b>đã sắp xếp</b>, tổng nhỏ thì tăng <code>l</code>, tổng lớn thì giảm <code>r</code>,
+               bằng <code>K</code> thì đếm số lượng trùng hai đầu rồi nhân. Cửa sổ trượt: tìm đoạn dài nhất có tổng không quá
+               <code>S</code> (số <b>không âm</b>), <code>r</code> mở rộng, vượt <code>S</code> thì <code>l</code> thu hẹp.
+               Mỗi con trỏ chỉ đi một chiều nên cả hai đều <code>O(n)</code>.</p>
+          </div>
+        </div>
+        <div class="l15-bubble-row">${labMiniHtml()}
+          <div class="l15-bubble" id="lab18Bubble" aria-live="polite"></div>
+        </div>
+        <div class="labx-params">
+          <span class="laby-param-label">Chế độ:</span>
+          <div class="laby-seg" id="lab18Modes" role="group" aria-label="Chọn đếm cặp hay cửa sổ trượt">
+            <button type="button" data-mode="pair">Đếm cặp tổng K</button>
+            <button type="button" data-mode="window">Cửa sổ tổng ≤ S</button>
+          </div>
+          <span id="lab18KWrap">
+            <label for="lab18KNum">K =</label>
+            <input type="number" id="lab18KNum" value="7" min="-99" max="99" step="1" aria-label="Tổng K cần đếm cặp">
+          </span>
+          <span id="lab18SWrap" hidden>
+            <label for="lab18SNum">S =</label>
+            <input type="number" id="lab18SNum" value="7" min="0" max="99" step="1" aria-label="Giới hạn tổng cửa sổ S">
+          </span>
+          <span class="labx-formula" id="lab18Formula"></span>
+        </div>
+        <div class="labx-zone">
+          <div class="l15-arr-label">Mảng a <span class="l15-hint" id="lab18ArrHint"></span></div>
+          <div class="l15-arr labz-arr" id="lab18Arr"></div>
+          <div class="l15-arr-tools">
+            <button class="l15-tool" id="lab18Add" type="button">+ Thêm phần tử</button>
+            <button class="l15-tool" id="lab18Rand" type="button">🎲 Mảng ngẫu nhiên</button>
+            <button class="l15-tool" id="lab18PresetDup" type="button">Thử số trùng [2, 2, 2, 5, 5], K = 7</button>
+            <button class="l15-tool" id="lab18ResetSample" type="button">↺ Về mẫu [1, 2, 3, 4, 5]</button>
+          </div>
+          <div class="l15-warn labx-warn" id="lab18Warn" hidden></div>
+        </div>
+        <div class="l15-step-bar">
+          <button class="btn primary" id="lab18Step" type="button">▶ Chạy từng bước</button>
+          <button class="btn" id="lab18Back" type="button" disabled>← Quay lại</button>
+          <button class="btn" id="lab18Reset" type="button" disabled>Làm lại</button>
+          <span class="l15-step-info" id="lab18Info"></span>
+        </div>
+        <div class="labx-result" id="lab18Result" aria-live="polite"></div>
+        <div class="labz-chips" id="lab18Chips"></div>
+      </section>
+      <section class="l15-challenge">
+        <h4>Thử thách nhỏ trước khi sang phần trắc nghiệm và thực hành</h4>
+        <ol>
+          <li>Bấm <b>Thử số trùng [2, 2, 2, 5, 5], K = 7</b>: vì sao đáp án là <code>3 × 2 = 6</code> cặp chứ không phải 2? Đếm 1 cặp mỗi lần gặp rồi dời cả hai đầu sẽ thiếu thế nào?</li>
+          <li>Sang <b>Cửa sổ tổng ≤ S</b> với mảng mẫu, <code>S = 7</code>: đoạn dài nhất là đoạn nào, dài bao nhiêu? Khi <code>r</code> tới số 4, <code>l</code> phải thu mấy lần?</li>
+          <li>Cố tình sửa một ô làm mảng mất thứ tự ở chế độ đếm cặp, hoặc cho một số âm ở chế độ cửa sổ: Thầy cảnh báo điều gì, và vì sao thuật toán không còn đúng?</li>
+        </ol>
+      </section>
+    </div>`;
+}
+
+function lab18Valid() {
+  if (lab18Mode === 'pair') return lab17IsSorted(lab18Arr);
+  return lab18Arr.every((x) => x >= 0);
+}
+function lab18Render(stepPos, opts) {
+  const isPair = lab18Mode === 'pair';
+  const valid = lab18Valid();
+  const run = isPair ? lab18PairSteps(lab18Arr, lab18K) : lab18WindowSteps(lab18Arr, lab18S);
+  const stepping = valid && stepPos !== undefined && stepPos >= 0;
+  const step = stepping ? run.steps[stepPos] : null;
+  labzSegSync('lab18Modes', 'mode', lab18Mode);
+  $('lab18KWrap').hidden = !isPair;
+  $('lab18SWrap').hidden = isPair;
+  $('lab18Formula').textContent = isPair
+    ? 'l = 0, r = n−1; so a[l] + a[r] với K'
+    : 'r mở rộng, tổng > S thì l thu hẹp';
+  $('lab18ArrHint').textContent = isPair
+    ? '— bấm vào ô để sửa số (giữ mảng tăng dần), dấu × để bớt; hai ô cam đỏ là a[l] và a[r] đang xét'
+    : '— bấm vào ô để sửa số (không âm), dấu × để bớt; cửa sổ [l, r] tô kem đậm, viền đứt xanh là đoạn tốt nhất';
+  $('lab18Step').disabled = !valid;
+  const warn = $('lab18Warn');
+  warn.hidden = valid;
+  if (!valid) {
+    warn.innerHTML = isPair
+      ? '<b>Mảng chưa sắp xếp tăng dần!</b> Hai con trỏ dạng tổng cặp dựa vào thứ tự để quyết định tăng <code>l</code> hay giảm <code>r</code> — chạy tiếp sẽ cho đáp án sai. Em sửa lại các ô, hoặc <button class="l15-tool" id="lab18Sort" type="button">Sắp xếp lại tăng dần</button>'
+      : '<b>Có số âm trong mảng!</b> Cửa sổ trượt với tổng chỉ đúng khi các số không âm: bỏ một số âm khỏi cửa sổ có thể làm tổng <b>tăng</b> lên, khung không còn thu hẹp đơn điệu nữa. Em sửa số âm thành số không âm rồi chạy tiếp.';
+    const sortBtn = $('lab18Sort');
+    if (sortBtn) sortBtn.addEventListener('click', () => {
+      lab18Arr.sort((x, y) => x - y);
+      lab18Changed();
+    });
+  }
+  labzRenderEditable($('lab18Arr'), lab18Arr, {
+    min: -99, max: 99, disabled: stepping, keepArr: !!(opts && opts.keepArr),
+    cell: (i) => {
+      let cls = '';
+      let tag = '';
+      if (isPair) {
+        const l = stepping ? step.l : 0;
+        const r = stepping ? step.r : lab18Arr.length - 1;
+        if (valid && (i === l || i === r)) {
+          cls = 'is-current' + (stepping && step.action.indexOf('match') === 0 ? ' is-match' : '');
+          tag = i === l && i === r ? 'l · r' : (i === l ? 'l' : 'r');
+        } else if (valid && stepping && (i < l || i > r)) cls = 'is-dim';
+      } else {
+        const best = stepping ? step.best : run.best;
+        if (valid && best.len > 0 && i >= best.l && i <= best.r) { cls = 'is-best'; tag = 'tốt nhất'; }
+        if (stepping && i >= step.l && i <= step.r) {
+          cls = 'is-seg' + (best.len > 0 && i >= best.l && i <= best.r ? ' is-best' : '');
+          tag = (i === step.l ? 'l' : '') + (i === step.r ? (i === step.l ? ' · r' : 'r') : '') || tag;
+        }
+        if (stepping && step.type === 'shrink' && i === step.removedIdx) { cls = 'is-current'; tag = 'vừa loại'; }
+      }
+      return { label: 'a[' + i + ']', aria: 'Phần tử a[' + i + ']', cls, tag };
+    },
+    onChange: (keep) => { if (lab18Stepper) lab18Stepper.reset(); lab18Render(undefined, { keepArr: keep }); },
+    onRemove: (i) => {
+      if (lab18Arr.length > 3) { lab18Arr.splice(i, 1); lab18Changed(); }
+    },
+  });
+  const bubble = $('lab18Bubble');
+  const result = $('lab18Result');
+  const chips = $('lab18Chips');
+  const pairChips = (pairs) => pairs.length
+    ? pairs.map((p) => '<span class="laby-chip">(' + lab18Arr[p[0]] + ', ' + lab18Arr[p[1]] + ')</span>').join('')
+    : '<span class="laby-chips-empty">(chưa đếm được cặp nào)</span>';
+  if (!valid) {
+    bubble.innerHTML = isPair
+      ? 'Khoan đã — mảng <b>chưa sắp xếp tăng dần</b> nên Thầy chưa chạy hai con trỏ được. Sắp xếp trước, đó là điều kiện của thuật toán này.'
+      : 'Khoan đã — mảng có <b>số âm</b> nên cửa sổ trượt theo tổng không còn đúng. Đây đúng là lỗi thứ ba trong bài giảng.';
+    $('lab18Info').textContent = '';
+    result.innerHTML = '<b>Chưa kết luận được:</b> ' + (isPair ? 'mảng chưa sắp xếp.' : 'có số âm trong cửa sổ.');
+    chips.innerHTML = '';
+    return;
+  }
+  if (isPair) {
+    const finalText = '<b>Kết quả:</b> có <b>' + run.total + ' cặp</b> có tổng bằng K = ' + lab18K + '.';
+    if (stepping) {
+      const lastStep = stepPos === run.steps.length - 1;
+      let decide;
+      if (step.action === 'incL') {
+        decide = '<code>a[' + step.l + '] + a[' + step.r + '] = ' + lab18Arr[step.l] + ' + ' + lab18Arr[step.r] + ' = ' + step.sum +
+          ' &lt; K = ' + lab18K + '</code>: tổng đang nhỏ, muốn tăng tổng phải tăng số bên trái nên <code>l++</code> thành ' + step.lAfter +
+          '. Số <code>' + lab18Arr[step.l] + '</code> không ghép được với ai nữa vì bạn ghép lớn nhất còn lại cũng chưa đủ.';
+      } else if (step.action === 'decR') {
+        decide = '<code>a[' + step.l + '] + a[' + step.r + '] = ' + lab18Arr[step.l] + ' + ' + lab18Arr[step.r] + ' = ' + step.sum +
+          ' &gt; K = ' + lab18K + '</code>: tổng đang lớn, muốn giảm tổng phải giảm số bên phải nên <code>r--</code> thành ' + step.rAfter +
+          '. Số <code>' + lab18Arr[step.r] + '</code> không ghép được với ai nữa vì bạn ghép nhỏ nhất còn lại cũng đã quá lớn.';
+      } else if (step.action === 'match') {
+        decide = '<code>a[' + step.l + '] + a[' + step.r + '] = ' + lab18Arr[step.l] + ' + ' + lab18Arr[step.r] + ' = K</code> — đúng! ' +
+          'Đếm số lượng trùng hai đầu rồi nhân: số <code>' + lab18Arr[step.l] + '</code> xuất hiện <b>' + step.cntL + ' lần</b>, số <code>' +
+          lab18Arr[step.r] + '</code> xuất hiện <b>' + step.cntR + ' lần</b> nên cộng <code>' + step.cntL + ' × ' + step.cntR + ' = ' + step.added +
+          ' cặp</code>, rồi dời cả hai đầu qua hết số trùng. Chỉ đếm 1 cặp mỗi lần gặp sẽ thiếu khi có số trùng.';
+      } else {
+        decide = 'Hai đầu cùng giá trị <code>' + lab18Arr[step.l] + '</code> và <code>2 × ' + lab18Arr[step.l] + ' = K</code>: còn <b>' + step.cntL +
+          ' số</b> bằng nhau nên số cặp là <code>' + step.cntL + ' × ' + (step.cntL - 1) + ' / 2 = ' + step.added + ' cặp</code> (mỗi cặp hai vị trí khác nhau đếm một lần).';
+      }
+      bubble.innerHTML = 'Hai con trỏ <code>l = ' + step.l + '</code>, <code>r = ' + step.r + '</code>. ' + decide +
+        (lastStep ? ' <b>Hai con trỏ đã gặp nhau (l ≥ r) — dừng, đếm xong!</b>' : '');
+      $('lab18Info').textContent = 'Bước ' + (stepPos + 1) + ' / ' + run.steps.length + ' (l = ' + step.l + ', r = ' + step.r + ')';
+      result.innerHTML = lastStep ? finalText : 'Đã đếm <b>' + step.totalAfter + ' cặp</b> — bấm <b>Bước tiếp</b>.';
+      const soFar = [];
+      for (let s = 0; s <= stepPos; s++) soFar.push(...run.steps[s].addedPairs);
+      chips.innerHTML = '<span class="labz-chips-label">Các cặp đã đếm:</span>' + pairChips(soFar);
+    } else {
+      bubble.innerHTML = 'Mảng đã sắp xếp, đếm cặp tổng <code>K = ' + lab18K + '</code> được <b>' + run.total + ' cặp</b> sau <b>' +
+        run.steps.length + ' bước</b> hai con trỏ (thay vì hai vòng lặp lồng nhau). Em sửa mảng, đổi <code>K</code>, hoặc bấm <b>Chạy từng bước</b>.';
+      $('lab18Info').textContent = '';
+      result.innerHTML = finalText;
+      chips.innerHTML = '<span class="labz-chips-label">Các cặp:</span>' + pairChips(run.pairs);
+    }
+  } else {
+    const bestText = run.best.len > 0
+      ? 'đoạn dài nhất là <b>[' + lab18Arr.slice(run.best.l, run.best.r + 1).join(', ') + ']</b> (a[' + run.best.l + '..' + run.best.r +
+        ']) dài <b>' + run.best.len + '</b>, tổng ' + run.best.sum + ' ≤ S = ' + lab18S
+      : 'không có đoạn nào thỏa tổng ≤ S = ' + lab18S + ' (mọi phần tử đều lớn hơn S)';
+    const finalText = '<b>Kết quả:</b> ' + bestText + '.';
+    if (stepping) {
+      const lastStep = stepPos === run.steps.length - 1;
+      if (step.type === 'expand') {
+        bubble.innerHTML = 'Mở rộng phải: đưa <code>a[' + step.r + '] = ' + lab18Arr[step.r] + '</code> vào cửa sổ <code>[' + step.l + ', ' + step.r +
+          ']</code>, tổng cửa sổ thành <b>' + step.sum + '</b>. ' +
+          (step.valid
+            ? 'Tổng ≤ S = ' + lab18S + ' nên cửa sổ hợp lệ, dài <b>' + (step.r - step.l + 1) + '</b>' +
+              (step.best.r === step.r && step.best.len === step.r - step.l + 1 ? ' — <b>kỷ lục mới</b>, ghi nhận làm đáp án tốt nhất (viền đứt xanh).' : ' (chưa dài hơn kỷ lục ' + step.best.len + ').')
+            : 'Tổng <b>vượt S = ' + lab18S + '</b> — cửa sổ vi phạm, bước sau phải thu hẹp từ trái.');
+      } else {
+        bubble.innerHTML = 'Thu hẹp trái: loại <code>a[' + step.removedIdx + '] = ' + step.removed + '</code> khỏi cửa sổ và <b>trừ nó khỏi tổng</b> ' +
+          '(quên trừ là lỗi hay gặp), tổng còn <b>' + step.sum + '</b>, cửa sổ thành <code>' +
+          (step.l <= step.r ? '[' + step.l + ', ' + step.r + ']' : '(rỗng)') + '</code>. ' +
+          (step.valid
+            ? 'Tổng đã ≤ S = ' + lab18S + ', cửa sổ hợp lệ trở lại' +
+              (step.l <= step.r ? ', dài <b>' + (step.r - step.l + 1) + '</b>.' : ' (rỗng vì chính a[' + step.r + '] đã lớn hơn S).')
+            : 'Vẫn vượt S = ' + lab18S + ', phải thu hẹp tiếp.');
+      }
+      bubble.innerHTML += lastStep ? ' <b>Hết mảng — cửa sổ đã trượt xong!</b>' : '';
+      $('lab18Info').textContent = 'Bước ' + (stepPos + 1) + ' / ' + run.steps.length +
+        ' (' + (step.type === 'expand' ? 'mở r = ' + step.r : 'thu l = ' + step.l) + ', tổng = ' + step.sum + ')';
+      result.innerHTML = lastStep ? finalText
+        : 'Tốt nhất tới giờ: dài <b>' + step.best.len + '</b>' +
+          (step.best.len > 0 ? ' (đoạn [' + lab18Arr.slice(step.best.l, step.best.r + 1).join(', ') + '])' : '') + ' — bấm <b>Bước tiếp</b>.';
+      chips.innerHTML = '<span class="labz-chips-label">Tổng cửa sổ hiện tại:</span><span class="laby-chip">' + step.sum + ' / S = ' + lab18S + '</span>' +
+        '<span class="labz-chips-label">Dài nhất tới giờ:</span><span class="laby-chip">' + step.best.len + '</span>';
+    } else {
+      bubble.innerHTML = 'Cửa sổ trượt tìm đoạn dài nhất có tổng không quá <code>S = ' + lab18S + '</code>: ' + bestText +
+        '. Cả <code>l</code> và <code>r</code> chỉ đi một chiều nên tổng số bước là <code>O(n)</code>. Bấm <b>Chạy từng bước</b> để xem mở phải thu trái.';
+      $('lab18Info').textContent = '';
+      result.innerHTML = finalText;
+      chips.innerHTML = '<span class="labz-chips-label">Đáp án tốt nhất:</span><span class="laby-chip">dài ' + run.best.len + '</span>';
+    }
+  }
+}
+function lab18Changed() {
+  if (lab18Stepper) lab18Stepper.reset();
+  lab18Render();
+}
+function lab18Destroy() {
+  if (lab18Stepper) { lab18Stepper.destroy(); lab18Stepper = null; }
+}
+function lab18Init() {
+  if (!$('lab18Arr')) return;
+  lab18Destroy();
+  lab18Stepper = makeLabStepper({
+    btn: $('lab18Step'), backBtn: $('lab18Back'), resetBtn: $('lab18Reset'),
+    total: () => (lab18Mode === 'pair' ? lab18PairSteps(lab18Arr, lab18K) : lab18WindowSteps(lab18Arr, lab18S)).steps.length,
+    onStep: (i) => lab18Render(i),
+    onReset: () => lab18Render(),
+  });
+  $('lab18KNum').value = lab18K;
+  $('lab18SNum').value = lab18S;
+  document.querySelectorAll('#lab18Modes button').forEach((b) => {
+    b.addEventListener('click', () => { lab18Mode = b.dataset.mode; lab18Changed(); });
+  });
+  bindLabNum($('lab18KNum'), { min: -99, max: 99, get: () => lab18K, set: (v) => { lab18K = v; lab18Changed(); } });
+  bindLabNum($('lab18SNum'), { min: 0, max: 99, get: () => lab18S, set: (v) => { lab18S = v; lab18Changed(); } });
+  $('lab18Add').addEventListener('click', () => {
+    if (lab18Arr.length < 9) {
+      lab18Arr.push(lab18Mode === 'pair' ? lab18Arr[lab18Arr.length - 1] + 1 : Math.floor(Math.random() * 6) + 1);
+      lab18Changed();
+    }
+  });
+  $('lab18Rand').addEventListener('click', () => {
+    if (lab18Mode === 'pair') {
+      lab18Arr = Array.from({ length: 7 }, () => Math.floor(Math.random() * 16) - 3).sort((x, y) => x - y);
+    } else {
+      lab18Arr = Array.from({ length: 7 }, () => Math.floor(Math.random() * 7) + 1);
+    }
+    lab18Changed();
+  });
+  $('lab18PresetDup').addEventListener('click', () => {
+    lab18Arr = [2, 2, 2, 5, 5]; lab18Mode = 'pair'; lab18K = 7; $('lab18KNum').value = 7; lab18Changed();
+  });
+  $('lab18ResetSample').addEventListener('click', () => {
+    lab18Arr = LAB18_SAMPLE.slice(); lab18K = 7; lab18S = 7;
+    $('lab18KNum').value = 7; $('lab18SNum').value = 7; lab18Changed();
+  });
+  lab18Render();
+}
+
+/* ================= Bài 19: tham lam đổi tiền + xếp lịch ================= */
+let lab19Mode = 'coin';
+let lab19Denoms = [50, 20, 10, 5, 1];
+let lab19Amount = 87;
+let lab19Jobs = [[1, 4], [3, 5], [0, 6], [5, 7], [8, 9], [5, 9]];
+let lab19Stepper = null;
+
+function lab19LabHtml() {
+  return `
+    <div id="sec-lab19">
+      <h3>Thử thay đổi tham số</h3>
+      <p>Sửa mệnh giá, số tiền cần đổi hoặc danh sách việc — lựa chọn tham lam cập nhật ngay,
+         hoặc chạy từng bước để nghe Thầy giải thích vì sao chọn như vậy ở mỗi bước.</p>
+      <section class="l15-lab" aria-label="Trải nghiệm thuật toán tham lam">
+        <div class="l15-lab-top">
+          <div class="l15-badge">19</div>
+          <div>
+            <h4>Tham lam: chọn tốt nhất trước mắt, đi thẳng không quay lui</h4>
+            <p>Đổi tiền: lặp lấy tờ <b>lớn nhất còn vừa</b>. Xếp lịch: sắp xếp theo <b>giờ kết thúc tăng dần</b> rồi chọn việc
+               bắt đầu sau khi việc trước kết thúc. Nhưng nhớ điểm quan trọng nhất của bài: tham lam
+               <b>không phải lúc nào cũng đúng</b> — lab này đối chiếu luôn với đáp án tối ưu để em tự thấy.</p>
+          </div>
+        </div>
+        <div class="l15-bubble-row">${labMiniHtml()}
+          <div class="l15-bubble" id="lab19Bubble" aria-live="polite"></div>
+        </div>
+        <div class="labx-params">
+          <span class="laby-param-label">Bài toán:</span>
+          <div class="laby-seg" id="lab19Modes" role="group" aria-label="Chọn đổi tiền hay xếp lịch">
+            <button type="button" data-mode="coin">Đổi tiền</button>
+            <button type="button" data-mode="activity">Xếp lịch hoạt động</button>
+          </div>
+          <span id="lab19AmountWrap">
+            <label for="lab19AmountNum">Cần đổi</label>
+            <input type="number" id="lab19AmountNum" value="87" min="1" max="99" step="1" aria-label="Số tiền cần đổi">
+            <span class="labx-formula">nghìn đồng</span>
+          </span>
+        </div>
+        <div class="labx-zone" id="lab19CoinZone">
+          <div class="l15-arr-label">Mệnh giá <span class="l15-hint">— bấm vào ô để sửa, dấu × để bớt; thuật toán tự sắp giảm dần trước khi lấy tờ lớn nhất</span></div>
+          <div class="l15-arr labz-arr" id="lab19Denoms"></div>
+          <div class="l15-arr-tools">
+            <button class="l15-tool" id="lab19AddDenom" type="button">+ Thêm mệnh giá</button>
+            <button class="l15-tool" id="lab19PresetSample" type="button">Mẫu bài: 50, 20, 10, 5, 1 đổi 87</button>
+            <button class="l15-tool" id="lab19PresetCounter" type="button">Phản ví dụ của bài: 1, 3, 4 đổi 6</button>
+            <button class="l15-tool" id="lab19Preset25" type="button">Thử 25, 10, 5, 1 đổi 30</button>
+          </div>
+          <div class="l15-warn labx-warn" id="lab19CoinWarn" hidden></div>
+          <div class="labz-chips" id="lab19Taken"></div>
+        </div>
+        <div class="labx-zone" id="lab19ActZone" hidden>
+          <div class="l15-arr-label">Danh sách việc (bắt đầu, kết thúc) <span class="l15-hint">— sửa giờ ngay trong ô; trục thời gian phía dưới đã sắp theo giờ kết thúc tăng dần</span></div>
+          <div class="labz-jobs" id="lab19Jobs"></div>
+          <div class="l15-arr-tools">
+            <button class="l15-tool" id="lab19AddJob" type="button">+ Thêm việc</button>
+            <button class="l15-tool" id="lab19PresetJobs" type="button">↺ Về mẫu 6 việc của bài</button>
+            <button class="l15-tool" id="lab19PresetTrap" type="button">Bẫy bắt đầu sớm: (1, 10), (2, 3), (3, 4)</button>
+          </div>
+          <div class="l15-warn labx-warn" id="lab19ActWarn" hidden></div>
+          <div class="labz-timeline" id="lab19Timeline"></div>
+          <div class="labx-legend">
+            <span><i class="labx-sw labz-sw-chosen"></i> đã chọn</span>
+            <span><i class="labx-sw labz-sw-skipped"></i> bỏ qua (trùng giờ)</span>
+            <span><i class="labx-sw labz-sw-current"></i> đang xét</span>
+          </div>
+        </div>
+        <div class="l15-step-bar">
+          <button class="btn primary" id="lab19Step" type="button">▶ Chạy từng bước</button>
+          <button class="btn" id="lab19Back" type="button" disabled>← Quay lại</button>
+          <button class="btn" id="lab19Reset" type="button" disabled>Làm lại</button>
+          <span class="l15-step-info" id="lab19Info"></span>
+        </div>
+        <div class="labx-result" id="lab19Result" aria-live="polite"></div>
+        <div class="labx-bounds" id="lab19Compare"></div>
+      </section>
+      <section class="l15-challenge">
+        <h4>Thử thách nhỏ trước khi sang phần trắc nghiệm và thực hành</h4>
+        <ol>
+          <li>Bấm <b>Phản ví dụ của bài: 1, 3, 4 đổi 6</b> rồi chạy từng bước: tham lam lấy tờ nào trước, tổng mấy tờ? Đáp án tối ưu là mấy tờ, gồm những tờ nào? Vì sao chọn tốt nhất trước mắt lại hỏng ở đây?</li>
+          <li>Giữ mệnh giá <code>1, 3, 4</code> và đổi số tiền thành <code>10</code>: tham lam mấy tờ, tối ưu mấy tờ?</li>
+          <li>Sang <b>Xếp lịch</b>, bấm <b>Bẫy bắt đầu sớm</b>: chọn theo giờ bắt đầu sớm nhất được mấy việc, chọn theo giờ kết thúc sớm nhất được mấy việc? Vì sao kết thúc sớm để lại nhiều thời gian nhất?</li>
+        </ol>
+      </section>
+    </div>`;
+}
+
+function lab19JobName(idx) { return String.fromCharCode(65 + idx); }
+function lab19CoinValid() {
+  return new Set(lab19Denoms).size === lab19Denoms.length && lab19Denoms.every((d) => d >= 1);
+}
+function lab19ActValid() {
+  return lab19Jobs.every((j) => j[1] > j[0]);
+}
+function lab19Valid() { return lab19Mode === 'coin' ? lab19CoinValid() : lab19ActValid(); }
+
+function lab19RenderJobs(step, run, keepJobs) {
+  const box = $('lab19Jobs');
+  if (!keepJobs) {
+    box.innerHTML = '';
+    lab19Jobs.forEach((job, i) => {
+      const row = document.createElement('div');
+      row.className = 'labz-job-edit';
+      row.innerHTML =
+        '<span class="labz-job-name">Việc ' + lab19JobName(i) + '</span>' +
+        '<label>bắt đầu <input type="number" value="' + job[0] + '" min="0" max="12" aria-label="Giờ bắt đầu việc ' + lab19JobName(i) + '"></label>' +
+        '<label>kết thúc <input type="number" value="' + job[1] + '" min="0" max="12" aria-label="Giờ kết thúc việc ' + lab19JobName(i) + '"></label>' +
+        '<button type="button" class="l15-xoa" aria-label="Bớt việc ' + lab19JobName(i) + '" title="Bớt việc này">×</button>';
+      const inputs = row.querySelectorAll('input');
+      inputs.forEach((input, k) => {
+        input.addEventListener('input', () => {
+          const raw = input.value.trim();
+          if (!/^\d+$/.test(raw)) return;
+          lab19Jobs[i][k] = Math.max(0, Math.min(12, parseInt(raw, 10)));
+          if (lab19Stepper) lab19Stepper.reset();
+          lab19Render(undefined, { keepJobs: true });
+        });
+        input.addEventListener('change', () => {
+          let nv = parseInt(input.value, 10);
+          if (isNaN(nv)) nv = lab19Jobs[i][k];
+          lab19Jobs[i][k] = Math.max(0, Math.min(12, nv));
+          if (lab19Stepper) lab19Stepper.reset();
+          lab19Render();
+        });
+        input.addEventListener('keydown', (e) => { if (e.key === 'Enter') input.blur(); });
+      });
+      row.querySelector('.l15-xoa').addEventListener('click', () => {
+        if (lab19Jobs.length > 2) { lab19Jobs.splice(i, 1); lab19Changed(); }
+      });
+      box.appendChild(row);
+    });
+  }
+  const maxT = Math.max(12, ...lab19Jobs.map((j) => j[1]));
+  const decided = new Map();
+  if (step) {
+    for (const s of run.steps) {
+      decided.set(s.job.idx, s.take ? 'chosen' : 'skipped');
+      if (s === step) break;
+    }
+  } else {
+    for (const s of run.steps) decided.set(s.job.idx, s.take ? 'chosen' : 'skipped');
+  }
+  $('lab19Timeline').innerHTML = run.order.map((job) => {
+    const state = decided.get(job.idx);
+    const isCurrent = step && step.job.idx === job.idx;
+    const cls = 'labz-tl-row' + (state === 'chosen' ? ' is-chosen' : state === 'skipped' ? ' is-skipped' : '') + (isCurrent ? ' is-current' : '');
+    const left = (job.start / maxT) * 100;
+    const width = Math.max(4, ((job.end - job.start) / maxT) * 100);
+    return '<div class="' + cls + '"><span class="labz-tl-name">' + lab19JobName(job.idx) + '</span>' +
+      '<span class="labz-tl-track"><span class="labz-tl-bar" style="left:' + left + '%;width:' + width + '%">' +
+      job.start + '–' + job.end + '</span></span>' +
+      '<span class="labz-tl-state">' + (state === 'chosen' ? '✓ chọn' : state === 'skipped' ? 'bỏ qua' : '') + '</span></div>';
+  }).join('');
+}
+
+function lab19Render(stepPos, opts) {
+  const isCoin = lab19Mode === 'coin';
+  const valid = lab19Valid();
+  labzSegSync('lab19Modes', 'mode', lab19Mode);
+  $('lab19AmountWrap').hidden = !isCoin;
+  $('lab19CoinZone').hidden = !isCoin;
+  $('lab19ActZone').hidden = isCoin;
+  $('lab19Step').disabled = !valid;
+  const bubble = $('lab19Bubble');
+  const result = $('lab19Result');
+  const compare = $('lab19Compare');
+  if (isCoin) {
+    const run = lab19CoinSteps(lab19Denoms, lab19Amount);
+    const opt = lab19CoinOptimal(lab19Denoms, lab19Amount);
+    const stepping = valid && stepPos !== undefined && stepPos >= 0;
+    const step = stepping ? run.steps[stepPos] : null;
+    const warn = $('lab19CoinWarn');
+    warn.hidden = valid;
+    if (!valid) warn.innerHTML = '<b>Mệnh giá bị trùng!</b> Mỗi mệnh giá chỉ nên xuất hiện một lần — em sửa ô bị trùng thành mệnh giá khác rồi chạy tiếp.';
+    labzRenderEditable($('lab19Denoms'), lab19Denoms, {
+      min: 1, max: 99, disabled: stepping, keepArr: !!(opts && opts.keepArr),
+      cell: (i) => ({
+        label: 'tờ ' + (i + 1), aria: 'Mệnh giá thứ ' + (i + 1),
+        cls: stepping && step && step.coin === lab19Denoms[i] ? 'is-current' : '',
+        tag: stepping && step && step.coin === lab19Denoms[i] ? 'vừa lấy' : '',
+      }),
+      onChange: (keep) => { if (lab19Stepper) lab19Stepper.reset(); lab19Render(undefined, { keepArr: keep }); },
+      onRemove: (i) => { if (lab19Denoms.length > 2) { lab19Denoms.splice(i, 1); lab19Changed(); } },
+    });
+    const takenShown = stepping ? step.taken : run.taken;
+    $('lab19Taken').innerHTML = '<span class="labz-chips-label">Đã lấy:</span>' +
+      (takenShown.length
+        ? takenShown.map((d) => '<span class="laby-chip">' + d + '</span>').join('')
+        : '<span class="laby-chips-empty">(chưa lấy tờ nào)</span>') +
+      '<span class="labz-chips-label">Còn lại:</span><span class="laby-chip">' +
+      (stepping ? step.remAfter : run.rem) + '</span>';
+    const greedyText = run.ok
+      ? 'tham lam dùng <b>' + run.count + ' tờ</b> (' + run.taken.join(' + ') + ' = ' + lab19Amount + ')'
+      : 'tham lam <b>không đổi hết được</b> (còn dư ' + run.rem + ' mà không tờ nào vừa)';
+    const optText = opt.count === null
+      ? 'không cách nào đổi đúng ' + lab19Amount + ' bằng các mệnh giá này'
+      : 'tối ưu là <b>' + opt.count + ' tờ</b> (' + opt.coins.join(' + ') + ')';
+    const greedyWrong = (run.ok && opt.count !== null && run.count > opt.count) || (!run.ok && opt.count !== null);
+    compare.innerHTML =
+      '<span class="labx-bound">Tham lam: <b>' + (run.ok ? run.count + ' tờ' : 'không đổi hết') + '</b></span>' +
+      '<span class="labx-bound">Tối ưu (đối chiếu bằng quy hoạch động): <b>' + (opt.count === null ? 'không đổi được' : opt.count + ' tờ') + '</b></span>' +
+      '<span class="labx-bound">' + (greedyWrong
+        ? '<b>Tham lam SAI ở ca này</b> — chọn tốt nhất trước mắt làm hỏng đáp án tối ưu!'
+        : (opt.count === null ? 'Cả hai đều không đổi được.' : 'Ca này tham lam khớp tối ưu — nhưng khớp một ca chưa phải chứng minh.')) + '</span>';
+    if (!valid) {
+      bubble.innerHTML = 'Khoan đã — mệnh giá đang bị trùng nên Thầy chưa chạy được.';
+      $('lab19Info').textContent = '';
+      result.innerHTML = '<b>Chưa kết luận được:</b> mệnh giá trùng.';
+      return;
+    }
+    if (stepping) {
+      const lastStep = stepPos === run.steps.length - 1;
+      if (step.type === 'stuck') {
+        bubble.innerHTML = 'Còn <b>' + step.remBefore + '</b> nhưng không tờ nào vừa (tờ nhỏ nhất là ' +
+          Math.min(...run.denoms) + ') — tham lam <b>mắc kẹt</b>, không đổi hết được. Nó không quay lui thử cách khác đâu!';
+      } else {
+        bubble.innerHTML = 'Còn <b>' + step.remBefore + '</b>: tờ lớn nhất còn vừa là <code>' + step.coin +
+          '</code> nên tham lam lấy ngay tờ <b>' + step.coin + '</b>, còn lại <b>' + step.remAfter + '</b>, đã lấy <b>' +
+          step.taken.length + ' tờ</b>. Lý do tham lam: tờ càng lớn càng ít tờ — nhưng lý do này chỉ đúng khi hệ mệnh giá có tính chất tham lam.';
+      }
+      bubble.innerHTML += lastStep
+        ? (greedyWrong
+          ? ' <b>Xong — nhưng khoan:</b> ' + greedyText + ', trong khi ' + optText + '. Đây đúng là phản ví dụ của bài: <b>tham lam không luôn tối ưu</b>, phải chứng minh trước khi tin!'
+          : ' <b>Đổi xong!</b> ' + greedyText + ', và ' + optText + ' — ca này tham lam đúng.')
+        : '';
+      $('lab19Info').textContent = 'Bước ' + (stepPos + 1) + ' / ' + run.steps.length +
+        (step.coin ? ' (lấy tờ ' + step.coin + ')' : ' (mắc kẹt)');
+      result.innerHTML = lastStep
+        ? '<b>Kết quả:</b> ' + greedyText + '; ' + optText + '.'
+        : 'Đã lấy <b>' + step.taken.length + ' tờ</b>, còn <b>' + step.remAfter + '</b> — bấm <b>Bước tiếp</b>.';
+    } else {
+      bubble.innerHTML = 'Đổi <b>' + lab19Amount + '</b> bằng mệnh giá [' + run.denoms.join(', ') + ']: ' + greedyText +
+        '; ' + optText + '.' +
+        (greedyWrong ? ' <b>Tham lam sai ở ca này!</b> Đừng áp dụng tham lam theo cảm giác — hãy thử tìm phản ví dụ nhỏ như thế này trước khi tin.' : '') +
+        ' Em sửa mệnh giá, số tiền, hoặc bấm <b>Chạy từng bước</b>.';
+      $('lab19Info').textContent = '';
+      result.innerHTML = '<b>Kết quả:</b> ' + greedyText + '; ' + optText + '.';
+    }
+  } else {
+    const run = lab19ActivitySteps(lab19Jobs);
+    const stepping = valid && stepPos !== undefined && stepPos >= 0;
+    const step = stepping ? run.steps[stepPos] : null;
+    const warn = $('lab19ActWarn');
+    warn.hidden = valid;
+    if (!valid) warn.innerHTML = '<b>Có việc kết thúc không sau giờ bắt đầu!</b> Giờ kết thúc phải lớn hơn giờ bắt đầu — em sửa lại ô giờ rồi chạy tiếp.';
+    lab19RenderJobs(step, run, !!(opts && opts.keepJobs));
+    const chosenNames = run.chosen.map((i) => lab19JobName(i)).join(', ');
+    compare.innerHTML =
+      '<span class="labx-bound">Tham lam kết thúc sớm nhất: <b>' + run.count + ' việc</b></span>' +
+      '<span class="labx-bound">Thứ tự xét (theo giờ kết thúc): <b>' +
+      run.order.map((j) => lab19JobName(j.idx) + '(' + j.start + '–' + j.end + ')').join(' → ') + '</b></span>' +
+      '<span class="labx-bound">Với xếp lịch, tham lam này <b>cho tối ưu</b> (đã chứng minh được).</span>';
+    if (!valid) {
+      bubble.innerHTML = 'Khoan đã — có việc có giờ kết thúc không sau giờ bắt đầu nên Thầy chưa xếp được.';
+      $('lab19Info').textContent = '';
+      result.innerHTML = '<b>Chưa kết luận được:</b> giờ việc chưa hợp lệ.';
+      return;
+    }
+    if (stepping) {
+      const lastStep = stepPos === run.steps.length - 1;
+      const job = step.job;
+      bubble.innerHTML = 'Xét việc <b>' + lab19JobName(job.idx) + ' (' + job.start + '–' + job.end + ')</b> — việc kết thúc sớm nhất trong số chưa xét. ' +
+        (step.take
+          ? (step.lastEndBefore === -Infinity
+            ? 'Chưa chọn việc nào nên <b>chọn ngay</b>: việc kết thúc sớm nhất để lại nhiều thời gian nhất cho các việc sau. '
+            : 'Nó bắt đầu lúc ' + job.start + ' ≥ giờ kết thúc ' + step.lastEndBefore + ' của việc đã chọn trước nên không trùng giờ — <b>chọn</b>. ')
+          : 'Nó bắt đầu lúc ' + job.start + ' &lt; giờ kết thúc ' + step.lastEndBefore + ' của việc đã chọn trước, tức là trùng giờ — <b>bỏ qua</b>, tham lam không quay lui đổi việc đã chọn. ') +
+        'Đã chọn <b>' + step.chosen.length + ' việc</b>' +
+        (step.chosen.length ? ' (' + step.chosen.map((i) => lab19JobName(i)).join(', ') + ')' : '') + '.' +
+        (lastStep ? ' <b>Xếp xong — đây là số việc tối đa!</b>' : '');
+      $('lab19Info').textContent = 'Bước ' + (stepPos + 1) + ' / ' + run.steps.length + ' (xét việc ' + lab19JobName(job.idx) + ')';
+      result.innerHTML = lastStep
+        ? '<b>Kết quả:</b> chọn được tối đa <b>' + run.count + ' việc</b>: ' + chosenNames + '.'
+        : 'Đã chọn <b>' + step.chosen.length + ' việc</b> — bấm <b>Bước tiếp</b>.';
+    } else {
+      bubble.innerHTML = 'Sắp xếp theo <b>giờ kết thúc tăng dần</b> (không phải giờ bắt đầu!) rồi chọn việc nào bắt đầu sau khi việc trước kết thúc: ' +
+        'chọn được <b>' + run.count + ' việc</b> (' + chosenNames + '), và đó là tối đa. Em sửa giờ các việc hoặc bấm <b>Chạy từng bước</b>.';
+      $('lab19Info').textContent = '';
+      result.innerHTML = '<b>Kết quả:</b> chọn được tối đa <b>' + run.count + ' việc</b>: ' + chosenNames + '.';
+    }
+  }
+}
+function lab19Changed() {
+  if (lab19Stepper) lab19Stepper.reset();
+  lab19Render();
+}
+function lab19Destroy() {
+  if (lab19Stepper) { lab19Stepper.destroy(); lab19Stepper = null; }
+}
+function lab19Init() {
+  if (!$('lab19Denoms')) return;
+  lab19Destroy();
+  lab19Stepper = makeLabStepper({
+    btn: $('lab19Step'), backBtn: $('lab19Back'), resetBtn: $('lab19Reset'),
+    total: () => (lab19Mode === 'coin'
+      ? lab19CoinSteps(lab19Denoms, lab19Amount).steps.length
+      : lab19ActivitySteps(lab19Jobs).steps.length),
+    onStep: (i) => lab19Render(i),
+    onReset: () => lab19Render(),
+  });
+  $('lab19AmountNum').value = lab19Amount;
+  document.querySelectorAll('#lab19Modes button').forEach((b) => {
+    b.addEventListener('click', () => { lab19Mode = b.dataset.mode; lab19Changed(); });
+  });
+  bindLabNum($('lab19AmountNum'), { min: 1, max: 99, get: () => lab19Amount, set: (v) => { lab19Amount = v; lab19Changed(); } });
+  $('lab19AddDenom').addEventListener('click', () => {
+    if (lab19Denoms.length < 6) {
+      let cand = 2;
+      while (lab19Denoms.indexOf(cand) !== -1) cand++;
+      lab19Denoms.push(cand);
+      lab19Changed();
+    }
+  });
+  const coinPreset = (denoms, amount) => () => {
+    lab19Denoms = denoms.slice(); lab19Amount = amount; lab19Mode = 'coin';
+    $('lab19AmountNum').value = amount; lab19Changed();
+  };
+  $('lab19PresetSample').addEventListener('click', coinPreset([50, 20, 10, 5, 1], 87));
+  $('lab19PresetCounter').addEventListener('click', coinPreset([1, 3, 4], 6));
+  $('lab19Preset25').addEventListener('click', coinPreset([25, 10, 5, 1], 30));
+  $('lab19AddJob').addEventListener('click', () => {
+    if (lab19Jobs.length < 7) { lab19Jobs.push([9, 11]); lab19Changed(); }
+  });
+  $('lab19PresetJobs').addEventListener('click', () => {
+    lab19Jobs = [[1, 4], [3, 5], [0, 6], [5, 7], [8, 9], [5, 9]]; lab19Changed();
+  });
+  $('lab19PresetTrap').addEventListener('click', () => {
+    lab19Jobs = [[1, 10], [2, 3], [3, 4]]; lab19Changed();
+  });
+  lab19Render();
+}
+
+/* ================= Bài 20: đệ quy + quay lui hoán vị ================= */
+let lab20N = 3;
+let lab20Stepper = null;
+
+function lab20LabHtml() {
+  return `
+    <div id="sec-lab20">
+      <h3>Thử thay đổi tham số</h3>
+      <p>Đổi <code>n</code> — số hoán vị và cây thử-quay lui cập nhật ngay, hoặc chạy từng bước để xem
+         <b>thử → đệ quy → hoàn tác</b> diễn ra thế nào ở từng nhánh.</p>
+      <section class="l15-lab" aria-label="Trải nghiệm quay lui liệt kê hoán vị">
+        <div class="l15-lab-top">
+          <div class="l15-badge">20</div>
+          <div>
+            <h4>Quay lui liệt kê mọi hoán vị của 1..n</h4>
+            <p>Xây dãy từng vị trí một, mỗi số dùng một lần nhờ mảng <code>used[]</code>: <b>thử</b> một số chưa dùng,
+               <b>đệ quy</b> đi tiếp, rồi <b>hoàn tác</b> (rút số ra, bỏ đánh dấu) để thử số khác.
+               Đủ <code>n</code> số là trường hợp cơ sở — in ra một hoán vị. Lab giới hạn <code>n ≤ 4</code>
+               (4! = 24 hoán vị) để cây vừa màn hình; bài giảng đã cảnh báo <code>n = 12</code> là gần 479 triệu trường hợp.</p>
+          </div>
+        </div>
+        <div class="l15-bubble-row">${labMiniHtml()}
+          <div class="l15-bubble" id="lab20Bubble" aria-live="polite"></div>
+        </div>
+        <div class="labx-params">
+          <label for="lab20NNum">n =</label>
+          <input type="number" id="lab20NNum" value="3" min="2" max="4" step="1" aria-label="Giá trị n">
+          <input type="range" id="lab20NRange" value="3" min="2" max="4" step="1" aria-label="Kéo để đổi n">
+          <span class="labx-formula" id="lab20Formula"></span>
+        </div>
+        <div class="labx-zone">
+          <div class="l15-arr-label">Dãy đang xây <span class="l15-hint">— ô trống là vị trí chưa chọn; used[i] = 1 nghĩa là số i đang nằm trong dãy</span></div>
+          <div class="l15-arr labz-arr" id="lab20Path"></div>
+          <div class="labz-chips" id="lab20Used"></div>
+          <div class="l15-arr-label labz-rowlabel">Cây thử-quay lui <span class="l15-hint">— mỗi nút là một dãy đang xây dở; cam đỏ là nhánh đang thử, xanh đậm là hoán vị đã sinh, mờ là nhánh đã quay lui xong</span></div>
+          <div class="labz-tree" id="lab20Tree"></div>
+          <div class="labz-chips" id="lab20Results"></div>
+        </div>
+        <div class="l15-step-bar">
+          <button class="btn primary" id="lab20Step" type="button">▶ Chạy từng bước</button>
+          <button class="btn" id="lab20Back" type="button" disabled>← Quay lại</button>
+          <button class="btn" id="lab20Reset" type="button" disabled>Làm lại</button>
+          <span class="l15-step-info" id="lab20Info"></span>
+        </div>
+        <div class="labx-result" id="lab20Result" aria-live="polite"></div>
+      </section>
+      <section class="l15-challenge">
+        <h4>Thử thách nhỏ trước khi sang phần trắc nghiệm và thực hành</h4>
+        <ol>
+          <li>Với <code>n = 3</code>, chạy tới khi sinh ra hoán vị <code>[1, 3, 2]</code>: trước đó Thầy đã hoàn tác những số nào, theo thứ tự nào?</li>
+          <li>Đặt <code>n = 4</code>: đoán trước số hoán vị và số bước thử-quay lui sẽ tăng thế nào so với <code>n = 3</code>, rồi kiểm chứng. Vì sao <code>n = 12</code> lại chạy không xong?</li>
+          <li>Nếu quên dòng hoàn tác <code>used[i] = 0</code> thì chương trình in ra mấy hoán vị với <code>n = 3</code>? Chạy từng bước và chỉ ra nhánh đầu tiên bị mất lựa chọn.</li>
+        </ol>
+      </section>
+    </div>`;
+}
+
+function lab20TreeNodes(n) {
+  /* Mọi dãy con không trùng lặp, liệt kê theo thứ tự DFS của quay lui. */
+  const nodes = [];
+  const path = [];
+  const used = new Array(n + 1).fill(false);
+  (function dfs() {
+    for (let i = 1; i <= n; i++) {
+      if (used[i]) continue;
+      used[i] = true;
+      path.push(i);
+      nodes.push(path.slice());
+      dfs();
+      path.pop();
+      used[i] = false;
+    }
+  })();
+  return nodes;
+}
+function lab20Render(stepPos) {
+  const run = lab20PermSteps(lab20N);
+  const stepping = stepPos !== undefined && stepPos >= 0;
+  const step = stepping ? run.steps[stepPos] : null;
+  $('lab20Formula').textContent = 'số hoán vị = ' + lab20N + '! = ' + run.fact + ' — độ phức tạp O(n!)';
+  const pathShown = stepping ? step.path : [];
+  const pathCells = [];
+  for (let i = 0; i < lab20N; i++) {
+    pathCells.push({
+      label: 'vị trí ' + (i + 1),
+      value: i < pathShown.length ? pathShown[i] : '·',
+      cls: i < pathShown.length
+        ? (stepping && i === pathShown.length - 1 && step.type === 'try' ? 'is-current' : 'is-seg')
+        : 'is-pending',
+      tag: stepping && step.type === 'result' && i === lab20N - 1 ? 'đủ n số!' : '',
+    });
+  }
+  $('lab20Path').innerHTML = labzRowHtml(pathCells);
+  const usedShown = stepping ? step.used : new Array(lab20N + 1).fill(false);
+  let usedHtml = '<span class="labz-chips-label">used[]:</span>';
+  for (let i = 1; i <= lab20N; i++) {
+    usedHtml += '<span class="laby-chip' + (usedShown[i] ? ' is-top' : '') + '">used[' + i + '] = ' + (usedShown[i] ? 1 : 0) + '</span>';
+  }
+  $('lab20Used').innerHTML = usedHtml;
+  const visitedSet = new Set(stepping ? step.visited : []);
+  const finishedSet = new Set(stepping ? step.finished : []);
+  const resultKeys = new Set((stepping ? step.results : run.results).map((r) => r.join('-')));
+  const currentKey = pathShown.join('-');
+  $('lab20Tree').innerHTML = lab20TreeNodes(lab20N).map((node) => {
+    const key = node.join('-');
+    let cls = 'labz-tnode';
+    let state = '';
+    if (!stepping) {
+      if (node.length === lab20N) { cls += ' is-result'; state = 'hoán vị'; }
+    } else if (key === currentKey && step.type !== 'back') {
+      cls += step.type === 'result' ? ' is-result is-current-node' : ' is-current-node';
+      state = step.type === 'result' ? '✓ vừa sinh' : 'đang thử';
+    } else if (step.type === 'back' && key === pathShown.concat(step.val).join('-')) {
+      cls += ' is-backtrack'; state = '↩ vừa hoàn tác';
+    } else if (currentKey && currentKey.indexOf(key + '-') === 0) {
+      cls += ' is-onpath'; state = 'trên đường đi';
+    } else if (resultKeys.has(key)) {
+      cls += ' is-result'; state = 'hoán vị';
+    } else if (finishedSet.has(key)) {
+      cls += ' is-finished'; state = 'đã quay lui';
+    } else if (visitedSet.has(key)) {
+      cls += ' is-onpath';
+    }
+    return '<div class="' + cls + '" style="margin-left:' + ((node.length - 1) * 26) + 'px">' +
+      '<span class="labz-tnode-box">[' + node.join(', ') + ']</span>' +
+      (state ? '<span class="labz-tnode-state">' + state + '</span>' : '') + '</div>';
+  }).join('');
+  const resultsShown = stepping ? step.results : run.results;
+  $('lab20Results').innerHTML = '<span class="labz-chips-label">Hoán vị đã sinh (' + resultsShown.length + ' / ' + run.fact + '):</span>' +
+    (resultsShown.length
+      ? resultsShown.map((r) => '<span class="laby-chip">' + r.join(' ') + '</span>').join('')
+      : '<span class="laby-chips-empty">(chưa sinh hoán vị nào)</span>');
+  const bubble = $('lab20Bubble');
+  const result = $('lab20Result');
+  if (stepping) {
+    const lastStep = stepPos === run.steps.length - 1;
+    if (step.type === 'try') {
+      bubble.innerHTML = '<b>Thử:</b> vị trí ' + step.path.length + ' chọn số <code>' + step.val + '</code> (chưa dùng) — đặt <code>used[' + step.val +
+        '] = 1</code>, dãy thành <code>[' + step.path.join(', ') + ']</code>, rồi đệ quy đi tiếp xây vị trí sau.';
+    } else if (step.type === 'result') {
+      bubble.innerHTML = '<b>Trường hợp cơ sở:</b> dãy đã đủ ' + lab20N + ' số <code>[' + step.path.join(', ') +
+        ']</code> — in ra hoán vị thứ <b>' + step.results.length + '</b> rồi quay lui thử nhánh khác. Không có điểm dừng này, đệ quy sẽ gọi mãi tới tràn ngăn xếp.';
+    } else {
+      bubble.innerHTML = '<b>Hoàn tác:</b> rút số <code>' + step.val + '</code> khỏi dãy, đặt lại <code>used[' + step.val +
+        '] = 0</code> để các nhánh sau còn dùng được số này. Dãy còn <code>[' + (step.path.join(', ') || 'rỗng') +
+        ']</code>. Quên hoàn tác là lỗi dễ gặp nhất: nhánh sau tưởng số đã dùng hết và mất lựa chọn.';
+    }
+    bubble.innerHTML += lastStep
+      ? ' <b>Quay lui về dãy rỗng — liệt kê đủ ' + run.fact + ' hoán vị, đúng ' + lab20N + '! = ' + run.fact + '!</b>' : '';
+    $('lab20Info').textContent = 'Bước ' + (stepPos + 1) + ' / ' + run.steps.length +
+      ' (' + (step.type === 'try' ? 'thử ' + step.val : step.type === 'result' ? 'sinh hoán vị' : 'hoàn tác ' + step.val) + ')';
+    result.innerHTML = lastStep
+      ? '<b>Kết quả:</b> ' + run.fact + ' hoán vị của 1..' + lab20N + ': ' + run.results.map((r) => '[' + r.join(', ') + ']').join(' ') + '.'
+      : 'Đã sinh <b>' + step.results.length + ' / ' + run.fact + ' hoán vị</b>, dãy đang xây <code>[' + (step.path.join(', ') || 'rỗng') + ']</code> — bấm <b>Bước tiếp</b>.';
+  } else {
+    bubble.innerHTML = 'Quay lui liệt kê <b>' + run.fact + ' hoán vị</b> của <code>1..' + lab20N + '</code> (' + lab20N + '! = ' + run.fact +
+      ') trong <b>' + run.steps.length + ' bước</b> thử/sinh/hoàn tác. Vì tại mỗi vị trí nó thử mọi số chưa dùng và hoàn tác sạch sẽ nên liệt kê đủ mà không sót. ' +
+      'Em đổi <code>n</code> hoặc bấm <b>Chạy từng bước</b> để đi theo từng nhánh của cây.';
+    $('lab20Info').textContent = '';
+    result.innerHTML = '<b>Kết quả:</b> ' + run.fact + ' hoán vị của 1..' + lab20N + ': ' +
+      run.results.map((r) => '[' + r.join(', ') + ']').join(' ') + '.';
+  }
+}
+function lab20SetN(v, fromSlider) {
+  lab20N = v;
+  if (!fromSlider) $('lab20NRange').value = v;
+  if (fromSlider) $('lab20NNum').value = v;
+  if (lab20Stepper) lab20Stepper.reset();
+  lab20Render();
+}
+function lab20Destroy() {
+  if (lab20Stepper) { lab20Stepper.destroy(); lab20Stepper = null; }
+}
+function lab20Init() {
+  if (!$('lab20Tree')) return;
+  lab20Destroy();
+  lab20Stepper = makeLabStepper({
+    btn: $('lab20Step'), backBtn: $('lab20Back'), resetBtn: $('lab20Reset'),
+    total: () => lab20PermSteps(lab20N).steps.length,
+    onStep: (i) => lab20Render(i),
+    onReset: () => lab20Render(),
+  });
+  $('lab20NNum').value = lab20N;
+  $('lab20NRange').value = lab20N;
+  bindLabNum($('lab20NNum'), { min: 2, max: 4, get: () => lab20N, set: (v) => lab20SetN(v, false) });
+  $('lab20NRange').addEventListener('input', function () { lab20SetN(parseInt(this.value, 10), true); });
+  lab20Render();
+}
+
+
+/* ================= Lab đợt 2 nhóm 2: Bài 24 / 25 / 26 / 30 =================
+   Cùng mẫu đợt 1 + đợt 2 nhóm 1: sửa tham số cập nhật ngay khi gõ không
+   mất focus (ô đang gõ không bị vẽ lại), Chạy từng bước / Bước tiếp /
+   Quay lại / Làm lại qua makeLabStepper, bong bóng Thầy giải thích từng
+   trạng thái, tông 6 màu trường qua biến CSS sẵn có, không CDN. */
+
+/* ================= Bài 24: knapsack 0/1 ================= */
+let lab24Items = [[2, 3], [3, 4], [4, 5]];
+let lab24W = 5;
+let lab24Stepper = null;
+
+function lab24LabHtml() {
+  return `
+    <div id="sec-lab24">
+      <h3>Thử thay đổi tham số</h3>
+      <p>Sửa trọng lượng, giá trị từng món và sức chứa <code>W</code> — bảng <code>dp</code> và đáp án cập nhật ngay,
+         hoặc chạy từng bước để xem từng ô so hai lựa chọn <b>lấy / không lấy</b> rồi truy vết món đã chọn.</p>
+      <section class="l15-lab" aria-label="Trải nghiệm knapsack 0/1">
+        <div class="l15-lab-top">
+          <div class="l15-badge">24</div>
+          <div>
+            <h4>Ba lô 0/1: mỗi món lấy hoặc không lấy, không lấy hai lần</h4>
+            <p><code>dp[i][w]</code> là giá trị lớn nhất khi xét <code>i</code> món đầu với sức chứa <code>w</code>:
+               <code>dp[i][w] = max(dp[i-1][w], dp[i-1][w-wi] + vi)</code> nếu món <code>i</code> vừa.
+               Bảng hai chiều ở đây để nhìn rõ hai lựa chọn; mã mẫu nén thành một chiều và duyệt sức chứa
+               <b>giảm dần</b> để một món không bị dùng hai lần.</p>
+          </div>
+        </div>
+        <div class="l15-bubble-row">${labMiniHtml()}
+          <div class="l15-bubble" id="lab24Bubble" aria-live="polite"></div>
+        </div>
+        <div class="labx-params">
+          <label for="lab24WNum">Sức chứa W =</label>
+          <input type="number" id="lab24WNum" value="5" min="1" max="10" step="1" aria-label="Sức chứa ba lô W">
+          <span class="labx-formula">dp[i][w] = max(không lấy, lấy) — O(n·W)</span>
+        </div>
+        <div class="labx-zone">
+          <div class="l15-arr-label">Các món <span class="l15-hint">— sửa nặng / giá trị ngay trong ô, dấu × để bớt món; món được chọn tô xanh đậm</span></div>
+          <div class="labz-jobs" id="lab24Items"></div>
+          <div class="l15-arr-tools">
+            <button class="l15-tool" id="lab24Add" type="button">+ Thêm món</button>
+            <button class="l15-tool" id="lab24Rand" type="button">🎲 Món ngẫu nhiên</button>
+            <button class="l15-tool" id="lab24PresetSample" type="button">Mẫu bài giảng: (2,3) (3,4) (4,5), W = 5</button>
+            <button class="l15-tool" id="lab24PresetLight" type="button">Mẫu: hai món nhẹ thắng một món nặng</button>
+          </div>
+          <div class="l15-arr-label labz-rowlabel">Bảng dp <span class="l15-hint">— hàng là số món đã xét, cột là sức chứa; ô cam đỏ đang điền, hai ô viền đứt là hai lựa chọn, đường xanh đậm là truy vết</span></div>
+          <div class="labw-table-wrap" id="lab24Table"></div>
+        </div>
+        <div class="l15-step-bar">
+          <button class="btn primary" id="lab24Step" type="button">▶ Chạy từng bước</button>
+          <button class="btn" id="lab24Back" type="button" disabled>← Quay lại</button>
+          <button class="btn" id="lab24Reset" type="button" disabled>Làm lại</button>
+          <span class="l15-step-info" id="lab24Info"></span>
+        </div>
+        <div class="labx-result" id="lab24Result" aria-live="polite"></div>
+      </section>
+      <section class="l15-challenge">
+        <h4>Thử thách nhỏ trước khi sang phần trắc nghiệm và thực hành</h4>
+        <ol>
+          <li>Ở mẫu bài giảng, tăng <code>W</code> lên 7 rồi 9: đáp án đổi thành mấy, lấy những món nào? Vì sao <code>W = 6</code> vẫn chỉ được 7?</li>
+          <li>Ở mẫu <b>hai món nhẹ</b>, món nặng nhất cũng giá cao nhất mà đáp án tối ưu lại không lấy nó. Tham lam lấy món giá cao nhất trước sai ở đâu?</li>
+          <li>Thêm một món nặng hơn cả <code>W</code>: hàng của món đó trong bảng <code>dp</code> trông thế nào, và vì sao trong mã một chiều vòng lặp <code>for (cap = W; cap &gt;= w[i]; cap--)</code> tự bỏ qua món này?</li>
+        </ol>
+      </section>
+    </div>`;
+}
+
+function lab24RenderItems(run, chosenShown, keepItems) {
+  const box = $('lab24Items');
+  if (keepItems) {
+    box.querySelectorAll('.labz-job-edit').forEach((row, i) => {
+      row.classList.toggle('labw-item-chosen', chosenShown.indexOf(i + 1) !== -1);
+    });
+    return;
+  }
+  box.innerHTML = '';
+  lab24Items.forEach((item, i) => {
+    const row = document.createElement('div');
+    row.className = 'labz-job-edit' + (chosenShown.indexOf(i + 1) !== -1 ? ' labw-item-chosen' : '');
+    row.innerHTML =
+      '<span class="labz-job-name">Món ' + (i + 1) + '</span>' +
+      '<label>nặng <input type="number" value="' + item[0] + '" min="1" max="10" aria-label="Trọng lượng món ' + (i + 1) + '"></label>' +
+      '<label>giá trị <input type="number" value="' + item[1] + '" min="1" max="20" aria-label="Giá trị món ' + (i + 1) + '"></label>' +
+      '<button type="button" class="l15-xoa" aria-label="Bớt món ' + (i + 1) + '" title="Bớt món này">×</button>';
+    const inputs = row.querySelectorAll('input');
+    inputs.forEach((input, k) => {
+      const lo = 1;
+      const hi = k === 0 ? 10 : 20;
+      input.addEventListener('input', () => {
+        const raw = input.value.trim();
+        if (!/^-?\d+$/.test(raw)) return; /* đang gõ dở: giữ cũ */
+        const v = parseInt(raw, 10);
+        if (v < lo || v > hi) return;
+        lab24Items[i][k] = v;
+        lab24Changed(true);
+      });
+      input.addEventListener('change', () => {
+        let v = parseInt(input.value, 10);
+        if (isNaN(v)) v = lab24Items[i][k];
+        lab24Items[i][k] = Math.max(lo, Math.min(hi, v));
+        lab24Changed(false);
+      });
+      input.addEventListener('keydown', (e) => { if (e.key === 'Enter') input.blur(); });
+    });
+    row.querySelector('.l15-xoa').addEventListener('click', () => {
+      if (lab24Items.length > 1) { lab24Items.splice(i, 1); lab24Changed(false); }
+    });
+    box.appendChild(row);
+  });
+}
+
+function lab24Render(stepPos, opts) {
+  const run = lab24KnapsackSteps(lab24Items, lab24W);
+  const n = lab24Items.length;
+  const stepping = stepPos !== undefined && stepPos >= 0;
+  const step = stepping ? run.steps[stepPos] : null;
+  const fillSteps = 1 + n * (lab24W + 1); /* bước init + điền ô; sau đó là truy vết */
+  const inTrace = stepping && stepPos >= fillSteps;
+  const chosenShown = !stepping ? run.chosen
+    : (inTrace ? step.chosenSoFar : []);
+  lab24RenderItems(run, chosenShown, !!(opts && opts.keepItems));
+
+  const traceSet = new Set((!stepping ? run.traceCells
+    : (inTrace ? step.traceShown : [])).map((c) => c[0] + ',' + c[1]));
+  let html = '<table class="labw-table" aria-label="Bảng dp knapsack"><thead><tr><th>dp[i][w]</th>';
+  for (let cap = 0; cap <= lab24W; cap++) html += '<th>w=' + cap + '</th>';
+  html += '</tr></thead><tbody>';
+  for (let i = 0; i <= n; i++) {
+    html += '<tr><th>' + (i === 0 ? '0 món' : 'Món ' + i + ' (' + lab24Items[i - 1][0] + ',' + lab24Items[i - 1][1] + ')') + '</th>';
+    for (let cap = 0; cap <= lab24W; cap++) {
+      const shown = !stepping || i === 0 ||
+        (1 + (i - 1) * (lab24W + 1) + cap) <= stepPos;
+      let cls = '';
+      if (!shown) cls = 'is-pending';
+      else if (stepping && step.type === 'cell' && step.i === i && step.cap === cap) cls = 'is-current';
+      else if (stepping && step.type === 'cell' && i === step.i - 1 &&
+        (cap === step.cap || (step.take !== null && cap === step.cap - step.wi))) cls = 'is-src';
+      else if (stepping && step.type === 'trace' && i === step.i && cap === step.capBefore) cls = 'is-current';
+      else if (traceSet.has(i + ',' + cap)) cls = 'is-trace';
+      if (!stepping && i === n && cap === lab24W) cls += ' is-final';
+      html += '<td class="' + cls + '">' + (shown ? run.dp[i][cap] : '?') + '</td>';
+    }
+    html += '</tr>';
+  }
+  html += '</tbody></table>';
+  $('lab24Table').innerHTML = html;
+
+  const bubble = $('lab24Bubble');
+  const result = $('lab24Result');
+  const chosenText = run.chosen.length
+    ? 'lấy ' + run.chosen.map((i) => 'món ' + i + ' (nặng ' + lab24Items[i - 1][0] +
+      ', giá trị ' + lab24Items[i - 1][1] + ')').join(' + ')
+    : 'không lấy món nào';
+  const finalText = '<b>Đáp án:</b> giá trị lớn nhất là <b>' + run.best + '</b> — ' + chosenText +
+    '; tổng nặng <b>' + run.totalW + ' / ' + lab24W + '</b>, tổng giá trị <b>' + run.totalV + '</b>.';
+  if (stepping) {
+    const lastStep = stepPos === run.steps.length - 1;
+    if (step.type === 'init') {
+      bubble.innerHTML = 'Chưa xét món nào thì giá trị bằng <code>0</code> ở mọi sức chứa: hàng <code>dp[0][w] = 0</code>. ' +
+        'Từ đây xét từng món một, mỗi ô chỉ cần hàng ngay phía trên — đó là lý do mã mẫu nén được thành một chiều.';
+      result.innerHTML = 'Hàng khởi tạo xong — bấm <b>Bước tiếp</b> để điền ô đầu tiên của món 1.';
+    } else if (step.type === 'cell') {
+      const takeText = step.take === null
+        ? 'Lấy món ' + step.i + ' thì <b>không vừa</b>: món nặng <code>' + step.wi + '</code> &gt; sức chứa <code>' + step.cap + '</code>.'
+        : 'Lấy món ' + step.i + ' được <code>dp[' + (step.i - 1) + '][' + (step.cap - step.wi) + '] + ' + step.vi +
+          ' = ' + (step.take - step.vi) + ' + ' + step.vi + ' = ' + step.take + '</code>.';
+      const why = step.choice === 'take'
+        ? 'Lấy <b>lớn hơn</b> nên chọn lấy: <code>dp[' + step.i + '][' + step.cap + '] = ' + step.value + '</code>.'
+        : (step.choice === 'tie'
+          ? 'Hai lựa chọn <b>bằng nhau</b> nên giữ không lấy cũng tối ưu: <code>dp[' + step.i + '][' + step.cap + '] = ' + step.value + '</code>.'
+          : 'Không lấy <b>lớn hơn hoặc bằng</b> nên giữ nguyên: <code>dp[' + step.i + '][' + step.cap + '] = ' + step.value + '</code>.');
+      bubble.innerHTML = 'Điền <code>dp[' + step.i + '][' + step.cap + ']</code> (xét ' + step.i + ' món đầu, sức chứa ' + step.cap + '). ' +
+        'Không lấy món ' + step.i + ' được <code>dp[' + (step.i - 1) + '][' + step.cap + '] = ' + step.skip + '</code>. ' +
+        takeText + ' ' + why;
+      result.innerHTML = 'Đã điền tới <code>dp[' + step.i + '][' + step.cap + '] = ' + step.value + '</code>' +
+        (stepPos === fillSteps - 1 ? ' — bảng đầy, bước sau Thầy <b>truy vết</b> món đã chọn từ ô cuối.' : ' — bấm <b>Bước tiếp</b>.');
+    } else {
+      bubble.innerHTML = 'Truy vết tại <code>dp[' + step.i + '][' + step.capBefore + '] = ' + step.value + '</code>: so với ô ngay trên ' +
+        '<code>dp[' + (step.i - 1) + '][' + step.capBefore + '] = ' + step.above + '</code>. ' +
+        (step.take
+          ? 'Hai ô <b>khác nhau</b> nên món ' + step.i + ' (nặng ' + step.wi + ', giá trị ' + step.vi + ') <b>đã được lấy</b>; ' +
+            'sức chứa còn lại <code>' + step.capBefore + ' − ' + step.wi + ' = ' + step.capAfter + '</code>, đi tiếp lên hàng trên.'
+          : 'Hai ô <b>bằng nhau</b> nên món ' + step.i + ' <b>không được lấy</b> trong cách tối ưu này; giữ nguyên sức chứa ' +
+            step.capAfter + ' và đi lên hàng trên.') +
+        (lastStep ? ' <b>Truy vết xong!</b>' : '');
+      result.innerHTML = lastStep ? finalText
+        : 'Đã xác định lấy: <b>' + (step.chosenSoFar.length ? step.chosenSoFar.map((i) => 'món ' + i).join(', ') : '(chưa món nào)') + '</b>.';
+    }
+    $('lab24Info').textContent = 'Bước ' + (stepPos + 1) + ' / ' + run.steps.length +
+      (step.type === 'init' ? ' (khởi tạo hàng 0)'
+        : step.type === 'cell' ? ' (điền dp[' + step.i + '][' + step.cap + '])'
+          : ' (truy vết món ' + step.i + ')');
+  } else {
+    $('lab24Info').textContent = '';
+    bubble.innerHTML = 'Với <code>W = ' + lab24W + '</code>, giá trị lớn nhất là <code>dp[' + n + '][' + lab24W + '] = ' + run.best +
+      '</code>: ' + chosenText + ' (tổng nặng ' + run.totalW + '). Đường xanh đậm là truy vết từ ô cuối ngược lên. ' +
+      'Em sửa món, đổi <code>W</code>, hoặc bấm <b>Chạy từng bước</b> để xem từng ô chọn lấy hay không lấy.';
+    result.innerHTML = finalText;
+  }
+}
+function lab24Changed(keepItems) {
+  if (lab24Stepper) lab24Stepper.reset();
+  lab24Render(undefined, { keepItems: !!keepItems });
+}
+function lab24Destroy() {
+  if (lab24Stepper) { lab24Stepper.destroy(); lab24Stepper = null; }
+}
+function lab24Init() {
+  if (!$('lab24Table')) return;
+  lab24Destroy();
+  lab24Stepper = makeLabStepper({
+    btn: $('lab24Step'), backBtn: $('lab24Back'), resetBtn: $('lab24Reset'),
+    total: () => lab24KnapsackSteps(lab24Items, lab24W).steps.length,
+    onStep: (i) => lab24Render(i),
+    onReset: () => lab24Render(),
+  });
+  $('lab24WNum').value = lab24W;
+  bindLabNum($('lab24WNum'), {
+    min: 1, max: 10, get: () => lab24W,
+    set: (v) => { lab24W = v; lab24Changed(false); },
+  });
+  $('lab24Add').addEventListener('click', () => {
+    if (lab24Items.length < 6) {
+      lab24Items.push([1 + Math.floor(Math.random() * 5), 1 + Math.floor(Math.random() * 9)]);
+      lab24Changed(false);
+    }
+  });
+  $('lab24Rand').addEventListener('click', () => {
+    lab24Items = Array.from({ length: 4 }, () => [
+      1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 12)]);
+    lab24W = 8;
+    $('lab24WNum').value = lab24W;
+    lab24Changed(false);
+  });
+  $('lab24PresetSample').addEventListener('click', () => {
+    lab24Items = [[2, 3], [3, 4], [4, 5]]; lab24W = 5;
+    $('lab24WNum').value = lab24W; lab24Changed(false);
+  });
+  $('lab24PresetLight').addEventListener('click', () => {
+    lab24Items = [[4, 9], [3, 7], [3, 7]]; lab24W = 6;
+    $('lab24WNum').value = lab24W; lab24Changed(false);
+  });
+  lab24Render();
+}
+
+/* ================= Bài 25: LIS ================= */
+let lab25Arr = [10, 9, 2, 5, 3, 7];
+let lab25Mode = 'dp';
+let lab25Stepper = null;
+
+function lab25LabHtml() {
+  return `
+    <div id="sec-lab25">
+      <h3>Thử thay đổi tham số</h3>
+      <p>Sửa từng ô của mảng — độ dài dãy con tăng dài nhất (LIS) cập nhật ngay, hoặc chạy từng bước theo
+         cách <code>dp[i]</code> <code>O(n²)</code> hay cách nhanh mảng <code>d</code> + <code>lower_bound</code> <code>O(n log n)</code> của bài giảng.</p>
+      <section class="l15-lab" aria-label="Trải nghiệm dãy con tăng dài nhất">
+        <div class="l15-lab-top">
+          <div class="l15-badge">25</div>
+          <div>
+            <h4>Dãy con tăng dài nhất: giữ thứ tự, được bỏ qua số ở giữa</h4>
+            <p><code>dp[i]</code> là độ dài dãy tăng dài nhất <b>kết thúc đúng tại i</b>:
+               <code>dp[i] = 1 + max{dp[j] : j &lt; i, a[j] &lt; a[i]}</code> (tăng nghiêm ngặt).
+               Cách nhanh giữ mảng <code>d</code> với <code>d[k]</code> là số kết thúc nhỏ nhất của dãy tăng dài <code>k+1</code>;
+               <code>d</code> cho đúng độ dài nhưng <b>chưa chắc là một dãy con thật</b>, nên dãy tô xanh đậm luôn lấy từ truy vết <code>dp</code>.</p>
+          </div>
+        </div>
+        <div class="l15-bubble-row">${labMiniHtml()}
+          <div class="l15-bubble" id="lab25Bubble" aria-live="polite"></div>
+        </div>
+        <div class="labx-params">
+          <span class="laby-param-label">Cách tính:</span>
+          <div class="laby-seg" id="lab25Modes" role="group" aria-label="Chọn cách dp hay mảng d">
+            <button type="button" data-mode="dp">dp[i] — O(n²)</button>
+            <button type="button" data-mode="d">Mảng d + lower_bound — O(n log n)</button>
+          </div>
+          <span class="labx-formula" id="lab25Formula"></span>
+        </div>
+        <div class="labx-zone">
+          <div class="l15-arr-label">Mảng a <span class="l15-hint">— bấm vào ô để sửa số, dấu × để bớt phần tử; một LIS thật tô xanh đậm</span></div>
+          <div class="l15-arr labz-arr" id="lab25Arr"></div>
+          <div class="l15-arr-label labz-rowlabel" id="lab25Row2Label"></div>
+          <div class="l15-arr labz-arr" id="lab25Row2"></div>
+          <div class="l15-arr-tools">
+            <button class="l15-tool" id="lab25Add" type="button">+ Thêm phần tử</button>
+            <button class="l15-tool" id="lab25Rand" type="button">🎲 Mảng ngẫu nhiên</button>
+            <button class="l15-tool" id="lab25PresetSample" type="button">Mẫu bài giảng: [10, 9, 2, 5, 3, 7]</button>
+            <button class="l15-tool" id="lab25PresetTrap" type="button">Mẫu: d không phải dãy con [2, 3, 1]</button>
+            <button class="l15-tool" id="lab25PresetDup" type="button">Mẫu số trùng: [1, 2, 2, 3]</button>
+          </div>
+        </div>
+        <div class="l15-step-bar">
+          <button class="btn primary" id="lab25Step" type="button">▶ Chạy từng bước</button>
+          <button class="btn" id="lab25Back" type="button" disabled>← Quay lại</button>
+          <button class="btn" id="lab25Reset" type="button" disabled>Làm lại</button>
+          <span class="l15-step-info" id="lab25Info"></span>
+        </div>
+        <div class="labx-result" id="lab25Result" aria-live="polite"></div>
+      </section>
+      <section class="l15-challenge">
+        <h4>Thử thách nhỏ trước khi sang phần trắc nghiệm và thực hành</h4>
+        <ol>
+          <li>Ở mẫu <b>d không phải dãy con</b> [2, 3, 1], chạy cách mảng <code>d</code>: <code>d</code> cuối cùng là gì, vì sao nó không phải dãy con của mảng gốc mà độ dài vẫn đúng?</li>
+          <li>Ở mẫu số trùng [1, 2, 2, 3], LIS tăng nghiêm ngặt dài mấy? Nếu đề cho phép bằng nhau (dãy không giảm) thì đáp án mấy, và phải đổi <code>lower_bound</code> thành gì?</li>
+          <li>Tạo một mảng giảm dần hoàn toàn: <code>dp[i]</code> và mảng <code>d</code> trông thế nào, độ dài LIS bằng mấy?</li>
+        </ol>
+      </section>
+    </div>`;
+}
+
+function lab25Render(stepPos, opts) {
+  const run = lab25LisSteps(lab25Arr, lab25Mode);
+  const n = lab25Arr.length;
+  const stepping = stepPos !== undefined && stepPos >= 0;
+  const step = stepping ? run.steps[stepPos] : null;
+  const isD = lab25Mode === 'd';
+  const lastStep = stepping && stepPos === run.steps.length - 1;
+  labzSegSync('lab25Modes', 'mode', lab25Mode);
+  $('lab25Formula').textContent = isD
+    ? 'pos = lower_bound(d, x); thay d[pos] = x hoặc thêm vào cuối'
+    : 'dp[i] = 1 + max{dp[j] : j < i, a[j] < a[i]}';
+  $('lab25Row2Label').innerHTML = isD
+    ? 'Mảng d <span class="l15-hint">— d[k] là số kết thúc nhỏ nhất của dãy tăng dài k+1; độ dài d là đáp án</span>'
+    : 'Bảng dp <span class="l15-hint">— dp[i] là độ dài dãy tăng dài nhất kết thúc đúng tại a[i]</span>';
+
+  labzRenderEditable($('lab25Arr'), lab25Arr, {
+    min: -99, max: 99, disabled: stepping, keepArr: !!(opts && opts.keepArr),
+    cell: (i) => {
+      let cls = '';
+      let tag = '';
+      if (stepping && step.i === i) { cls = 'is-current'; tag = isD ? 'x đang xét' : 'đang tính dp'; }
+      else if (stepping && !isD && step.bestJ === i) { cls = 'labw-cell-chosen'; tag = 'nối sau đây'; }
+      else if (stepping && !isD && step.candidates.indexOf(i) !== -1) { cls = 'is-seg'; tag = 'nối được'; }
+      else if ((!stepping || lastStep) && run.seqIdx.indexOf(i) !== -1) { cls = 'labw-cell-chosen'; tag = 'trong LIS'; }
+      return { label: 'a[' + i + ']', aria: 'Phần tử a[' + i + ']', cls, tag };
+    },
+    onChange: (keep) => { if (lab25Stepper) lab25Stepper.reset(); lab25Render(undefined, { keepArr: keep }); },
+    onRemove: (i) => { if (lab25Arr.length > 2) { lab25Arr.splice(i, 1); lab25Changed(); } },
+  });
+
+  if (!isD) {
+    const shown = stepping ? step.i : n - 1;
+    $('lab25Row2').innerHTML = labzRowHtml(lab25Arr.map((v, i) => ({
+      label: 'dp[' + i + ']',
+      value: i <= shown ? run.dp[i] : '?',
+      cls: i > shown ? 'is-pending'
+        : (stepping && i === step.i ? 'is-current'
+          : ((!stepping || lastStep) && run.seqIdx.indexOf(i) !== -1 ? 'is-done' : '')),
+      tag: stepping && i === step.i ? 'vừa tính' : '',
+    })));
+  } else {
+    const dShown = stepping ? step.dAfter : run.dFinal;
+    $('lab25Row2').innerHTML = dShown.length
+      ? labzRowHtml(dShown.map((v, k) => ({
+        label: 'd[' + k + ']', value: v,
+        cls: stepping && k === step.pos ? 'is-current' : '',
+        tag: stepping && k === step.pos ? (step.replaced === null ? 'thêm cuối' : 'vừa thay') : 'dài ' + (k + 1),
+      })))
+      : '<span class="laby-chips-empty">(d đang rỗng)</span>';
+  }
+
+  const bubble = $('lab25Bubble');
+  const result = $('lab25Result');
+  const finalText = '<b>Đáp án:</b> độ dài LIS là <b>' + run.length + '</b>, một dãy đạt độ dài đó là <b>[' +
+    run.seq.join(', ') + ']</b> (tô xanh đậm trên mảng gốc)' +
+    (isD ? '; mảng <code>d</code> cuối cùng là [' + run.dFinal.join(', ') + '] — độ dài ' + run.dFinal.length +
+      ' khớp đáp án, nhưng bản thân <code>d</code> chưa chắc là dãy con thật.' : '.');
+  if (stepping) {
+    if (!isD) {
+      const candText = step.candidates.length
+        ? 'Nối được sau ' + step.candidates.map((j) => '<code>a[' + j + ']=' + lab25Arr[j] + '</code> (dp=' + run.dp[j] + ')').join(', ') +
+          '; tốt nhất là nối sau <code>a[' + step.bestJ + ']=' + lab25Arr[step.bestJ] + '</code> nên <code>dp[' + step.i + '] = ' +
+          run.dp[step.bestJ] + ' + 1 = ' + run.dp[step.i] + '</code>.'
+        : 'Không có <code>j &lt; ' + step.i + '</code> nào với <code>a[j] &lt; ' + lab25Arr[step.i] + '</code>, nên dãy kết thúc tại đây chỉ gồm mình nó: <code>dp[' + step.i + '] = 1</code>.';
+      bubble.innerHTML = 'Tính <code>dp[' + step.i + ']</code> cho <code>a[' + step.i + '] = ' + lab25Arr[step.i] + '</code>: nhìn lại mọi vị trí trước. ' +
+        candText + (lastStep ? ' <b>Xong!</b> Đáp án là <code>max dp[i] = ' + run.length + '</code>, truy vết ngược theo vị trí đã nối cho dãy [' + run.seq.join(', ') + '].' : '');
+      result.innerHTML = lastStep ? finalText
+        : 'Đã tính tới <code>dp[' + step.i + '] = ' + run.dp[step.i] + '</code>; độ dài tốt nhất tới đây là <b>' +
+          Math.max.apply(null, run.dp.slice(0, step.i + 1)) + '</b>.';
+    } else {
+      bubble.innerHTML = 'Xét <code>x = a[' + step.i + '] = ' + step.x + '</code>: <code>lower_bound</code> tìm vị trí đầu tiên trong <code>d</code> lớn hơn hoặc bằng <code>' + step.x + '</code>. ' +
+        (step.replaced === null
+          ? '<code>' + step.x + '</code> lớn hơn mọi số trong <code>d</code> nên <b>thêm vào cuối</b>: dãy tăng dài nhất dài thêm một, <code>d = [' + step.dAfter.join(', ') + ']</code>.'
+          : 'Vị trí đó là <code>d[' + step.pos + '] = ' + step.replaced + '</code>, <b>thay bằng ' + step.x + '</b>: số kết thúc nhỏ hơn thì dễ nối tiếp hơn, <code>d = [' + step.dAfter.join(', ') + ']</code>.') +
+        (lastStep ? ' <b>Xong!</b> Độ dài <code>d</code> là ' + run.dFinal.length + ', đúng độ dài LIS. Nhớ: <code>d</code> chưa chắc là dãy con thật — dãy tô xanh đậm [' + run.seq.join(', ') + '] mới là một LIS thật (truy vết từ <code>dp</code>).' : '');
+      result.innerHTML = lastStep ? finalText
+        : 'Sau khi xét <code>x = ' + step.x + '</code>: <code>d = [' + step.dAfter.join(', ') + ']</code>, độ dài hiện tại <b>' + step.dAfter.length + '</b>.';
+    }
+    $('lab25Info').textContent = 'Bước ' + (stepPos + 1) + ' / ' + run.steps.length +
+      ' (' + (isD ? 'xét x = a[' + step.i + ']' : 'tính dp[' + step.i + ']') + ')';
+  } else {
+    $('lab25Info').textContent = '';
+    bubble.innerHTML = 'Dãy [' + lab25Arr.join(', ') + '] có LIS dài <b>' + run.length + '</b>, ví dụ [' + run.seq.join(', ') + '] (tô xanh đậm). ' +
+      (isD
+        ? 'Mảng <code>d</code> cuối cùng là [' + run.dFinal.join(', ') + ']: độ dài đúng, nhưng đừng vội coi <code>d</code> là dãy con thật. '
+        : 'Bảng <code>dp = [' + run.dp.join(', ') + ']</code>, đáp án là giá trị lớn nhất trong bảng. ') +
+      'Em sửa mảng, đổi cách tính, hoặc bấm <b>Chạy từng bước</b>.';
+    result.innerHTML = finalText;
+  }
+}
+function lab25Changed() {
+  if (lab25Stepper) lab25Stepper.reset();
+  lab25Render();
+}
+function lab25Destroy() {
+  if (lab25Stepper) { lab25Stepper.destroy(); lab25Stepper = null; }
+}
+function lab25Init() {
+  if (!$('lab25Arr')) return;
+  lab25Destroy();
+  lab25Stepper = makeLabStepper({
+    btn: $('lab25Step'), backBtn: $('lab25Back'), resetBtn: $('lab25Reset'),
+    total: () => lab25LisSteps(lab25Arr, lab25Mode).steps.length,
+    onStep: (i) => lab25Render(i),
+    onReset: () => lab25Render(),
+  });
+  document.querySelectorAll('#lab25Modes button').forEach((b) => {
+    b.addEventListener('click', () => { lab25Mode = b.dataset.mode; lab25Changed(); });
+  });
+  $('lab25Add').addEventListener('click', () => {
+    if (lab25Arr.length < 9) { lab25Arr.push(Math.floor(Math.random() * 15)); lab25Changed(); }
+  });
+  $('lab25Rand').addEventListener('click', () => {
+    lab25Arr = Array.from({ length: 7 }, () => Math.floor(Math.random() * 16));
+    lab25Changed();
+  });
+  $('lab25PresetSample').addEventListener('click', () => { lab25Arr = [10, 9, 2, 5, 3, 7]; lab25Changed(); });
+  $('lab25PresetTrap').addEventListener('click', () => { lab25Arr = [2, 3, 1]; lab25Mode = 'd'; lab25Changed(); });
+  $('lab25PresetDup').addEventListener('click', () => { lab25Arr = [1, 2, 2, 3]; lab25Changed(); });
+  lab25Render();
+}
+
+/* ================= Bài 26: DP trên lưới ================= */
+let lab26Rows = 3;
+let lab26Cols = 3;
+let lab26Blocked = [[false, false, false], [false, true, false], [false, false, false]];
+let lab26Stepper = null;
+
+function lab26LabHtml() {
+  return `
+    <div id="sec-lab26">
+      <h3>Thử thay đổi tham số</h3>
+      <p>Đổi kích thước lưới, bấm vào ô để đặt/gỡ chướng ngại — số đường cập nhật ngay, hoặc chạy từng bước
+         để xem bảng điền theo hàng và truy vết một đường đi từ đích ngược về điểm bắt đầu.</p>
+      <section class="l15-lab" aria-label="Trải nghiệm DP trên lưới">
+        <div class="l15-lab-top">
+          <div class="l15-badge">26</div>
+          <div>
+            <h4>Đếm đường trên lưới: mỗi ô bằng ô trên cộng ô trái</h4>
+            <p>Chỉ đi <b>xuống</b> hoặc <b>sang phải</b> từ góc trên-trái tới góc dưới-phải.
+               <code>dp[i][j]</code> là số đường tới ô <code>(i, j)</code>: bước cuối chỉ từ ô trên xuống hoặc ô trái sang nên
+               <code>dp[i][j] = dp[i-1][j] + dp[i][j-1]</code>. Ô chặn có <code>dp = 0</code>, điền theo hàng tăng dần, cột tăng dần
+               vì ô trên và ô trái phải được tính trước. Số đường tăng rất nhanh nên mã mẫu dùng <code>long long</code>.</p>
+          </div>
+        </div>
+        <div class="l15-bubble-row">${labMiniHtml()}
+          <div class="l15-bubble" id="lab26Bubble" aria-live="polite"></div>
+        </div>
+        <div class="labx-params">
+          <label for="lab26RowsNum">Số hàng</label>
+          <input type="number" id="lab26RowsNum" value="3" min="2" max="6" step="1" aria-label="Số hàng của lưới">
+          <label for="lab26ColsNum">Số cột</label>
+          <input type="number" id="lab26ColsNum" value="3" min="2" max="6" step="1" aria-label="Số cột của lưới">
+          <span class="labx-formula">dp[i][j] = trên + trái; ô chặn = 0</span>
+        </div>
+        <div class="labx-zone">
+          <div class="l15-arr-label">Lưới dp <span class="l15-hint">— bấm vào ô để đặt/gỡ chướng ngại (✕); đường đi truy vết tô xanh đậm</span></div>
+          <div class="laby-grid-wrap"><div class="laby-grid labw-grid" id="lab26Grid"></div></div>
+          <div class="l15-arr-tools">
+            <button class="l15-tool" id="lab26PresetSample" type="button">Mẫu bài giảng: 3×3 chặn ô giữa</button>
+            <button class="l15-tool" id="lab26PresetEmpty" type="button">Mẫu: lưới trống 4×4</button>
+            <button class="l15-tool" id="lab26PresetWall" type="button">Mẫu: tường chắn hết đường</button>
+            <button class="l15-tool" id="lab26Rand" type="button">🎲 Chướng ngại ngẫu nhiên</button>
+          </div>
+        </div>
+        <div class="l15-step-bar">
+          <button class="btn primary" id="lab26Step" type="button">▶ Chạy từng bước</button>
+          <button class="btn" id="lab26Back" type="button" disabled>← Quay lại</button>
+          <button class="btn" id="lab26Reset" type="button" disabled>Làm lại</button>
+          <span class="l15-step-info" id="lab26Info"></span>
+        </div>
+        <div class="labx-result" id="lab26Result" aria-live="polite"></div>
+      </section>
+      <section class="l15-challenge">
+        <h4>Thử thách nhỏ trước khi sang phần trắc nghiệm và thực hành</h4>
+        <ol>
+          <li>Ở lưới trống 4×4 đáp án là 20 đường. Giải thích bằng cách chọn vị trí các bước xuống trong tổng số bước, rồi kiểm chứng lưới trống 3×3 cho 6 đường như bài giảng.</li>
+          <li>Đặt chướng ngại ngay ô bắt đầu hoặc ô đích: đáp án thành mấy, vì sao? Đặt chướng ngại ở hàng đầu tiên thì các ô phía sau nó trên cùng hàng có <code>dp</code> bằng mấy?</li>
+          <li>Ở mẫu <b>tường chắn hết đường</b>, gỡ một ô tường duy nhất: số đường thành mấy? Vì sao mọi đường đi đều buộc phải qua ô vừa gỡ?</li>
+        </ol>
+      </section>
+    </div>`;
+}
+
+function lab26Resize(rows, cols) {
+  const next = [];
+  for (let i = 0; i < rows; i++) {
+    next.push([]);
+    for (let j = 0; j < cols; j++) {
+      next[i].push(!!(lab26Blocked[i] && lab26Blocked[i][j]));
+    }
+  }
+  lab26Rows = rows;
+  lab26Cols = cols;
+  lab26Blocked = next;
+}
+
+function lab26Render(stepPos) {
+  const run = lab26GridSteps(lab26Blocked);
+  const R = lab26Rows;
+  const C = lab26Cols;
+  const stepping = stepPos !== undefined && stepPos >= 0;
+  const step = stepping ? run.steps[stepPos] : null;
+  const fillSteps = R * C;
+  const inTrace = stepping && stepPos >= fillSteps;
+  const pathSet = new Set((!stepping ? run.path
+    : (inTrace ? step.pathShown : [])).map((p) => p[0] + ',' + p[1]));
+
+  const grid = $('lab26Grid');
+  grid.style.setProperty('--laby-cols', C);
+  grid.innerHTML = '';
+  for (let i = 0; i < R; i++) {
+    for (let j = 0; j < C; j++) {
+      const blocked = lab26Blocked[i][j];
+      const shown = !stepping || (i * C + j) <= stepPos || inTrace;
+      const cell = document.createElement('button');
+      cell.type = 'button';
+      let cls = 'laby-cell labw-cell' + (blocked ? ' is-blocked' : ' is-land');
+      if (stepping && !inTrace && step.i === i && step.j === j) cls += ' is-current';
+      else if (stepping && !inTrace && step.type === 'cell' &&
+        ((i === step.i - 1 && j === step.j) || (i === step.i && j === step.j - 1))) cls += ' is-src';
+      else if (pathSet.has(i + ',' + j)) cls += ' is-path';
+      if (!shown) cls += ' is-pending';
+      if (i === 0 && j === 0) cls += ' is-start';
+      if (i === R - 1 && j === C - 1) cls += ' is-goal';
+      cell.className = cls;
+      const tag = i === 0 && j === 0 ? 'bắt đầu' : (i === R - 1 && j === C - 1 ? 'đích' : '');
+      cell.innerHTML = '<b>' + (blocked ? '✕' : (shown ? run.dp[i][j] : '?')) + '</b>' +
+        (tag ? '<small>' + tag + '</small>' : '');
+      cell.setAttribute('aria-label', 'Ô (' + i + ', ' + j + ')' +
+        (blocked ? ' đang bị chặn, bấm để gỡ' : ', dp = ' + run.dp[i][j] + ', bấm để đặt chướng ngại'));
+      cell.addEventListener('click', () => {
+        lab26Blocked[i][j] = !lab26Blocked[i][j];
+        lab26Changed();
+      });
+      grid.appendChild(cell);
+    }
+  }
+
+  const bubble = $('lab26Bubble');
+  const result = $('lab26Result');
+  const pathText = run.path.map((p) => '(' + p[0] + ',' + p[1] + ')').join(' → ');
+  const finalText = run.total > 0
+    ? '<b>Đáp án:</b> có <b>' + run.total + ' đường</b> từ (0,0) tới (' + (R - 1) + ',' + (C - 1) +
+      '). Một đường đi (tô xanh đậm): <b>' + pathText + '</b>.'
+    : '<b>Đáp án:</b> <b>0 đường</b> — chướng ngại đã chắn hết mọi lối đi xuống/phải từ (0,0) tới (' +
+      (R - 1) + ',' + (C - 1) + ').';
+  if (stepping) {
+    const lastStep = stepPos === run.steps.length - 1;
+    if (step.type === 'start') {
+      bubble.innerHTML = 'Ô bắt đầu <code>dp[0][0] = 1</code>: có đúng một cách đứng ở đó mà chưa đi đâu. ' +
+        'Mọi ô khác sẽ cộng số đường từ ô trên và ô trái.';
+      result.innerHTML = 'Đã đặt <code>dp[0][0] = 1</code> — bấm <b>Bước tiếp</b>.';
+    } else if (step.type === 'blocked') {
+      bubble.innerHTML = 'Ô <code>(' + step.i + ',' + step.j + ')</code> bị chặn nên <code>dp[' + step.i + '][' + step.j + '] = 0</code>: ' +
+        'không đường nào đi qua tường được. Quên đặt 0 ở đây là đường đi xuyên qua tường — lỗi bài giảng đã nhắc.' +
+        (step.i === 0 && step.j === 0 ? ' Chặn ngay ô bắt đầu thì mọi ô còn lại cũng bằng 0.' : '') +
+        (step.i === R - 1 && step.j === C - 1 ? ' Chặn ngay ô đích thì đáp án là 0 đường.' : '');
+      result.innerHTML = 'Ô (' + step.i + ',' + step.j + ') bị chặn: <code>dp = 0</code>.';
+    } else if (step.type === 'cell') {
+      const upText = step.up === null ? 'không có ô trên (hàng đầu, chỉ đi thẳng sang phải)'
+        : 'ô trên <code>dp[' + (step.i - 1) + '][' + step.j + '] = ' + step.up + '</code>';
+      const leftText = step.left === null ? 'không có ô trái (cột đầu, chỉ đi thẳng xuống)'
+        : 'ô trái <code>dp[' + step.i + '][' + (step.j - 1) + '] = ' + step.left + '</code>';
+      bubble.innerHTML = 'Điền <code>dp[' + step.i + '][' + step.j + ']</code>: ' + upText + ' cộng ' + leftText +
+        ' bằng <code>' + (step.up || 0) + ' + ' + (step.left || 0) + ' = ' + step.value + '</code> đường tới ô này.' +
+        (stepPos === fillSteps - 1 && run.total > 0 ? ' Bảng đầy — bước sau Thầy <b>truy vết một đường đi</b> từ đích ngược về.' : '') +
+        (stepPos === fillSteps - 1 && run.total === 0 ? ' Ô đích bằng 0: không còn đường nào.' : '');
+      result.innerHTML = stepPos === fillSteps - 1 ? finalText
+        : 'Đã điền tới ô (' + step.i + ',' + step.j + '): <code>dp = ' + step.value + '</code>.';
+    } else {
+      bubble.innerHTML = 'Truy vết ngược từ đích: đang ở ô <code>(' + step.i + ',' + step.j + ')</code> với <code>dp = ' + run.dp[step.i][step.j] + '</code>. ' +
+        (step.i === 0 && step.j === 0
+          ? '<b>Về tới điểm bắt đầu!</b> Đọc ngược lại là một đường đi hợp lệ chỉ xuống/phải.'
+          : 'Ô này tới được từ ô trên hoặc ô trái có <code>dp &gt; 0</code>, Thầy lùi về ô đó (ưu tiên ô trên) và đi tiếp.');
+      result.innerHTML = lastStep ? finalText
+        : 'Đường truy vết đã lùi được <b>' + step.pathShown.length + ' ô</b> từ đích.';
+    }
+    $('lab26Info').textContent = 'Bước ' + (stepPos + 1) + ' / ' + run.steps.length +
+      (inTrace ? ' (truy vết đường đi)' : ' (điền ô (' + step.i + ',' + step.j + '))');
+  } else {
+    $('lab26Info').textContent = '';
+    bubble.innerHTML = run.total > 0
+      ? 'Lưới ' + R + '×' + C + ' này có <b>' + run.total + ' đường</b> từ (0,0) tới (' + (R - 1) + ',' + (C - 1) +
+        '); một đường tô xanh đậm là ' + pathText + '. Em bấm ô để đặt/gỡ chướng ngại, đổi kích thước, hoặc bấm <b>Chạy từng bước</b>.'
+      : 'Lưới ' + R + '×' + C + ' này có <b>0 đường</b>: chướng ngại chắn hết lối đi. Em gỡ bớt một ô tường hoặc bấm <b>Chạy từng bước</b> để xem số 0 lan ra sao.';
+    result.innerHTML = finalText;
+  }
+}
+function lab26Changed() {
+  if (lab26Stepper) lab26Stepper.reset();
+  lab26Render();
+}
+function lab26Destroy() {
+  if (lab26Stepper) { lab26Stepper.destroy(); lab26Stepper = null; }
+}
+function lab26Init() {
+  if (!$('lab26Grid')) return;
+  lab26Destroy();
+  lab26Stepper = makeLabStepper({
+    btn: $('lab26Step'), backBtn: $('lab26Back'), resetBtn: $('lab26Reset'),
+    total: () => lab26GridSteps(lab26Blocked).steps.length,
+    onStep: (i) => lab26Render(i),
+    onReset: () => lab26Render(),
+  });
+  $('lab26RowsNum').value = lab26Rows;
+  $('lab26ColsNum').value = lab26Cols;
+  bindLabNum($('lab26RowsNum'), {
+    min: 2, max: 6, get: () => lab26Rows,
+    set: (v) => { lab26Resize(v, lab26Cols); lab26Changed(); },
+  });
+  bindLabNum($('lab26ColsNum'), {
+    min: 2, max: 6, get: () => lab26Cols,
+    set: (v) => { lab26Resize(lab26Rows, v); lab26Changed(); },
+  });
+  const preset = (rows, cols, blockedCells) => () => {
+    lab26Blocked = Array.from({ length: rows }, () => new Array(cols).fill(false));
+    lab26Rows = rows;
+    lab26Cols = cols;
+    for (const p of blockedCells) lab26Blocked[p[0]][p[1]] = true;
+    $('lab26RowsNum').value = rows;
+    $('lab26ColsNum').value = cols;
+    lab26Changed();
+  };
+  $('lab26PresetSample').addEventListener('click', preset(3, 3, [[1, 1]]));
+  $('lab26PresetEmpty').addEventListener('click', preset(4, 4, []));
+  $('lab26PresetWall').addEventListener('click', preset(4, 4, [[0, 2], [1, 2], [2, 2], [3, 2]]));
+  $('lab26Rand').addEventListener('click', () => {
+    for (let i = 0; i < lab26Rows; i++) {
+      for (let j = 0; j < lab26Cols; j++) {
+        lab26Blocked[i][j] = Math.random() < 0.22;
+      }
+    }
+    lab26Blocked[0][0] = false;
+    lab26Blocked[lab26Rows - 1][lab26Cols - 1] = false;
+    lab26Changed();
+  });
+  lab26Render();
+}
+
+/* ================= Bài 30: Dijkstra ================= */
+let lab30N = 4;
+let lab30Edges = [[1, 2, 1], [1, 3, 4], [2, 3, 2], [3, 4, 1]];
+let lab30Source = 1;
+let lab30Target = 4;
+let lab30Tool = 'edge';
+let lab30Pending = null;
+let lab30Stepper = null;
+
+function lab30LabHtml() {
+  return `
+    <div id="sec-lab30">
+      <h3>Thử thay đổi tham số</h3>
+      <p>Bấm hai đỉnh để thêm/bớt cạnh, sửa trọng số ngay trong danh sách cạnh, chọn đỉnh nguồn và đỉnh đích —
+         khoảng cách cập nhật ngay, hoặc chạy từng bước để xem hàng đợi ưu tiên lấy đỉnh, chốt đỉnh và nới lỏng từng cạnh.</p>
+      <section class="l15-lab" aria-label="Trải nghiệm thuật toán Dijkstra">
+        <div class="l15-lab-top">
+          <div class="l15-badge">30</div>
+          <div>
+            <h4>Dijkstra: luôn chốt đỉnh có khoảng cách nhỏ nhất chưa xử lý</h4>
+            <p><code>dist[s] = 0</code>, các đỉnh khác bằng vô cùng. Hàng đợi ưu tiên lấy ra <code>(d, u)</code> nhỏ nhất;
+               <code>d</code> khác <code>dist[u]</code> là bản ghi cũ thì bỏ qua, ngược lại <b>chốt</b> <code>u</code> (khoảng cách đã tối ưu
+               vì mọi trọng số <b>không âm</b>) rồi nới lỏng các cạnh kề: <code>dist[v] &gt; d + w</code> thì cập nhật và đẩy vào hàng đợi.
+               Có cạnh âm thì Dijkstra sai — phải dùng Bellman-Ford như bài giảng.</p>
+          </div>
+        </div>
+        <div class="l15-bubble-row">${labMiniHtml()}
+          <div class="l15-bubble" id="lab30Bubble" aria-live="polite"></div>
+        </div>
+        <div class="labx-params">
+          <span class="laby-param-label">Bấm đỉnh để:</span>
+          <div class="laby-seg" id="lab30Tools" role="group" aria-label="Chọn thao tác khi bấm đỉnh">
+            <button type="button" data-tool="edge">Thêm / bớt cạnh (bấm 2 đỉnh)</button>
+            <button type="button" data-tool="source">Chọn đỉnh nguồn</button>
+            <button type="button" data-tool="target">Chọn đỉnh đích</button>
+          </div>
+          <span class="labx-formula" id="lab30Formula"></span>
+        </div>
+        <div class="l15-warn labx-warn" id="lab30Warn" hidden></div>
+        <div class="labx-zone">
+          <div class="l15-arr-label">Đồ thị có trọng số <span class="l15-hint" id="lab30Hint"></span></div>
+          <div class="laby-graph-wrap"><svg class="laby-graph" id="lab30Svg" viewBox="0 0 340 280" role="group" aria-label="Đồ thị có trọng số, bấm vào đỉnh để sửa"></svg></div>
+          <div class="l15-arr-label">Danh sách cạnh <span class="l15-hint">— sửa trọng số ngay trong ô (thử số âm để xem cảnh báo), bấm × để xóa cạnh</span></div>
+          <div class="laby-chips" id="lab30EdgeList"></div>
+          <div class="l15-arr-tools">
+            <button class="l15-tool" id="lab30AddVertex" type="button">+ Thêm đỉnh</button>
+            <button class="l15-tool" id="lab30RemoveVertex" type="button">− Bớt đỉnh cuối</button>
+            <button class="l15-tool" id="lab30PresetSample" type="button">Mẫu bài giảng: 4 đỉnh, nguồn 1</button>
+            <button class="l15-tool" id="lab30PresetBig" type="button">Mẫu: 6 đỉnh nhiều đường vòng</button>
+            <button class="l15-tool" id="lab30PresetNeg" type="button">Mẫu cạnh âm của bài giảng</button>
+          </div>
+        </div>
+        <div class="laby-frontier">
+          <div class="l15-arr-label">Hàng đợi ưu tiên <span class="l15-hint">— cặp (khoảng cách, đỉnh), nhỏ nhất ở đầu và được lấy ra trước</span></div>
+          <div class="laby-chips" id="lab30Pq"></div>
+          <div class="l15-arr-label" style="margin-top:12px">Khoảng cách dist <span class="l15-hint">— đỉnh đã chốt có dấu ✓, ∞ là chưa biết đường tới</span></div>
+          <div class="laby-chips" id="lab30Dist"></div>
+        </div>
+        <div class="l15-step-bar">
+          <button class="btn primary" id="lab30Step" type="button">▶ Chạy từng bước</button>
+          <button class="btn" id="lab30Back" type="button" disabled>← Quay lại</button>
+          <button class="btn" id="lab30Reset" type="button" disabled>Làm lại</button>
+          <span class="l15-step-info" id="lab30Info"></span>
+        </div>
+        <div class="labx-result" id="lab30Result" aria-live="polite"></div>
+      </section>
+      <section class="l15-challenge">
+        <h4>Thử thách nhỏ trước khi sang phần trắc nghiệm và thực hành</h4>
+        <ol>
+          <li>Ở mẫu bài giảng, cạnh <code>1–3</code> nặng 4 mà <code>dist[3]</code> cuối cùng chỉ là 3. Đường nào cho 3, và bản ghi cũ nào trong hàng đợi bị bỏ qua?</li>
+          <li>Ở mẫu <b>cạnh âm</b>, giải thích vì sao Dijkstra chốt đỉnh 3 quá sớm. Sửa trọng số âm thành 0 thì thuật toán chạy lại được và <code>dist</code> bằng mấy?</li>
+          <li>Xóa mọi cạnh nối tới đỉnh đích: <code>dist</code> của nó là gì, mã mẫu in ra gì cho đỉnh không tới được?</li>
+        </ol>
+      </section>
+    </div>`;
+}
+
+function lab30VertexPos(u) {
+  const angle = -Math.PI / 2 + (2 * Math.PI * (u - 1)) / lab30N;
+  return [170 + 118 * Math.cos(angle), 140 + 102 * Math.sin(angle)];
+}
+function lab30HasEdge(u, v) {
+  const a = Math.min(u, v);
+  const b = Math.max(u, v);
+  return lab30Edges.some((e) => e[0] === a && e[1] === b);
+}
+function lab30FmtDist(d) { return d === Infinity ? '∞' : String(d); }
+
+function lab30RenderEdges(run, keepEdges) {
+  const box = $('lab30EdgeList');
+  if (keepEdges) return; /* đang gõ trọng số: không vẽ lại ô nhập, giữ focus */
+  box.innerHTML = '';
+  if (!lab30Edges.length) {
+    box.innerHTML = '<span class="laby-chips-empty">(chưa có cạnh nào — bấm hai đỉnh để thêm cạnh)</span>';
+    return;
+  }
+  lab30Edges.forEach((e, idx) => {
+    const chip = document.createElement('span');
+    chip.className = 'laby-chip laby-edge-chip labw-edge-chip' + (e[2] < 0 ? ' is-neg' : '');
+    chip.innerHTML = e[0] + '–' + e[1] + ' nặng ' +
+      '<input type="number" value="' + e[2] + '" min="-9" max="20" aria-label="Trọng số cạnh ' + e[0] + ' đến ' + e[1] + '">' +
+      '<button type="button" class="laby-chip-x" aria-label="Xóa cạnh ' + e[0] + '–' + e[1] + '">×</button>';
+    const input = chip.querySelector('input');
+    input.addEventListener('input', () => {
+      const raw = input.value.trim();
+      if (!/^-?\d+$/.test(raw)) return; /* "-" đang gõ dở: giữ cũ */
+      const v = parseInt(raw, 10);
+      if (v < -9 || v > 20) return;
+      lab30Edges[idx][2] = v;
+      lab30Changed(true);
+    });
+    input.addEventListener('change', () => {
+      let v = parseInt(input.value, 10);
+      if (isNaN(v)) v = lab30Edges[idx][2];
+      lab30Edges[idx][2] = Math.max(-9, Math.min(20, v));
+      lab30Changed(false);
+    });
+    input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') input.blur(); });
+    chip.querySelector('.laby-chip-x').addEventListener('click', () => {
+      lab30Edges.splice(idx, 1);
+      lab30Pending = null;
+      lab30Changed(false);
+    });
+    box.appendChild(chip);
+  });
+}
+
+function lab30Render(stepPos, opts) {
+  const run = lab30DijkstraSteps(lab30N, lab30Edges, lab30Source);
+  const stepping = !run.negative && stepPos !== undefined && stepPos >= 0;
+  const step = stepping ? run.steps[stepPos] : null;
+  const distShown = run.negative ? null : (stepping ? step.dist : run.dist);
+  const settledShown = stepping ? step.settled : (run.negative ? [] : run.settledOrder);
+  const path = run.negative ? [] : lab30Path(run.prev, run.dist, lab30Source, lab30Target);
+  const pathEdges = new Set();
+  for (let k = 1; k < path.length; k++) {
+    pathEdges.add(Math.min(path[k - 1], path[k]) + '-' + Math.max(path[k - 1], path[k]));
+  }
+  const showPath = !stepping || stepPos === run.steps.length - 1;
+
+  labzSegSync('lab30Tools', 'tool', lab30Tool);
+  $('lab30Formula').textContent = 'nguồn ' + lab30Source + ' → đích ' + lab30Target +
+    (run.negative ? ' — có cạnh âm, Dijkstra không dùng được' : '');
+  $('lab30Hint').textContent = lab30Tool === 'edge'
+    ? (lab30Pending
+      ? '— đã chọn đỉnh ' + lab30Pending + ', bấm đỉnh thứ hai để thêm cạnh nặng 1 / xóa cạnh (bấm lại đỉnh ' + lab30Pending + ' để hủy chọn)'
+      : '— bấm đỉnh thứ nhất rồi đỉnh thứ hai để thêm cạnh, bấm lại đúng cặp đó để xóa cạnh')
+    : (lab30Tool === 'source'
+      ? '— bấm một đỉnh để đặt làm nguồn (viền đỏ đô, dist = 0)'
+      : '— bấm một đỉnh để đặt làm đích (viền đứt, đường ngắn nhất tô xanh đậm)');
+  const warn = $('lab30Warn');
+  if (run.negative) {
+    warn.hidden = false;
+    warn.innerHTML = '<b>Cảnh báo cạnh âm:</b> cạnh ' +
+      run.negEdges.map((e) => e[0] + '–' + e[1] + ' nặng ' + e[2]).join(', ') +
+      ' có trọng số âm nên <b>Dijkstra không dùng được</b> — đỉnh lấy ra khỏi hàng đợi chưa chắc đã tối ưu, ' +
+      'kết quả có thể sai. Bài giảng dặn: có cạnh âm thì dùng <b>Bellman-Ford</b>. ' +
+      'Sửa trọng số thành không âm để chạy tiếp.';
+  } else {
+    warn.hidden = true;
+    warn.innerHTML = '';
+  }
+  $('lab30Step').disabled = run.negative;
+  if (run.negative) { $('lab30Back').disabled = true; $('lab30Reset').disabled = true; }
+
+  let svg = '';
+  for (const e of lab30Edges) {
+    const p1 = lab30VertexPos(e[0]);
+    const p2 = lab30VertexPos(e[1]);
+    const mx = (p1[0] + p2[0]) / 2;
+    const my = (p1[1] + p2[1]) / 2;
+    let cls = 'laby-edge labw-edge';
+    if (e[2] < 0) cls += ' is-neg';
+    else if (stepping && step.type === 'relax' &&
+      ((step.u === e[0] && step.v === e[1]) || (step.u === e[1] && step.v === e[0]))) cls += ' is-hot';
+    else if (showPath && pathEdges.has(e[0] + '-' + e[1])) cls += ' is-path';
+    svg += '<line class="' + cls + '" x1="' + p1[0].toFixed(1) + '" y1="' + p1[1].toFixed(1) +
+      '" x2="' + p2[0].toFixed(1) + '" y2="' + p2[1].toFixed(1) + '"/>' +
+      '<text class="labw-weight' + (e[2] < 0 ? ' is-neg' : '') + '" x="' + mx.toFixed(1) +
+      '" y="' + (my - 5).toFixed(1) + '">' + e[2] + '</text>';
+  }
+  const pqSet = new Set(stepping ? step.pq.map((p) => p[1]) : []);
+  for (let u = 1; u <= lab30N; u++) {
+    const p = lab30VertexPos(u);
+    let cls = 'laby-vertex labw-vertex';
+    if (settledShown.indexOf(u) !== -1) cls += ' is-settled';
+    if (pqSet.has(u) && settledShown.indexOf(u) === -1) cls += ' is-frontier';
+    if (stepping && step.u === u && (step.type === 'pop' || step.type === 'relax' || step.type === 'stale')) cls += ' is-current';
+    if (stepping && step.type === 'relax' && step.v === u) cls += ' is-relax-target';
+    if (u === lab30Source) cls += ' is-start';
+    if (u === lab30Target) cls += ' is-target';
+    if (u === lab30Pending) cls += ' is-pending';
+    svg += '<g class="' + cls + '" data-vertex="' + u + '" tabindex="0" role="button" aria-label="Đỉnh ' + u +
+      (u === lab30Source ? ', đỉnh nguồn' : '') + (u === lab30Target ? ', đỉnh đích' : '') + '">' +
+      '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="' +
+      (stepping && step.u === u ? 26 : 22) + '"/>' +
+      '<text x="' + p[0].toFixed(1) + '" y="' + (p[1] + 6).toFixed(1) + '">' + u + '</text>' +
+      (distShown ? '<text class="labw-dist-label" x="' + p[0].toFixed(1) + '" y="' +
+        (p[1] + (p[1] > 190 ? -34 : 40)).toFixed(1) +
+        '">dist=' + lab30FmtDist(distShown[u]) + '</text>' : '') +
+      '</g>';
+  }
+  $('lab30Svg').innerHTML = svg;
+  document.querySelectorAll('#lab30Svg .laby-vertex').forEach((g) => {
+    const u = parseInt(g.dataset.vertex, 10);
+    g.addEventListener('click', () => lab30VertexClick(u));
+    g.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); lab30VertexClick(u); }
+    });
+  });
+
+  lab30RenderEdges(run, !!(opts && opts.keepEdges));
+
+  $('lab30Pq').innerHTML = run.negative
+    ? '<span class="laby-chips-empty">(không chạy Dijkstra khi có cạnh âm)</span>'
+    : (stepping
+      ? (step.pq.length
+        ? step.pq.map((p, i) => '<span class="laby-chip' + (i === 0 ? ' is-top' : '') + '">(' + p[0] + ', ' + p[1] + ')</span>').join('')
+        : '<span class="laby-chips-empty">(rỗng — đã xét hết các đỉnh tới được)</span>')
+      : '<span class="laby-chips-empty">(bấm Chạy từng bước để xem hàng đợi ưu tiên biến đổi)</span>');
+  $('lab30Dist').innerHTML = run.negative
+    ? '<span class="laby-chips-empty">(chưa tính được bằng Dijkstra)</span>'
+    : Array.from({ length: lab30N }, (_, i) => i + 1).map((u) =>
+      '<span class="laby-chip' + (settledShown.indexOf(u) !== -1 ? ' labw-chip-settled' : '') +
+      (stepping && step.u === u ? ' is-top' : '') + '">dist[' + u + '] = ' + lab30FmtDist(distShown[u]) +
+      (settledShown.indexOf(u) !== -1 ? ' ✓' : '') + '</span>').join('');
+
+  const bubble = $('lab30Bubble');
+  const result = $('lab30Result');
+  const distText = run.negative ? ''
+    : Array.from({ length: lab30N }, (_, i) => lab30FmtDist(run.dist[i + 1])).join(' ');
+  const finalText = run.negative
+    ? '<b>Chưa có đáp án:</b> có cạnh âm nên không chạy Dijkstra. Sửa trọng số âm thành không âm, hoặc nhớ rằng bài toán này phải giải bằng Bellman-Ford.'
+    : '<b>Kết quả:</b> khoảng cách từ nguồn ' + lab30Source + ' là <b>dist = [' + distText + ']</b>. ' +
+      (path.length
+        ? 'Đường ngắn nhất tới đích ' + lab30Target + ': <b>' + path.join(' → ') + '</b>, dài <b>' + run.dist[lab30Target] + '</b>.'
+        : 'Đỉnh đích ' + lab30Target + ' <b>không tới được</b> từ nguồn (dist = ∞, mã mẫu in -1).');
+  if (run.negative) {
+    $('lab30Info').textContent = '';
+    bubble.innerHTML = 'Đồ thị có cạnh âm nên Thầy <b>không chạy Dijkstra</b>: thuật toán chốt đỉnh có <code>dist</code> nhỏ nhất ' +
+      'vì tin rằng không đường nào ngắn hơn được nữa — niềm tin đó chỉ đúng khi mọi trọng số không âm. ' +
+      'Ví dụ bài giảng: cạnh 1→3 nặng 1, 1→2 nặng 2, 2→3 nặng −2 thì đường thật ngắn nhất từ 1 tới 3 là <code>2 + (−2) = 0</code> qua đỉnh 2, ' +
+      'nhưng Dijkstra chốt đỉnh 3 ở khoảng cách 1 trước khi xét cạnh âm. Có cạnh âm thì dùng <b>Bellman-Ford</b>.';
+    result.innerHTML = finalText;
+  } else if (stepping) {
+    const lastStep = stepPos === run.steps.length - 1;
+    if (step.type === 'init') {
+      bubble.innerHTML = 'Khởi tạo: <code>dist[' + lab30Source + '] = 0</code>, các đỉnh khác bằng vô cùng. ' +
+        'Đẩy <code>(0, ' + lab30Source + ')</code> vào hàng đợi ưu tiên.';
+      result.innerHTML = 'Hàng đợi: <b>(0, ' + lab30Source + ')</b> — bấm <b>Bước tiếp</b> để lấy đỉnh nhỏ nhất ra.';
+    } else if (step.type === 'pop') {
+      bubble.innerHTML = 'Lấy cặp nhỏ nhất <code>(' + step.d + ', ' + step.u + ')</code> ra khỏi hàng đợi và <b>chốt đỉnh ' + step.u +
+        '</b>: khoảng cách ' + step.d + ' đã tối ưu, vì mọi đường khác đều phải qua một đỉnh có <code>dist</code> lớn hơn hoặc bằng ' +
+        'và cộng thêm trọng số không âm. Giờ nới lỏng các cạnh kề của ' + step.u + '.' +
+        (lastStep ? ' <b>Xong!</b>' : '');
+      result.innerHTML = lastStep ? finalText
+        : 'Đã chốt: <b>' + step.settled.join(', ') + '</b>.';
+    } else if (step.type === 'stale') {
+      bubble.innerHTML = 'Lấy ra bản ghi <code>(' + step.d + ', ' + step.u + ')</code> nhưng <code>dist[' + step.u + '] = ' +
+        lab30FmtDist(step.dist[step.u]) + '</code> đã nhỏ hơn: đây là <b>bản ghi cũ</b> từ lần cập nhật trước, bỏ qua như mẹo trong bài giảng.' +
+        (lastStep ? ' <b>Xong!</b>' : '');
+      result.innerHTML = lastStep ? finalText : 'Bỏ qua bản ghi cũ (' + step.d + ', ' + step.u + ').';
+    } else {
+      bubble.innerHTML = 'Nới lỏng cạnh <code>' + step.u + '–' + step.v + '</code> nặng ' + step.w + ': đi qua ' + step.u +
+        ' tới ' + step.v + ' tốn <code>dist[' + step.u + '] + ' + step.w + ' = ' + (step.newDist === step.old && !step.updated ? step.dist[step.u] + step.w : step.newDist) + '</code>, ' +
+        (step.updated
+          ? 'nhỏ hơn <code>dist[' + step.v + '] = ' + lab30FmtDist(step.old) + '</code> đã biết nên <b>cập nhật dist[' + step.v + '] = ' + step.newDist +
+            '</b> và đẩy <code>(' + step.newDist + ', ' + step.v + ')</code> vào hàng đợi.'
+          : 'không nhỏ hơn <code>dist[' + step.v + '] = ' + lab30FmtDist(step.old) + '</code> đã biết nên giữ nguyên.') +
+        (lastStep ? ' <b>Xong!</b>' : '');
+      result.innerHTML = lastStep ? finalText
+        : 'dist hiện tại: <b>[' + Array.from({ length: lab30N }, (_, i) => lab30FmtDist(step.dist[i + 1])).join(' ') + ']</b>.';
+    }
+    $('lab30Info').textContent = 'Bước ' + (stepPos + 1) + ' / ' + run.steps.length +
+      (step.type === 'init' ? ' (khởi tạo)'
+        : step.type === 'pop' ? ' (chốt đỉnh ' + step.u + ')'
+          : step.type === 'stale' ? ' (bỏ bản ghi cũ)'
+            : ' (nới lỏng ' + step.u + '–' + step.v + ')');
+  } else {
+    $('lab30Info').textContent = '';
+    bubble.innerHTML = 'Từ nguồn <code>' + lab30Source + '</code>, khoảng cách ngắn nhất là <code>dist = [' + distText + ']</code>' +
+      (path.length ? '; đường tới đích ' + lab30Target + ' là <b>' + path.join(' → ') + '</b> dài ' + run.dist[lab30Target] + ' (tô xanh đậm)' : '; đích ' + lab30Target + ' không tới được') +
+      '. Thứ tự chốt đỉnh: ' + run.settledOrder.join(' → ') + '. Em sửa cạnh/trọng số, đổi nguồn/đích, hoặc bấm <b>Chạy từng bước</b> để xem hàng đợi ưu tiên.';
+    result.innerHTML = finalText;
+  }
+}
+function lab30Changed(keepEdges) {
+  if (lab30Stepper) lab30Stepper.reset();
+  lab30Render(undefined, { keepEdges: !!keepEdges });
+}
+function lab30VertexClick(u) {
+  if (lab30Tool === 'source' || lab30Tool === 'target') {
+    if (lab30Tool === 'source') lab30Source = u; else lab30Target = u;
+    lab30Pending = null;
+    lab30Changed(false);
+    return;
+  }
+  if (lab30Pending === null || lab30Pending === u) {
+    lab30Pending = lab30Pending === u ? null : u;
+    lab30Render(lab30Stepper && lab30Stepper.pos() >= 0 ? lab30Stepper.pos() : undefined);
+    return;
+  }
+  const a = Math.min(lab30Pending, u);
+  const b = Math.max(lab30Pending, u);
+  if (lab30HasEdge(a, b)) {
+    lab30Edges = lab30Edges.filter((e) => !(e[0] === a && e[1] === b));
+  } else {
+    lab30Edges.push([a, b, 1]);
+    lab30Edges.sort((x, y) => x[0] - y[0] || x[1] - y[1]);
+  }
+  lab30Pending = null;
+  lab30Changed(false);
+}
+function lab30Destroy() {
+  if (lab30Stepper) { lab30Stepper.destroy(); lab30Stepper = null; }
+  lab30Pending = null;
+}
+function lab30Init() {
+  if (!$('lab30Svg')) return;
+  lab30Destroy();
+  lab30Stepper = makeLabStepper({
+    btn: $('lab30Step'), backBtn: $('lab30Back'), resetBtn: $('lab30Reset'),
+    total: () => lab30DijkstraSteps(lab30N, lab30Edges, lab30Source).steps.length,
+    onStep: (i) => lab30Render(i),
+    onReset: () => lab30Render(),
+  });
+  document.querySelectorAll('#lab30Tools button').forEach((b) => {
+    b.addEventListener('click', () => {
+      lab30Tool = b.dataset.tool;
+      lab30Pending = null;
+      lab30Render(lab30Stepper.pos() >= 0 ? lab30Stepper.pos() : undefined);
+    });
+  });
+  $('lab30AddVertex').addEventListener('click', () => {
+    if (lab30N < 7) { lab30N++; lab30Pending = null; lab30Changed(false); }
+  });
+  $('lab30RemoveVertex').addEventListener('click', () => {
+    if (lab30N > 3) {
+      lab30Edges = lab30Edges.filter((e) => e[0] !== lab30N && e[1] !== lab30N);
+      lab30N--;
+      if (lab30Source > lab30N) lab30Source = lab30N;
+      if (lab30Target > lab30N) lab30Target = lab30N;
+      lab30Pending = null;
+      lab30Changed(false);
+    }
+  });
+  const preset = (n, edges, source, target) => () => {
+    lab30N = n;
+    lab30Edges = edges.map((e) => e.slice());
+    lab30Source = source;
+    lab30Target = target;
+    lab30Pending = null;
+    lab30Changed(false);
+  };
+  $('lab30PresetSample').addEventListener('click', preset(4, [[1, 2, 1], [1, 3, 4], [2, 3, 2], [3, 4, 1]], 1, 4));
+  $('lab30PresetBig').addEventListener('click', preset(6,
+    [[1, 2, 2], [1, 3, 5], [2, 3, 1], [2, 4, 4], [3, 4, 1], [3, 5, 6], [4, 5, 2], [4, 6, 5], [5, 6, 1]], 1, 6));
+  $('lab30PresetNeg').addEventListener('click', preset(3, [[1, 3, 1], [1, 2, 2], [2, 3, -2]], 1, 3));
+  lab30Render();
+}
+
 /* Bảng lab theo lesson id — điểm gắn duy nhất cho các đợt nhân rộng sau:
    thêm bài mới chỉ cần một dòng { html, init, destroy } ở đây; pill
    "Thử tham số" trỏ tới #sec-lab<id>, lab chèn sau "Chạy tay từng bước",
@@ -3913,10 +6467,18 @@ const LESSON_LABS = {
   9: { html: lab9LabHtml, init: lab9Init, destroy: lab9Destroy },
   11: { html: lab11LabHtml, init: lab11Init, destroy: lab11Destroy },
   15: { html: l15LabHtml, init: l15InitLabs, destroy: l15DestroyLabs },
+  16: { html: lab16LabHtml, init: lab16Init, destroy: lab16Destroy },
   17: { html: lab17LabHtml, init: lab17Init, destroy: lab17Destroy },
+  18: { html: lab18LabHtml, init: lab18Init, destroy: lab18Destroy },
+  19: { html: lab19LabHtml, init: lab19Init, destroy: lab19Destroy },
+  20: { html: lab20LabHtml, init: lab20Init, destroy: lab20Destroy },
   22: { html: lab22LabHtml, init: lab22Init, destroy: lab22Destroy },
+  24: { html: lab24LabHtml, init: lab24Init, destroy: lab24Destroy },
+  25: { html: lab25LabHtml, init: lab25Init, destroy: lab25Destroy },
+  26: { html: lab26LabHtml, init: lab26Init, destroy: lab26Destroy },
   27: { html: lab27LabHtml, init: lab27Init, destroy: lab27Destroy },
   29: { html: lab29LabHtml, init: lab29Init, destroy: lab29Destroy },
+  30: { html: lab30LabHtml, init: lab30Init, destroy: lab30Destroy },
 };
 function lessonLab(l) { return LESSON_LABS[l.id] || null; }
 function destroyLessonLabs() {
